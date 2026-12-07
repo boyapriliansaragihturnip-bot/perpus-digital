@@ -157,6 +157,22 @@
             visibility: visible;
         }
 
+        /* Tombol Profil Admin & Petugas di Navbar Atas */
+        .staff-profile-link {
+            padding: 0.3rem 0.6rem;
+            border-radius: 0.7rem;
+            border: 1px solid transparent;
+            transition: all 0.25s ease;
+        }
+        .staff-profile-link:hover {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+        }
+        .staff-profile-link.active {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
         .main-wrapper {
             flex-grow: 1;
             display: flex;
@@ -246,10 +262,11 @@
 </head>
 @php
     $role = Auth::user()->role->name_role ?? '';
-    $namaUser = Auth::user()->nama_lengkap ?? 'Pengguna';
+    $namaUser = Auth::user()->nama_lengkap ?? Auth::user()->name ?? 'Pengguna';
     $isAnggota = $role === 'anggota';
     $isKatalogActive = request()->routeIs('anggota.katalog') || request()->routeIs('books.show');
     $isPinjamanActive = request()->routeIs('anggota.dashboard') || request()->routeIs('anggota.pinjaman') || request()->routeIs('peminjaman.show');
+    $isProfileActive = request()->routeIs('profile.*');
 @endphp
 <body class="{{ !$isAnggota ? 'has-sidebar' : '' }}" 
       data-success="{{ session('success') }}" 
@@ -303,21 +320,36 @@
                         </button>
                     @else
                         <div class="d-flex align-items-center gap-2 ms-auto">
-                            <div class="text-end d-none d-sm-block lh-sm">
-                                <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
-                                <span class="badge text-uppercase mt-1"
-                                      style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
-                                    {{ $role }}
-                                </span>
-                            </div>
+                            {{-- Info Akun Pengguna --}}
+                            <a href="{{ route('profile.edit') }}"
+                               class="staff-profile-link d-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
+                               title="Pengaturan Profil Akun">
+                                <div class="text-end d-none d-sm-block lh-sm">
+                                    <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
+                                    <span class="badge text-uppercase mt-1"
+                                          style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
+                                        {{ $role }}
+                                    </span>
+                                </div>
 
-                            <div class="d-none d-sm-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
-                                 style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0f172a, #1e3a8a); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15); flex-shrink: 0;">
-                                {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
-                            </div>
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
+                                     style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0f172a, #1e3a8a); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15); flex-shrink: 0;">
+                                    {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
+                                </div>
+                            </a>
 
                             <div class="vr d-none d-sm-block opacity-25" style="height: 24px;"></div>
 
+                            {{-- Tombol Profil yang Jelas Terlihat untuk Admin & Petugas --}}
+                            <a href="{{ route('profile.edit') }}"
+                               class="btn {{ $isProfileActive ? 'btn-primary' : 'btn-outline-primary' }} btn-sm px-2 px-sm-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                               style="border-radius: 0.6rem; transition: all 0.25s ease; height: 34px;"
+                               title="Pengaturan Profil Akun">
+                                <i class="bi bi-person-gear"></i>
+                                <span class="d-none d-sm-inline">Profil</span>
+                            </a>
+
+                            {{-- Tombol Logout --}}
                             <form action="{{ route('logout') }}" method="POST" class="m-0" id="logoutFormStaff">
                                 @csrf
                                 <button type="button"

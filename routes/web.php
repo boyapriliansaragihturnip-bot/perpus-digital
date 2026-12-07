@@ -14,10 +14,11 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PetugasController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublisherController;
 use App\Http\Controllers\RakBookController;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 // Halaman utama diarahkan sesuai role jika sudah login, atau ke login anggota
 Route::get('/', function () {
@@ -62,10 +63,15 @@ Route::middleware('auth')->group(function () {
     });
 
     // =========================================================================
-    // PORTAL KHUSUS ADMIN & PETUGAS (DASHBOARD & MANAJEMEN)
+    // PORTAL KHUSUS ADMIN & PETUGAS (DASHBOARD, PROFIL & MANAJEMEN)
     // =========================================================================
     Route::middleware('role:admin,petugas')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        // Profil Akun Admin & Petugas (Gaya Breeze: Ubah Nama, Email & Password)
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
         Route::resource('authors', AuthorController::class)->except(['create', 'show', 'edit']);
         Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
