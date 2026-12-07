@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Book;
+use App\Models\DetailPeminjaman;
+use App\Models\ExemplarBook;
+use App\Models\Member;
+use App\Models\Peminjaman;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class PeminjamanController extends Controller
+{
+    // Menampilkan daftar seluruh transaksi peminjaman
+    public function index(Request $request)
+    {
+        $search = $request->input('search');
+        $status = $request->input('status');
+        $user = Auth::user();
+
+        $query = Peminjaman::with(['member.user', 'petugas', 'details.exemplar.book', 'pengembalian']);
+
+        if ($user->role->name_role === 'anggota') {
+            $memberId = $user->member ? $user->member->id : 0;
+            $query->where('member_id', $memberId);
+        }
+
+        $peminjamanList = $query
+            ->when($search, function ($q, $search) {
+                $q->where(function ($subQuery) use ($search) {
+                    $subQuery->where('kode_peminjaman', 'like', "%{$search}%")
+                        ->orWhereHas('member.user', function ($sub) use ($search) {
+                            $sub->where('nama_lengkap', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($status, function ($q, $status) {
+                $q->where('status', $status);
+            })
+            ->latest()
+            ->paginate(10);
+
+        return view('peminjaman.index', compact('peminjamanList', 'search', 'status'));
+    }
+
+    // Menampilkan form transaksi peminjaman baru
+    public function create()
+    {
+        $prefix = 'TRX-' . date('Ym') . '-';
+        $lastTrx = Peminjaman::withTrashed()
+            ->where('kode_peminjaman', 'like', $prefix . '%')
+            ->orderByDesc('id')
+            ->first();
+
+        $nextNumber = $lastTrx ? ((int) substr($lastTrx->kode_peminjaman, -3)) + 1 : 1;
+        $autoKode = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+
+        // Ambil anggota aktif beserta jumlah eksemplar yang sedang dipinjam saat ini
+        $members = Member::with('user')
+            ->whereHas('user', function ($q) {
+                $q->where('status', 'active');
+            })
+            ->get()
+            ->map(function ($member) {
+                $member->sedang_dipinjam_count = DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
+                    $q->where('member_id', $member->id)->where('status', 'aktif');
+                })->where('status', 'dipinjam')->count();
+
+                return $member;
+            });
+
+        // Ambil eksemplar buku yang statusnya available
+        $availableExemplars = ExemplarBook::with(['book', 'rak'])
+            ->where('status', 'available')
+            ->get();
+
+        return view('peminjaman.create', compact('autoKode', 'members', 'availableExemplars'));
+    }
+
+    // Menyimpan transaksi peminjaman dan memperbarui status eksemplar & stok buku
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_peminjaman' => 'required|string|max:50|unique:peminjaman,kode_peminjaman',
+            'member_id' => 'required|exists:members,id',
+            'tanggal_pinjam' => 'required|date',
+            'tanggal_jatuh_tempo' => 'required|date|after_or_equal:tanggal_pinjam',
+            'exemplar_ids' => 'required|array|min:1',
+            'exemplar_ids.*' => 'required|distinct|exists:exemplar_book,id',
+        ], [
+            'member_id.required' => 'Pilih anggota peminjam terlebih dahulu.',
+            'exemplar_ids.required' => 'Pilih minimal satu buku untuk dipinjam.',
+            'exemplar_ids.*.distinct' => 'Entri buku yang sama tidak boleh dipilih lebih dari satu kali.',
+        ]);
+
+        $member = Member::findOrFail($validated['member_id']);
+
+        $sedangDipinjam = DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
+            $q->where('member_id', $member->id)->where('status', 'aktif');
+        })->where('status', 'dipinjam')->count();
+
+        $jumlahAkanDipinjam = count($validated['exemplar_ids']);
+
+        if (($sedangDipinjam + $jumlahAkanDipinjam) > $member->maksimal_peminjaman) {
+            $sisaKuota = max(0, $member->maksimal_peminjaman - $sedangDipinjam);
+            return back()->withInput()->with('error', "Melebihi batas maksimal peminjaman anggota ({$member->maksimal_peminjaman} buku). Saat ini anggota sedang meminjam {$sedangDipinjam} buku (sisa kuota: {$sisaKuota} buku).");
+        }
+
+        try {
+            DB::transaction(function () use ($validated) {
+                $exemplars = ExemplarBook::whereIn('id', $validated['exemplar_ids'])
+                    ->where('status', 'available')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($exemplars->count() !== count($validated['exemplar_ids'])) {
+                    throw new \Exception('Salah satu eksemplar buku sudah tidak tersedia.');
+                }
+
+                $peminjaman = Peminjaman::create([
+                    'kode_peminjaman' => $validated['kode_peminjaman'],
+                    'member_id' => $validated['member_id'],
+                    'tanggal_pinjam' => $validated['tanggal_pinjam'],
+                    'tanggal_jatuh_tempo' => $validated['tanggal_jatuh_tempo'],
+                    'status' => 'aktif',
+                    'petugas_id' => Auth::id(),
+                ]);
+
+                $affectedBookIds = [];
+
+                foreach ($exemplars as $exemplar) {
+                    DetailPeminjaman::create([
+                        'peminjaman_id' => $peminjaman->id,
+                        'exemplar_id' => $exemplar->id,
+                        'status' => 'dipinjam',
+                    ]);
+
+                    $exemplar->update(['status' => 'borrowed']);
+
+                    $affectedBookIds[] = $exemplar->book_id;
+                }
+
+                foreach (array_unique($affectedBookIds) as $bookId) {
+                    $this->syncBookStock($bookId);
+                }
+            });
+
+            return redirect()->route('peminjaman.index')->with('success', 'Transaksi peminjaman berhasil disimpan.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Gagal memproses peminjaman: ' . $e->getMessage());
+        }
+    }
+
+    // Menampilkan detail transaksi peminjaman
+    public function show(Peminjaman $peminjaman)
+    {
+        $user = Auth::user();
+        if ($user->role->name_role === 'anggota' && (!$user->member || $peminjaman->member_id !== $user->member->id)) {
+            abort(403, 'Anda tidak memiliki akses ke transaksi ini.');
+        }
+
+        $peminjaman->load([
+            'member.user',
+            'petugas',
+            'details.exemplar.book',
+            'details.exemplar.rak',
+            'pengembalian.petugas',
+            'pengembalian.details.denda',
+        ]);
+
+        return view('peminjaman.show', compact('peminjaman'));
+    }
+
+    private function syncBookStock(int $bookId): void
+    {
+        $book = Book::find($bookId);
+        if ($book) {
+            $tersedia = ExemplarBook::where('book_id', $bookId)
+                ->where('status', 'available')
+                ->count();
+
+            $totalSemua = ExemplarBook::where('book_id', $bookId)
+                ->count();
+
+            $book->update([
+                'stok_tersedia' => $tersedia,
+                'total_stok' => $totalSemua,
+            ]);
+        }
+    }
+}

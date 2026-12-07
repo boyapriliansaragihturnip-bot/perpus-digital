@@ -1,0 +1,622 @@
+@extends('layouts.app')
+
+@section('title', 'Manajemen Denda')
+@section('page-title', 'Data & Pembayaran Denda')
+
+@push('styles')
+<style>
+    :root {
+        --lib-primary: #1e3a8a;
+        --lib-secondary: #2563eb;
+        --lib-surface: #ffffff;
+        --lib-bg-subtle: #f8fafc;
+        --lib-border: #e2e8f0;
+        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Kartu Utama Formal */
+    .formal-card {
+        border: 1px solid var(--lib-border);
+        border-radius: 1rem;
+        background: var(--lib-surface);
+        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .formal-card-header {
+        background-color: #f8fafc;
+        border-bottom: 1px solid var(--lib-border);
+        padding: 1.15rem 1.35rem;
+    }
+
+    .icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 0.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    /* Filter Group */
+    .filter-group .form-select {
+        border-color: #cbd5e1;
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+    }
+    .filter-group .form-select:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Tabel Formal */
+    .table-formal thead th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        font-weight: 700;
+        padding: 0.9rem 1.15rem;
+        border-bottom: 1px solid var(--lib-border);
+    }
+    .table-formal tbody td {
+        padding: 0.95rem 1.15rem;
+        border-bottom: 1px solid #f1f5f9;
+        color: #1e293b;
+        font-size: 0.9rem;
+    }
+    .table-formal tbody tr {
+        transition: background-color 0.2s ease;
+    }
+    .table-formal tbody tr:hover {
+        background-color: #f8fafc;
+    }
+    .table-formal tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* Badge Kode Referensi & Eksemplar */
+    .ref-code-badge {
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #dbeafe;
+        padding: 0.18rem 0.5rem;
+        border-radius: 0.4rem;
+        font-size: 0.74rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+
+    .copy-code-mini {
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        background-color: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        padding: 0.16rem 0.48rem;
+        border-radius: 0.38rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    /* Badge Jenis Denda */
+    .fine-type-pill {
+        background-color: #f8fafc;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        padding: 0.26rem 0.6rem;
+        border-radius: 0.45rem;
+        font-size: 0.73rem;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        display: inline-block;
+    }
+
+    /* Soft Status Pills */
+    .status-pill {
+        padding: 0.34rem 0.75rem;
+        border-radius: 2rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .status-paid {
+        background-color: #dcfce7;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+    .status-partial {
+        background-color: #fef3c7;
+        color: #b45309;
+        border: 1px solid #fde68a;
+    }
+    .status-unpaid {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+    }
+
+    /* Tabular Figures untuk Angka Rupiah */
+    .currency-cell {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* Modal Formal */
+    .modal-formal .modal-content {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12);
+        overflow: hidden;
+    }
+    .bill-summary-box {
+        background-color: #f8fafc;
+        border: 1px solid var(--lib-border);
+        border-radius: 0.75rem;
+        padding: 0.95rem 1.1rem;
+    }
+    .form-control {
+        border-color: #cbd5e1;
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+    }
+    .form-control:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Tombol Smooth */
+    .btn-smooth {
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+        font-weight: 500;
+    }
+    .btn-smooth:hover {
+        transform: translateY(-1px);
+    }
+
+    /* Animasi Masuk */
+    @keyframes fadeSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-section {
+        animation: fadeSlideUp 0.4s ease forwards;
+    }
+
+    /* ==========================================================================
+       MOBILE UI & UX ENHANCEMENT (< 768px)
+       ========================================================================== */
+    @media (max-width: 767.98px) {
+        .formal-card-header {
+            padding: 1rem !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.85rem !important;
+        }
+
+        /* Filter Bar Rapi di HP */
+        .filter-group {
+            width: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.45rem !important;
+        }
+        .filter-group .form-select {
+            width: 100% !important;
+            height: 38px !important;
+            font-size: 0.875rem !important;
+        }
+        .filter-action-row {
+            display: flex !important;
+            width: 100% !important;
+            gap: 0.4rem !important;
+        }
+        .filter-action-row .btn-primary,
+        .filter-action-row .btn-outline-primary {
+            flex: 1 1 auto !important;
+            height: 38px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .filter-action-row .btn-outline-secondary {
+            height: 38px !important;
+            padding-left: 0.85rem !important;
+            padding-right: 0.85rem !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Tabel Ringkas Tanpa Geser Samping */
+        .table-formal thead th,
+        .table-formal tbody td {
+            padding: 0.75rem 0.75rem !important;
+        }
+        .ref-code-badge-sm,
+        .copy-code-mini-sm,
+        .fine-type-pill-sm {
+            padding: 0.15rem 0.42rem;
+            font-size: 0.68rem;
+            border-radius: 0.35rem;
+        }
+        .status-pill-sm {
+            padding: 0.16rem 0.5rem;
+            font-size: 0.68rem;
+        }
+
+        /* Box Ringkasan Tagihan di Mobile */
+        .mobile-fine-summary {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.55rem;
+            padding: 0.45rem 0.6rem;
+            margin-top: 0.45rem;
+            font-size: 0.74rem;
+        }
+
+        /* Kolom Aksi Seragam di Sisi Kanan */
+        .table-formal tbody td:last-child {
+            vertical-align: top !important;
+            padding-top: 0.8rem !important;
+            width: 92px !important;
+        }
+        .table-formal tbody td:last-child .btn {
+            width: 100%;
+            padding: 0.36rem 0.5rem !important;
+            font-size: 0.75rem !important;
+            border-radius: 0.5rem !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        /* Pagination Rapi di Tengah */
+        .formal-card > .bg-light.border-top {
+            flex-direction: column !important;
+            text-align: center !important;
+            gap: 0.65rem !important;
+        }
+        .pagination {
+            margin-bottom: 0 !important;
+            justify-content: center !important;
+            flex-wrap: wrap;
+            gap: 0.2rem;
+        }
+        .page-link {
+            padding: 0.35rem 0.65rem !important;
+            font-size: 0.8rem !important;
+            border-radius: 0.45rem !important;
+        }
+
+        /* Modal & Tombol Modal Sejajar 50:50 */
+        .modal-dialog {
+            margin: 0.75rem !important;
+        }
+        .modal-footer {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 0.5rem !important;
+        }
+        .modal-footer .btn {
+            flex: 1 1 50% !important;
+            height: 40px !important;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+<div class="formal-card animate-section">
+    {{-- Header Kartu & Filter --}}
+    <div class="formal-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+            <span class="icon-box bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-cash-coin"></i>
+            </span>
+            <div>
+                <h6 class="fw-bold text-dark mb-0">Daftar Tagihan &amp; Pembayaran Denda</h6>
+                <small class="text-muted">Total tercatat: <strong>{{ $dendaList->total() }}</strong> catatan sanksi denda</small>
+            </div>
+        </div>
+
+        <form action="{{ route('denda.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 filter-group">
+            <select name="jenis_denda" class="form-select form-select-sm" style="width: 185px;">
+                <option value="">-- Semua Jenis Denda --</option>
+                <option value="keterlambatan" {{ $jenis == 'keterlambatan' ? 'selected' : '' }}>Keterlambatan</option>
+                <option value="buku_rusak" {{ $jenis == 'buku_rusak' ? 'selected' : '' }}>Buku Rusak</option>
+                <option value="buku_hilang" {{ $jenis == 'buku_hilang' ? 'selected' : '' }}>Buku Hilang</option>
+                <option value="lainnya" {{ $jenis == 'lainnya' ? 'selected' : '' }}>Lainnya</option>
+            </select>
+
+            <select name="status_pembayaran" class="form-select form-select-sm" style="width: 185px;">
+                <option value="">-- Semua Status --</option>
+                <option value="belum_dibayar" {{ $status == 'belum_dibayar' ? 'selected' : '' }}>Belum Dibayar</option>
+                <option value="sebagian" {{ $status == 'sebagian' ? 'selected' : '' }}>Sebagian</option>
+                <option value="lunas" {{ $status == 'lunas' ? 'selected' : '' }}>Lunas</option>
+            </select>
+
+            <div class="d-flex align-items-center gap-1 filter-action-row">
+                <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-3 bg-white fw-semibold">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                @if ($jenis || $status)
+                    <a href="{{ route('denda.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Filter">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    {{-- Tabel Data Denda --}}
+    <div class="table-responsive">
+        <table class="table table-formal align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Anggota &amp; Transaksi</th>
+                    <th class="d-none d-lg-table-cell">Buku / Eksemplar</th>
+                    <th class="d-none d-md-table-cell">Jenis Denda</th>
+                    <th class="text-end d-none d-xl-table-cell">Total Denda</th>
+                    <th class="text-end d-none d-xl-table-cell">Sudah Dibayar</th>
+                    <th class="text-end d-none d-md-table-cell">Sisa Tagihan</th>
+                    <th class="text-center d-none d-md-table-cell">Status</th>
+                    <th class="text-end" style="width: 130px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($dendaList as $denda)
+                    @php
+                        $sisa = $denda->jumlah_denda - $denda->jumlah_dibayar;
+                        $memberName = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
+                        $kodePinjam = $denda->detailPengembalian->pengembalian->peminjaman->kode_peminjaman ?? '-';
+                        $bookTitle = $denda->detailPengembalian->exemplar->book->title ?? '-';
+                        $copyCode = $denda->detailPengembalian->exemplar->copy_code ?? '';
+                    @endphp
+                    <tr>
+                        <td>
+                            <div class="fw-semibold text-dark mb-1">{{ $memberName }}</div>
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <span class="ref-code-badge ref-code-badge-sm">Ref: {{ $kodePinjam }}</span>
+
+                                {{-- Status & Jenis Denda khusus layar < 768px --}}
+                                <span class="fine-type-pill fine-type-pill-sm text-uppercase d-md-none">
+                                    {{ str_replace('_', ' ', $denda->jenis_denda) }}
+                                </span>
+                                <span class="d-md-none">
+                                    @if ($denda->status_pembayaran === 'lunas')
+                                        <span class="status-pill status-pill-sm status-paid">
+                                            <i class="bi bi-check-circle-fill"></i> Lunas
+                                        </span>
+                                    @elseif ($denda->status_pembayaran === 'sebagian')
+                                        <span class="status-pill status-pill-sm status-partial">
+                                            <i class="bi bi-pie-chart-fill"></i> Sebagian
+                                        </span>
+                                    @else
+                                        <span class="status-pill status-pill-sm status-unpaid">
+                                            <i class="bi bi-exclamation-circle-fill"></i> Belum Dibayar
+                                        </span>
+                                    @endif
+                                </span>
+                            </div>
+
+                            {{-- Judul Buku & Kode Eksemplar ringkas (< 992px) --}}
+                            <div class="mt-2 d-lg-none small">
+                                <span class="text-dark fw-medium"><i class="bi bi-book text-primary me-1"></i>{{ $bookTitle }}</span>
+                                @if (!empty($copyCode))
+                                    <span class="copy-code-mini copy-code-mini-sm ms-1">{{ $copyCode }}</span>
+                                @endif
+                            </div>
+
+                            {{-- Rincian Nominal Denda ringkas (< 768px) --}}
+                            <div class="mobile-fine-summary d-md-none currency-cell">
+                                <div class="d-flex justify-content-between text-muted">
+                                    <span>Total Denda:</span>
+                                    <span class="fw-semibold text-dark">Rp {{ number_format($denda->jumlah_denda, 0, ',', '.') }}</span>
+                                </div>
+                                @if ($denda->jumlah_dibayar > 0)
+                                    <div class="d-flex justify-content-between text-muted mt-1">
+                                        <span>Sudah Dibayar:</span>
+                                        <span class="fw-medium text-success">Rp {{ number_format($denda->jumlah_dibayar, 0, ',', '.') }}</span>
+                                    </div>
+                                @endif
+                                <div class="d-flex justify-content-between mt-1 pt-1 border-top">
+                                    <span class="fw-semibold text-dark">Sisa Tagihan:</span>
+                                    <span class="fw-bold {{ $sisa > 0 ? 'text-danger' : 'text-muted' }}">
+                                        Rp {{ number_format($sisa, 0, ',', '.') }}
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="d-none d-lg-table-cell">
+                            <div class="small fw-semibold text-dark mb-1">{{ $bookTitle }}</div>
+                            @if (!empty($copyCode))
+                                <span class="copy-code-mini">{{ $copyCode }}</span>
+                            @endif
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            <span class="fine-type-pill text-uppercase">{{ str_replace('_', ' ', $denda->jenis_denda) }}</span>
+                        </td>
+                        <td class="text-end fw-semibold currency-cell d-none d-xl-table-cell">
+                            Rp {{ number_format($denda->jumlah_denda, 0, ',', '.') }}
+                        </td>
+                        <td class="text-end text-success fw-medium currency-cell d-none d-xl-table-cell">
+                            Rp {{ number_format($denda->jumlah_dibayar, 0, ',', '.') }}
+                        </td>
+                        <td class="text-end fw-bold currency-cell d-none d-md-table-cell {{ $sisa > 0 ? 'text-danger' : 'text-muted' }}">
+                            Rp {{ number_format($sisa, 0, ',', '.') }}
+                        </td>
+                        <td class="text-center d-none d-md-table-cell">
+                            @if ($denda->status_pembayaran === 'lunas')
+                                <span class="status-pill status-paid">
+                                    <i class="bi bi-check-circle-fill"></i> Lunas
+                                </span>
+                            @elseif ($denda->status_pembayaran === 'sebagian')
+                                <span class="status-pill status-partial">
+                                    <i class="bi bi-pie-chart-fill"></i> Sebagian
+                                </span>
+                            @else
+                                <span class="status-pill status-unpaid">
+                                    <i class="bi bi-exclamation-circle-fill"></i> Belum Dibayar
+                                </span>
+                            @endif
+                        </td>
+                        <td class="text-end">
+                            @if ($denda->status_pembayaran !== 'lunas')
+                                <button type="button" class="btn btn-sm btn-primary btn-smooth px-3 fw-semibold shadow-sm"
+                                        data-bs-toggle="modal" data-bs-target="#bayarDendaModal{{ $denda->id }}">
+                                    <i class="bi bi-cash me-1"></i> Bayar
+                                </button>
+                            @else
+                                <span class="text-success small fw-semibold d-inline-flex align-items-center justify-content-end gap-1 w-100">
+                                    <i class="bi bi-check-all fs-5"></i> Selesai
+                                </span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                <i class="bi bi-cash-stack text-secondary fs-3"></i>
+                            </div>
+                            <div class="fw-semibold text-dark">Belum Ada Catatan Denda</div>
+                            <small class="d-block mb-3">
+                                {{ ($jenis || $status) ? 'Tidak ditemukan data denda yang sesuai dengan filter pilihan.' : 'Seluruh anggota tertib dan tidak memiliki catatan denda.' }}
+                            </small>
+                            @if ($jenis || $status)
+                                <a href="{{ route('denda.index') }}" class="btn btn-outline-primary btn-sm btn-smooth px-3">
+                                    Tampilkan Semua
+                                </a>
+                            @endif
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    {{-- Pagination --}}
+    @if ($dendaList->hasPages())
+        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">
+                Menampilkan {{ $dendaList->firstItem() }} - {{ $dendaList->lastItem() }} dari {{ $dendaList->total() }} catatan denda
+            </small>
+            <div>
+                {{ $dendaList->withQueryString()->links('pagination::bootstrap-5') }}
+            </div>
+        </div>
+    @endif
+</div>
+
+{{-- Modal Pembayaran Denda --}}
+@foreach ($dendaList as $denda)
+    @if ($denda->status_pembayaran !== 'lunas')
+        @php
+            $sisaModal = $denda->jumlah_denda - $denda->jumlah_dibayar;
+            $memberNameModal = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
+            $bookTitleModal = $denda->detailPengembalian->exemplar->book->title ?? '-';
+        @endphp
+        <div class="modal fade modal-formal" id="bayarDendaModal{{ $denda->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form action="{{ route('denda.bayar', $denda->id) }}" method="POST" class="modal-content">
+                    @csrf
+                    <div class="modal-header bg-primary text-white py-3">
+                        <h5 class="modal-title fs-6 fw-bold">
+                            <i class="bi bi-wallet2 me-2"></i>Proses Pembayaran Denda
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-3 p-sm-4 bg-white">
+                        <div class="bill-summary-box mb-3 small">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Nama Anggota:</span>
+                                <span class="fw-bold text-dark">{{ $memberNameModal }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Koleksi Buku:</span>
+                                <span class="fw-medium text-dark text-end" style="max-width: 65%;">{{ $bookTitleModal }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Total Denda:</span>
+                                <span class="fw-semibold text-dark">Rp {{ number_format($denda->jumlah_denda, 0, ',', '.') }}</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-dark">Sisa Tagihan:</span>
+                                <span class="fs-6 fw-bold text-danger">Rp {{ number_format($sisaModal, 0, ',', '.') }}</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="nominalBayar{{ $denda->id }}" class="form-label small fw-semibold text-dark mb-0">
+                                    Nominal Pembayaran (Rp) <span class="text-danger">*</span>
+                                </label>
+                                <div class="d-flex gap-1">
+                                    @if ($sisaModal >= 2000)
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2 btn-preset-pay"
+                                                style="font-size: 0.72rem;"
+                                                data-target="#nominalBayar{{ $denda->id }}"
+                                                data-amount="{{ floor($sisaModal / 2) }}">
+                                            50%
+                                        </button>
+                                    @endif
+                                    <button type="button" class="btn btn-outline-primary py-0 px-2 btn-preset-pay"
+                                            style="font-size: 0.72rem;"
+                                            data-target="#nominalBayar{{ $denda->id }}"
+                                            data-amount="{{ $sisaModal }}">
+                                        Lunas
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light fw-semibold text-muted">Rp</span>
+                                <input type="number" id="nominalBayar{{ $denda->id }}" name="nominal_bayar"
+                                       class="form-control fw-bold"
+                                       value="{{ $sisaModal }}" min="1" max="{{ $sisaModal }}" step="1" required>
+                            </div>
+                            <div class="form-text small">Masukkan nominal cicilan sebagian atau biarkan penuh untuk melunasi tagihan.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-top-0 px-3 px-sm-4 py-3">
+                        <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success btn-smooth px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i> Proses Pembayaran
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+@endforeach
+@endsection
+
+@push('scripts')
+<script>
+    // Pintasan tombol nominal pembayaran (50% / Lunas)
+    document.querySelectorAll('.btn-preset-pay').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const input = document.querySelector(this.getAttribute('data-target'));
+            if (input) {
+                input.value = this.getAttribute('data-amount');
+                input.focus();
+            }
+        });
+    });
+</script>
+@endpush

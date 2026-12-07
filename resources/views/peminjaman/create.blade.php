@@ -1,0 +1,467 @@
+@extends('layouts.app')
+
+@section('title', 'Peminjaman Baru')
+@section('page-title', 'Transaksi Peminjaman Buku Baru')
+
+@push('styles')
+<style>
+    :root {
+        --lib-primary: #1e3a8a;
+        --lib-secondary: #2563eb;
+        --lib-surface: #ffffff;
+        --lib-bg-subtle: #f8fafc;
+        --lib-border: #e2e8f0;
+        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Kartu Formal */
+    .formal-card {
+        border: 1px solid var(--lib-border);
+        border-radius: 1rem;
+        background: var(--lib-surface);
+        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .formal-card-header {
+        background-color: #f8fafc;
+        border-bottom: 1px solid var(--lib-border);
+        padding: 1.15rem 1.35rem;
+    }
+
+    .icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 0.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    /* Form Controls */
+    .form-control, .form-select {
+        border-color: #cbd5e1;
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Panel Daftar Eksemplar */
+    .exemplar-panel {
+        background-color: var(--lib-bg-subtle);
+        border: 1px solid var(--lib-border);
+        border-radius: 0.85rem;
+        padding: 1.25rem;
+    }
+
+    .exemplar-row {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.7rem;
+        padding: 0.65rem 0.75rem;
+        transition: var(--smooth-transition);
+        animation: fadeSlideIn 0.25s ease forwards;
+    }
+    .exemplar-row:hover {
+        border-color: #bfdbfe;
+        box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    .row-number-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 0.5rem;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #dbeafe;
+        font-weight: 700;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* Tombol Smooth */
+    .btn-smooth {
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+        font-weight: 500;
+    }
+    .btn-smooth:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    @keyframes fadeSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-section {
+        animation: fadeSlideIn 0.4s ease forwards;
+    }
+</style>
+@endpush
+
+@section('content')
+{{-- Notifikasi Session Error --}}
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 animate-section">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ session('error') }}
+    </div>
+@endif
+
+{{-- Notifikasi Validasi Error --}}
+@if ($errors->any())
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 animate-section">
+        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal Menyimpan Transaksi Peminjaman:</div>
+        <ul class="mb-0 small">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="formal-card animate-section">
+    {{-- Header Kartu --}}
+    <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="icon-box bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-journal-plus"></i>
+            </span>
+            <div>
+                <h6 class="mb-0 fw-bold text-dark">Formulir Transaksi Peminjaman Buku</h6>
+                <small class="text-muted">Lengkapi data anggota peminjam, jadwal jatuh tempo, dan daftar eksemplar fisik</small>
+            </div>
+        </div>
+
+        <a href="{{ route('peminjaman.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-3 bg-white">
+            <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar
+        </a>
+    </div>
+
+    <div class="card-body p-4">
+        <form action="{{ route('peminjaman.store') }}" method="POST" id="formPeminjaman">
+            @csrf
+
+            {{-- Bagian 1: Informasi Peminjam & Jadwal --}}
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label for="kode_peminjaman" class="form-label small fw-semibold text-dark">
+                        Kode Peminjaman <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="kode_peminjaman" name="kode_peminjaman"
+                           class="form-control bg-light fw-bold text-primary"
+                           value="{{ old('kode_peminjaman', $autoKode) }}" readonly required>
+                </div>
+
+                <div class="col-md-8">
+                    <label for="member_id" class="form-label small fw-semibold text-dark">
+                        Pilih Anggota Peminjam <span class="text-danger">*</span>
+                    </label>
+                    <select id="member_id" name="member_id" class="form-select" required>
+                        <option value="" data-max="0" data-borrowed="0" data-remaining="0">-- Cari / Pilih Anggota Perpustakaan --</option>
+                        @foreach ($members as $member)
+                            @php
+                                $maxPinjam = (int) ($member->maksimal_peminjaman ?? 3);
+                                $sedangPinjam = (int) ($member->sedang_dipinjam_count ?? 0);
+                                $sisaKuota = max(0, $maxPinjam - $sedangPinjam);
+                            @endphp
+                            <option value="{{ $member->id }}"
+                                    data-max="{{ $maxPinjam }}"
+                                    data-borrowed="{{ $sedangPinjam }}"
+                                    data-remaining="{{ $sisaKuota }}"
+                                    {{ old('member_id') == $member->id ? 'selected' : '' }}>
+                                {{ $member->no_kartu_anggota }} — {{ $member->user->nama_lengkap ?? '-' }} (Dipinjam: {{ $sedangPinjam }}/{{ $maxPinjam }} | Sisa Kuota: {{ $sisaKuota }} Buku)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="tanggal_pinjam" class="form-label small fw-semibold text-dark">
+                        Tanggal Pinjam <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" name="tanggal_pinjam" id="tanggal_pinjam" class="form-control"
+                           value="{{ old('tanggal_pinjam', date('Y-m-d')) }}" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="tanggal_jatuh_tempo" class="form-label small fw-semibold text-dark">
+                        Tanggal Jatuh Tempo <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" name="tanggal_jatuh_tempo" id="tanggal_jatuh_tempo" class="form-control"
+                           value="{{ old('tanggal_jatuh_tempo', date('Y-m-d', strtotime('+7 days'))) }}"
+                           min="{{ old('tanggal_pinjam', date('Y-m-d')) }}" required>
+                    <div class="form-text small" id="durasiInfo">Durasi peminjaman: 7 hari kalender</div>
+                </div>
+            </div>
+
+            {{-- Bagian 2: Daftar Eksemplar Buku --}}
+            <div class="exemplar-panel mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-upc-scan me-1 text-primary"></i> Daftar Eksemplar Buku yang Dipinjam
+                        </h6>
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle px-2 py-1" id="quotaIndicator">
+                            Pilih Anggota Terlebih Dahulu
+                        </span>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth bg-white fw-semibold" id="btnAddBookRow" disabled>
+                        <i class="bi bi-plus-circle me-1"></i> Tambah Baris Buku
+                    </button>
+                </div>
+
+                {{-- Pesan Wajib Pilih Anggota / Info Sisa Kuota --}}
+                <div id="memberNoticeBox" class="alert alert-info border-0 bg-primary bg-opacity-10 text-primary small py-2 px-3 mb-3 rounded-3">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    Silakan pilih <strong>Anggota Peminjam</strong> terlebih dahulu untuk mengaktifkan pilihan buku.
+                </div>
+
+                {{-- Menggunakan data attribute untuk menghindari error linter editor pada script JS --}}
+                <div id="exemplarContainer" class="d-flex flex-column gap-2" data-has-books="{{ $availableExemplars->isEmpty() ? 'false' : 'true' }}">
+                    @php
+                        $oldExemplars = old('exemplar_ids', ['']);
+                    @endphp
+                    @foreach ($oldExemplars as $idx => $oldExId)
+                        <div class="exemplar-row d-flex align-items-center gap-2">
+                            <span class="row-number-badge">{{ $idx + 1 }}</span>
+                            <div class="flex-grow-1">
+                                <select name="exemplar_ids[]" class="form-select exemplar-select" required disabled>
+                                    <option value="">-- Pilih Anggota Peminjam Terlebih Dahulu --</option>
+                                    @foreach ($availableExemplars as $ex)
+                                        <option value="{{ $ex->id }}" {{ (string) $oldExId === (string) $ex->id ? 'selected' : '' }}>
+                                            [{{ $ex->copy_code }}] {{ $ex->book->title ?? '-' }} {{ $ex->rak ? '(Rak: ' . $ex->rak->kode_rak . ')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-smooth btn-remove-row" title="Hapus Baris" disabled>
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @if ($availableExemplars->isEmpty())
+                    <div class="alert alert-warning border-0 bg-warning bg-opacity-15 text-dark small mt-3 mb-0 rounded-3">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+                        Saat ini tidak ada eksemplar buku dengan status <strong>Available</strong>. Silakan tambahkan stok eksemplar terlebih dahulu.
+                    </div>
+                @endif
+            </div>
+
+            {{-- Tombol Simpan --}}
+            <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                <button type="submit" id="btnSubmitPeminjaman" class="btn btn-primary btn-smooth px-4 py-2 fw-semibold shadow-sm" disabled>
+                    <i class="bi bi-check2-circle me-1"></i> Simpan Transaksi Peminjaman
+                </button>
+                <a href="{{ route('peminjaman.index') }}" class="btn btn-outline-secondary btn-smooth px-4 py-2">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    const container = document.getElementById('exemplarContainer');
+    const btnAddRow = document.getElementById('btnAddBookRow');
+    const btnSubmit = document.getElementById('btnSubmitPeminjaman');
+    const memberSelect = document.getElementById('member_id');
+    const quotaIndicator = document.getElementById('quotaIndicator');
+    const memberNoticeBox = document.getElementById('memberNoticeBox');
+    const tglPinjamInput = document.getElementById('tanggal_pinjam');
+    const tglJatuhTempoInput = document.getElementById('tanggal_jatuh_tempo');
+    const durasiInfo = document.getElementById('durasiInfo');
+    
+    // Membaca status ketersediaan buku melalui data attribute HTML (bebas linter error)
+    const hasAvailableBooks = container.getAttribute('data-has-books') === 'true';
+
+    // Ambil informasi kuota maksimal, sedang dipinjam, dan sisa kuota anggota
+    function getMemberQuotaInfo() {
+        const selectedOpt = memberSelect.options[memberSelect.selectedIndex];
+        return {
+            hasMember: memberSelect.value !== '',
+            max: parseInt(selectedOpt?.getAttribute('data-max') || '0', 10),
+            borrowed: parseInt(selectedOpt?.getAttribute('data-borrowed') || '0', 10),
+            remaining: parseInt(selectedOpt?.getAttribute('data-remaining') || '0', 10),
+        };
+    }
+
+    // Perbarui nomor urut, kunci/buka pilihan buku, batas sisa kuota, dan cegah eksemplar ganda
+    function syncExemplarRows() {
+        const quota = getMemberQuotaInfo();
+        let rows = Array.from(container.querySelectorAll('.exemplar-row'));
+
+        // Jika anggota dipilih & punya sisa kuota > 0, pangkas baris berlebih agar tidak melewati sisa kuota
+        if (quota.hasMember && quota.remaining > 0 && rows.length > quota.remaining) {
+            rows.slice(quota.remaining).forEach(r => r.remove());
+            rows = Array.from(container.querySelectorAll('.exemplar-row'));
+        }
+
+        const selects = container.querySelectorAll('.exemplar-select');
+        const selectedValues = Array.from(selects)
+            .map(s => s.value)
+            .filter(v => v !== '');
+
+        const canSelectBooks = quota.hasMember && quota.remaining > 0 && hasAvailableBooks;
+
+        rows.forEach((row, idx) => {
+            const badge = row.querySelector('.row-number-badge');
+            const removeBtn = row.querySelector('.btn-remove-row');
+            const select = row.querySelector('.exemplar-select');
+            const firstOpt = select.options[0];
+
+            if (badge) badge.textContent = idx + 1;
+
+            // Kunci dropdown buku jika belum memilih anggota atau sisa kuota 0
+            select.disabled = !canSelectBooks;
+            if (!quota.hasMember) {
+                select.value = '';
+                if (firstOpt) firstOpt.textContent = '-- Pilih Anggota Peminjam Terlebih Dahulu --';
+            } else if (quota.remaining <= 0) {
+                select.value = '';
+                if (firstOpt) firstOpt.textContent = '-- Kuota Peminjaman Anggota Penuh --';
+            } else {
+                if (firstOpt) firstOpt.textContent = '-- Pilih Eksemplar Buku Tersedia --';
+            }
+
+            if (removeBtn) {
+                removeBtn.disabled = !canSelectBooks || rows.length === 1;
+            }
+
+            // Nonaktifkan opsi buku yang sudah dipilih di baris lain
+            Array.from(select.options).forEach(opt => {
+                if (!opt.value) return;
+                opt.disabled = selectedValues.includes(opt.value) && select.value !== opt.value;
+            });
+        });
+
+        // Perbarui badge indikator, alert informasi, tombol tambah baris, & tombol simpan
+        if (!quota.hasMember) {
+            quotaIndicator.className = 'badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle px-2 py-1';
+            quotaIndicator.textContent = 'Pilih Anggota Terlebih Dahulu';
+
+            memberNoticeBox.className = 'alert alert-info border-0 bg-primary bg-opacity-10 text-primary small py-2 px-3 mb-3 rounded-3';
+            memberNoticeBox.innerHTML = '<i class="bi bi-info-circle-fill me-1"></i> Silakan pilih <strong>Anggota Peminjam</strong> terlebih dahulu sebelum memilih buku.';
+
+            btnAddRow.disabled = true;
+            btnSubmit.disabled = true;
+        } else if (quota.remaining <= 0) {
+            quotaIndicator.className = 'badge bg-danger bg-opacity-10 text-danger border border-danger-subtle px-2 py-1';
+            quotaIndicator.textContent = `Kuota Penuh (${quota.borrowed} / ${quota.max} Buku Aktif)`;
+
+            memberNoticeBox.className = 'alert alert-danger border-0 bg-danger bg-opacity-10 text-danger small py-2 px-3 mb-3 rounded-3';
+            memberNoticeBox.innerHTML = `<i class="bi bi-exclamation-octagon-fill me-1"></i> Anggota ini sedang meminjam <strong>${quota.borrowed} buku</strong> (maksimal ${quota.max} buku). Sisa kuota <strong>0 buku</strong>—kembalikan buku sebelumnya terlebih dahulu.`;
+
+            btnAddRow.disabled = true;
+            btnSubmit.disabled = true;
+        } else {
+            quotaIndicator.className = 'badge bg-primary bg-opacity-10 text-primary border border-primary-subtle px-2 py-1';
+            quotaIndicator.textContent = `${rows.length} / ${quota.remaining} Sisa Kuota (Total Aktif: ${quota.borrowed}/${quota.max})`;
+
+            memberNoticeBox.className = 'alert alert-success border-0 bg-success bg-opacity-10 text-success small py-2 px-3 mb-3 rounded-3';
+            memberNoticeBox.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Sedang meminjam <strong>${quota.borrowed} buku</strong> dari batas maksimal <strong>${quota.max} buku</strong>. Dapat meminjam maksimal <strong>${quota.remaining} buku lagi</strong>.`;
+
+            btnAddRow.disabled = !hasAvailableBooks || rows.length >= quota.remaining;
+            btnSubmit.disabled = !hasAvailableBooks;
+        }
+    }
+
+    // Tambah baris pilihan eksemplar buku (dibatasi sisa kuota)
+    btnAddRow.addEventListener('click', function () {
+        const quota = getMemberQuotaInfo();
+        const rows = container.querySelectorAll('.exemplar-row');
+
+        if (!quota.hasMember) {
+            alert('Silakan pilih anggota peminjam terlebih dahulu.');
+            return;
+        }
+
+        if (rows.length >= quota.remaining) {
+            alert(`Sisa kuota peminjaman anggota ini hanya ${quota.remaining} buku (sedang meminjam ${quota.borrowed} dari maksimal ${quota.max} buku).`);
+            return;
+        }
+
+        const firstRow = rows[0];
+        const newRow = firstRow.cloneNode(true);
+        const select = newRow.querySelector('.exemplar-select');
+        const removeBtn = newRow.querySelector('.btn-remove-row');
+
+        select.value = '';
+        select.disabled = false;
+        removeBtn.disabled = false;
+
+        container.appendChild(newRow);
+        syncExemplarRows();
+    });
+
+    // Delegasi event untuk hapus baris & perubahan dropdown eksemplar
+    container.addEventListener('click', function (e) {
+        const removeBtn = e.target.closest('.btn-remove-row');
+        if (removeBtn && !removeBtn.disabled) {
+            removeBtn.closest('.exemplar-row').remove();
+            syncExemplarRows();
+        }
+    });
+
+    container.addEventListener('change', function (e) {
+        if (e.target.classList.contains('exemplar-select')) {
+            syncExemplarRows();
+        }
+    });
+
+    memberSelect.addEventListener('change', syncExemplarRows);
+
+    // Hitung durasi hari & sinkronkan batas minimal tanggal jatuh tempo
+    function updateDurasi() {
+        if (!tglPinjamInput.value || !tglJatuhTempoInput.value) return;
+        tglJatuhTempoInput.min = tglPinjamInput.value;
+
+        const d1 = new Date(tglPinjamInput.value + 'T00:00:00');
+        const d2 = new Date(tglJatuhTempoInput.value + 'T00:00:00');
+        const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+
+        if (diffDays >= 0) {
+            durasiInfo.textContent = `Durasi peminjaman: ${diffDays} hari kalender`;
+            durasiInfo.className = 'form-text small text-muted';
+        } else {
+            durasiInfo.textContent = 'Tanggal jatuh tempo tidak boleh lebih awal dari tanggal pinjam!';
+            durasiInfo.className = 'form-text small text-danger fw-semibold';
+        }
+    }
+
+    tglPinjamInput.addEventListener('change', function () {
+        if (this.value) {
+            const nextWeek = new Date(this.value + 'T00:00:00');
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            tglJatuhTempoInput.min = this.value;
+            if (tglJatuhTempoInput.value < this.value) {
+                tglJatuhTempoInput.value = nextWeek.toISOString().split('T')[0];
+            }
+        }
+        updateDurasi();
+    });
+
+    tglJatuhTempoInput.addEventListener('change', updateDurasi);
+    document.addEventListener('DOMContentLoaded', () => {
+        syncExemplarRows();
+        updateDurasi();
+    });
+</script>
+@endpush

@@ -1,0 +1,593 @@
+@extends('layouts.app')
+
+@section('title', 'Tambah Buku Baru')
+@section('page-title', 'Tambah Data Buku')
+
+@push('styles')
+<style>
+    :root {
+        --lib-primary: #1e3a8a;
+        --lib-secondary: #2563eb;
+        --lib-surface: #ffffff;
+        --lib-bg-subtle: #f8fafc;
+        --lib-border: #e2e8f0;
+        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Tombol Kembali */
+    .btn-back-formal {
+        border-radius: 0.65rem;
+        border: 1px solid var(--lib-border);
+        background-color: var(--lib-surface);
+        color: #334155;
+        font-weight: 500;
+        transition: var(--smooth-transition);
+    }
+    .btn-back-formal:hover {
+        background-color: #f1f5f9;
+        color: var(--lib-primary);
+        border-color: #cbd5e1;
+        transform: translateX(-3px);
+    }
+
+    /* Kartu Utama Formal */
+    .formal-card {
+        border: 1px solid var(--lib-border);
+        border-radius: 1rem;
+        background: var(--lib-surface);
+        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .formal-card-header {
+        background-color: #f8fafc;
+        border-bottom: 1px solid var(--lib-border);
+        padding: 1.15rem 1.4rem;
+    }
+
+    .icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 0.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    /* Section Divider */
+    .section-divider {
+        display: flex;
+        align-items: center;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--lib-primary);
+        margin: 1.65rem 0 1.15rem;
+    }
+    .section-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #f1f5f9;
+        margin-left: 0.85rem;
+    }
+
+    /* Input Focus & Hover Effects */
+    .form-label {
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.4rem;
+    }
+    .form-control, .form-select {
+        border-radius: 0.6rem;
+        border: 1px solid #cbd5e1;
+        padding: 0.55rem 0.85rem;
+        font-size: 0.92rem;
+        transition: var(--smooth-transition);
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .input-group-text {
+        border-radius: 0.6rem 0 0 0.6rem;
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+        color: #64748b;
+    }
+    .input-group .form-control, .input-group .form-select {
+        border-radius: 0 0.6rem 0.6rem 0;
+    }
+
+    /* Interactive Cover Dropzone */
+    .cover-upload-box {
+        border: 2px dashed #cbd5e1;
+        border-radius: 0.85rem;
+        background: var(--lib-bg-subtle);
+        min-height: 280px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: var(--smooth-transition);
+    }
+    .cover-upload-box:hover, .cover-upload-box.dragover {
+        border-color: var(--lib-secondary);
+        background: #eff6ff;
+        transform: translateY(-2px);
+    }
+
+    .cover-preview-img {
+        width: 100%;
+        height: 280px;
+        object-fit: cover;
+        display: none;
+        animation: fadeInScale 0.35s ease forwards;
+    }
+
+    @keyframes fadeInScale {
+        from { opacity: 0; transform: scale(0.96); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Interactive Pill Multi-Select */
+    .pill-selector-container {
+        max-height: 165px;
+        overflow-y: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0.65rem;
+        background: var(--lib-surface);
+    }
+
+    .pill-checkbox {
+        display: none;
+    }
+
+    .pill-label {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.34rem 0.75rem;
+        margin: 0.2rem;
+        font-size: 0.82rem;
+        font-weight: 500;
+        border-radius: 2rem;
+        border: 1px solid var(--lib-border);
+        background-color: var(--lib-bg-subtle);
+        color: #334155;
+        cursor: pointer;
+        user-select: none;
+        transition: var(--smooth-transition);
+    }
+    .pill-label:hover {
+        background-color: #eff6ff;
+        border-color: #bfdbfe;
+        color: var(--lib-primary);
+        transform: translateY(-1px);
+    }
+
+    .pill-checkbox:checked + .pill-label {
+        background-color: var(--lib-secondary);
+        border-color: var(--lib-secondary);
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Tombol Smooth */
+    .btn-smooth {
+        border-radius: 0.6rem;
+        transition: var(--smooth-transition);
+        font-weight: 500;
+    }
+    .btn-smooth:hover {
+        transform: translateY(-1px);
+    }
+
+    /* Animasi Masuk */
+    @keyframes fadeSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-section {
+        animation: fadeSlideUp 0.4s ease forwards;
+    }
+</style>
+@endpush
+
+@section('content')
+{{-- Bar Navigasi Atas --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 animate-section">
+    <a href="{{ route('books.index') }}" class="btn btn-back-formal btn-sm px-3 py-2 shadow-sm">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Katalog Buku
+    </a>
+    <span class="small text-muted">
+        <i class="bi bi-info-circle me-1"></i> Kolom bertanda <span class="text-danger fw-bold">*</span> wajib diisi
+    </span>
+</div>
+
+<form action="{{ route('books.store') }}" method="POST" enctype="multipart/form-data" id="bookForm">
+    @csrf
+    <div class="row g-4">
+        {{-- Kolom Kiri: Form Metadata & Klasifikasi Buku --}}
+        <div class="col-lg-8 animate-section" style="animation-delay: 0.05s;">
+            <div class="formal-card">
+                <div class="formal-card-header d-flex align-items-center gap-3">
+                    <span class="icon-box bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-journal-plus"></i>
+                    </span>
+                    <div>
+                        <h6 class="mb-0 fw-bold text-dark">Formulir Tambah Koleksi Buku</h6>
+                        <small class="text-muted">Lengkapi metadata bibliografi buku secara akurat untuk katalog perpustakaan</small>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    {{-- Bagian 1: Identitas Utama --}}
+                    <div class="section-divider mt-0">
+                        <i class="bi bi-book me-2"></i> Identitas Utama
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="titleInput" class="form-label">Judul Buku <span class="text-danger">*</span></label>
+                                <small class="text-muted fw-medium" id="titleCounter">0 / 200</small>
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-type-h1"></i></span>
+                                <input type="text" name="title" id="titleInput"
+                                       class="form-control @error('title') is-invalid @enderror"
+                                       value="{{ old('title') }}" maxlength="200"
+                                       placeholder="Masukkan judul lengkap buku..." required>
+                            </div>
+                            @error('title')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="publisher_id" class="form-label">Penerbit <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                <select id="publisher_id" name="publisher_id"
+                                        class="form-select @error('publisher_id') is-invalid @enderror" required>
+                                    <option value="">-- Pilih Penerbit --</option>
+                                    @foreach ($publishers as $pub)
+                                        <option value="{{ $pub->id }}" {{ old('publisher_id') == $pub->id ? 'selected' : '' }}>
+                                            {{ $pub->nama_penerbit }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @error('publisher_id')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="isbn" class="form-label">Nomor ISBN</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                                <input type="text" id="isbn" name="isbn"
+                                       class="form-control @error('isbn') is-invalid @enderror"
+                                       value="{{ old('isbn') }}" maxlength="20" placeholder="978-602-XXXX-XX-X">
+                            </div>
+                            @error('isbn')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    {{-- Bagian 2: Spesifikasi Bibliografi --}}
+                    <div class="section-divider">
+                        <i class="bi bi-sliders me-2"></i> Spesifikasi Bibliografi
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="publication_year" class="form-label">Tahun Terbit</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                <input type="number" id="publication_year" name="publication_year" class="form-control"
+                                       value="{{ old('publication_year', date('Y')) }}" min="1900" max="{{ date('Y') + 1 }}">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="jumlah_halaman" class="form-label">Jumlah Halaman <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-file-earmark-text"></i></span>
+                                <input type="number" id="jumlah_halaman" name="jumlah_halaman" class="form-control"
+                                       value="{{ old('jumlah_halaman') }}" min="1" placeholder="Contoh: 250" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="bahasa" class="form-label">Bahasa <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-translate"></i></span>
+                                <select id="bahasa" name="bahasa" class="form-select" required>
+                                    <option value="Indonesia" {{ old('bahasa') == 'Indonesia' ? 'selected' : '' }}>Indonesia</option>
+                                    <option value="Inggris" {{ old('bahasa') == 'Inggris' ? 'selected' : '' }}>Inggris</option>
+                                    <option value="Lainnya" {{ old('bahasa') == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="edisi" class="form-label">Edisi / Cetakan</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-bookmark-star"></i></span>
+                                <input type="text" id="edisi" name="edisi" class="form-control"
+                                       value="{{ old('edisi') }}" maxlength="50" placeholder="Cetakan ke-1">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Bagian 3: Penulis, Kategori & Sinopsis --}}
+                    <div class="section-divider">
+                        <i class="bi bi-tags me-2"></i> Klasifikasi &amp; Sinopsis
+                    </div>
+
+                    <div class="row g-3">
+                        {{-- Interactive Pill Selector untuk Penulis --}}
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">Penulis <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm py-1" style="width: 150px;"
+                                       id="searchAuthor" placeholder="Cari penulis...">
+                            </div>
+                            <div class="pill-selector-container" id="authorContainer">
+                                @foreach ($authors as $author)
+                                    <div class="d-inline-block pill-item">
+                                        <input type="checkbox" name="author_ids[]" value="{{ $author->id }}"
+                                               id="author_{{ $author->id }}" class="pill-checkbox"
+                                               {{ in_array($author->id, old('author_ids', [])) ? 'checked' : '' }}>
+                                        <label for="author_{{ $author->id }}" class="pill-label">
+                                            <i class="bi bi-person me-1"></i> {{ $author->nama_penulis }}
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('author_ids')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        {{-- Interactive Pill Selector untuk Kategori --}}
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">Kategori <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm py-1" style="width: 150px;"
+                                       id="searchCategory" placeholder="Cari kategori...">
+                            </div>
+                            <div class="pill-selector-container" id="categoryContainer">
+                                @foreach ($categories as $category)
+                                    <div class="d-inline-block pill-item">
+                                        <input type="checkbox" name="category_ids[]" value="{{ $category->id }}"
+                                               id="cat_{{ $category->id }}" class="pill-checkbox"
+                                               {{ in_array($category->id, old('category_ids', [])) ? 'checked' : '' }}>
+                                        <label for="cat_{{ $category->id }}" class="pill-label">
+                                            <i class="bi bi-bookmark me-1"></i> {{ $category->nama_kategori }}
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('category_ids')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-12">
+                            <label for="description" class="form-label">Deskripsi / Sinopsis</label>
+                            <textarea id="description" name="description" rows="4" class="form-control"
+                                      placeholder="Tuliskan ringkasan singkat isi buku...">{{ old('description') }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Kolom Kanan: Upload Cover & Tombol Simpan --}}
+        <div class="col-lg-4 animate-section" style="animation-delay: 0.1s;">
+            <div class="sticky-top" style="top: 5.25rem; z-index: 10;">
+                <div class="formal-card mb-3">
+                    <div class="formal-card-header d-flex align-items-center gap-2">
+                        <span class="icon-box bg-info bg-opacity-10 text-info">
+                            <i class="bi bi-image"></i>
+                        </span>
+                        <div>
+                            <h6 class="mb-0 fw-bold text-dark">Sampul Buku (Cover)</h6>
+                            <small class="text-muted">Opsional &bull; Maksimal 2MB</small>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        {{-- Dropzone Area --}}
+                        <div class="cover-upload-box" id="dropzone">
+                            <img id="coverPreview" class="cover-preview-img" alt="Preview Cover">
+
+                            <div class="text-center p-3" id="uploadPlaceholder">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex p-3 mb-2">
+                                    <i class="bi bi-cloud-arrow-up fs-3"></i>
+                                </div>
+                                <p class="fw-semibold mb-1 text-dark small">Klik atau tarik gambar ke sini</p>
+                                <p class="text-muted small mb-0" style="font-size: 0.76rem;">Format JPG, PNG, atau WEBP (Maks. 2MB)</p>
+                            </div>
+                        </div>
+
+                        <input type="file" name="cover_image" id="coverInput" class="d-none" accept="image/jpeg,image/png,image/webp">
+
+                        <div id="coverSizeError" class="text-danger small mt-2 d-none">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> Ukuran file gambar melebihi batas maksimal 2MB.
+                        </div>
+
+                        <button type="button" id="removeCoverBtn" class="btn btn-sm btn-outline-danger btn-smooth w-100 mt-2 d-none">
+                            <i class="bi bi-trash me-1"></i> Hapus Gambar
+                        </button>
+                        @error('cover_image')
+                            <div class="text-danger small mt-2">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- Card Aksi Simpan --}}
+                <div class="formal-card">
+                    <div class="card-body p-4">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-smooth py-2 fw-semibold shadow-sm" id="submitBtn">
+                                <i class="bi bi-check2-circle me-1"></i> Simpan Data Buku
+                            </button>
+                            <a href="{{ route('books.index') }}" class="btn btn-outline-secondary btn-smooth py-2">
+                                Batal
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+@endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Live Character Counter untuk Judul
+    const titleInput = document.getElementById('titleInput');
+    const titleCounter = document.getElementById('titleCounter');
+    const updateCounter = () => {
+        titleCounter.textContent = `${titleInput.value.length} / 200`;
+    };
+    titleInput.addEventListener('input', updateCounter);
+    updateCounter();
+
+    // 2. Interactive Drag & Drop Cover Preview
+    const dropzone = document.getElementById('dropzone');
+    const coverInput = document.getElementById('coverInput');
+    const coverPreview = document.getElementById('coverPreview');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const removeCoverBtn = document.getElementById('removeCoverBtn');
+    const coverSizeError = document.getElementById('coverSizeError');
+
+    dropzone.addEventListener('click', () => coverInput.click());
+
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+        });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+            const file = e.dataTransfer.files[0];
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                coverInput.files = dt.files;
+            } catch (err) {
+                coverInput.files = e.dataTransfer.files;
+            }
+            previewImage(file);
+        }
+    });
+
+    coverInput.addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+            previewImage(this.files[0]);
+        }
+    });
+
+    function previewImage(file) {
+        coverSizeError.classList.add('d-none');
+        if (!file.type.startsWith('image/')) {
+            coverSizeError.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i> File harus berupa gambar (JPG, PNG, atau WEBP).';
+            coverSizeError.classList.remove('d-none');
+            coverInput.value = '';
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            coverSizeError.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i> Ukuran file gambar melebihi batas maksimal 2MB.';
+            coverSizeError.classList.remove('d-none');
+            coverInput.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            coverPreview.src = e.target.result;
+            coverPreview.style.display = 'block';
+            uploadPlaceholder.style.display = 'none';
+            removeCoverBtn.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    removeCoverBtn.addEventListener('click', function () {
+        coverInput.value = '';
+        coverPreview.src = '';
+        coverPreview.style.display = 'none';
+        uploadPlaceholder.style.display = 'block';
+        removeCoverBtn.classList.add('d-none');
+        coverSizeError.classList.add('d-none');
+    });
+
+    // 3. Live Filter untuk Penulis & Kategori
+    function setupPillFilter(searchInputId, containerId) {
+        const searchInput = document.getElementById(searchInputId);
+        const container = document.getElementById(containerId);
+        const items = container.querySelectorAll('.pill-item');
+
+        searchInput.addEventListener('input', function () {
+            const keyword = this.value.toLowerCase();
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(keyword) ? 'inline-block' : 'none';
+            });
+        });
+    }
+
+    setupPillFilter('searchAuthor', 'authorContainer');
+    setupPillFilter('searchCategory', 'categoryContainer');
+
+    // 4. Validasi Pilihan Penulis/Kategori & Loading State
+    const bookForm = document.getElementById('bookForm');
+    const submitBtn = document.getElementById('submitBtn');
+    bookForm.addEventListener('submit', function (e) {
+        const checkedAuthors = document.querySelectorAll('input[name="author_ids[]"]:checked').length;
+        const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked').length;
+
+        if (checkedAuthors === 0 || checkedCategories === 0) {
+            e.preventDefault();
+            alert('Harap pilih minimal satu Penulis dan satu Kategori buku sebelum menyimpan.');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
+    });
+});
+</script>
+@endpush
