@@ -6,12 +6,12 @@
     {{-- Brand Header Formal --}}
     <div class="brand">
         <div class="d-flex align-items-center justify-content-center rounded-3"
-             style="width: 38px; height: 38px; background: linear-gradient(135deg, #2563eb, #38bdf8); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); flex-shrink: 0;">
+             style="width: 38px; height: 38px; background: linear-gradient(135deg, #525CEB, #38BDF8); box-shadow: 0 4px 12px rgba(82, 92, 235, 0.35); flex-shrink: 0;">
             <i class="bi bi-book-half text-white fs-5"></i>
         </div>
         <div class="d-flex flex-column lh-sm">
-            <span style="font-size: 1.05rem; font-weight: 800; letter-spacing: -0.2px;">E-Perpustakaan</span>
-            <small class="text-white text-opacity-50 fw-medium" style="font-size: 0.68rem; letter-spacing: 0.4px;">SISTEM INFORMASI</small>
+            <span style="font-size: 1.05rem; font-weight: 800; letter-spacing: -0.2px; color: #F8FAFC;">E-Perpustakaan</span>
+            <small class="fw-medium" style="font-size: 0.68rem; letter-spacing: 0.6px; color: #94A3B8;">SISTEM INFORMASI</small>
         </div>
     </div>
 
@@ -120,7 +120,6 @@
 </aside>
 
 <script>
-    // Otomatis memposisikan scroll sidebar agar menu yang sedang aktif tetap terlihat di layar
     document.addEventListener('DOMContentLoaded', function () {
         const sidebar = document.getElementById('appSidebar');
         const activeLink = sidebar ? sidebar.querySelector('.nav-link.active') : null;

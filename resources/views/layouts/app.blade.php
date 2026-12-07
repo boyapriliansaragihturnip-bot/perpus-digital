@@ -20,11 +20,12 @@
 
     <style>
         :root {
-            --app-bg: #f1f5f9;
-            --sidebar-bg: #0f172a;
+            --color-naval: #0B192C;          /* Warna Utama Gelap (Sidebar & Header) */
+            --color-secret-cove: #1E3E62;    /* Warna Sekunder / Hover */
+            --color-needlepoint: #525CEB;    /* Warna Aksen & Tombol Utama */
+            --color-needlepoint-hover: #4338CA;
+            --app-bg: #F4F7FA;
             --sidebar-width: 265px;
-            --lib-primary: #1e3a8a;
-            --lib-secondary: #2563eb;
             --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
@@ -52,7 +53,7 @@
             background: #94a3b8;
         }
 
-        /* Sidebar Fixed (Diam di Kiri) */
+        /* Sidebar Fixed (Diam di Kiri) - Tema Naval & Secret Cove */
         .sidebar {
             position: fixed;
             top: 0;
@@ -62,10 +63,10 @@
             height: 100vh;
             overflow-y: auto;
             overflow-x: hidden;
-            background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
+            background: linear-gradient(180deg, var(--color-naval) 0%, #0F233C 100%);
             color: #cbd5e1;
             transition: var(--smooth-transition);
-            box-shadow: 4px 0 20px rgba(15, 23, 42, 0.08);
+            box-shadow: 4px 0 24px rgba(11, 25, 44, 0.16);
             z-index: 1045;
             padding-bottom: 1.5rem;
         }
@@ -74,7 +75,7 @@
             width: 5px;
         }
         .sidebar::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.3);
+            background: rgba(11, 25, 44, 0.3);
         }
         .sidebar::-webkit-scrollbar-thumb {
             background: rgba(148, 163, 184, 0.25);
@@ -88,7 +89,7 @@
             position: sticky;
             top: 0;
             z-index: 10;
-            background-color: #0f172a;
+            background-color: var(--color-naval);
             padding: 1.35rem 1.5rem;
             font-size: 1.15rem;
             font-weight: 800;
@@ -121,31 +122,31 @@
         }
         .sidebar .nav-link i {
             font-size: 1.05rem;
-            opacity: 0.85;
-            transition: transform 0.25s ease;
+            color: #94A3B8;
+            transition: transform 0.25s ease, color 0.25s ease;
         }
         .sidebar .nav-link:hover {
             color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.08);
+            background-color: var(--color-secret-cove);
         }
         .sidebar .nav-link:hover i {
             transform: translateX(2px);
-            opacity: 1;
+            color: #38BDF8;
         }
         .sidebar .nav-link.active {
             color: #ffffff;
-            background: linear-gradient(90deg, rgba(37, 99, 235, 0.85) 0%, rgba(59, 130, 246, 0.65) 100%);
+            background: linear-gradient(90deg, var(--color-secret-cove) 0%, rgba(30, 62, 98, 0.65) 100%);
             font-weight: 600;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            box-shadow: inset 3.5px 0 0 var(--color-needlepoint), 0 4px 12px rgba(11, 25, 44, 0.2);
         }
         .sidebar .nav-link.active i {
-            opacity: 1;
+            color: #38BDF8;
         }
 
         .sidebar-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.45);
+            background: rgba(11, 25, 44, 0.45);
             backdrop-filter: blur(2px);
             z-index: 1040;
             opacity: 0;
@@ -155,6 +156,56 @@
         .sidebar-backdrop.show {
             opacity: 1;
             visibility: visible;
+        }
+
+        /*Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove)*/
+        .btn-primary {
+            background-color: var(--color-needlepoint) !important;
+            border-color: var(--color-needlepoint) !important;
+            color: #ffffff !important;
+            border-radius: 0.6rem;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(82, 92, 235, 0.22);
+            transition: all 0.25s ease;
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: var(--color-needlepoint-hover) !important;
+            border-color: var(--color-needlepoint-hover) !important;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(82, 92, 235, 0.32);
+        }
+
+        .btn-outline-primary {
+            color: var(--color-needlepoint) !important;
+            border-color: var(--color-needlepoint) !important;
+            border-radius: 0.6rem;
+            font-weight: 600;
+            transition: all 0.25s ease;
+        }
+        .btn-outline-primary:hover {
+            background-color: var(--color-needlepoint) !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: var(--color-secret-cove) !important;
+            border-color: var(--color-secret-cove) !important;
+            color: #ffffff !important;
+            border-radius: 0.6rem;
+            font-weight: 500;
+            transition: all 0.25s ease;
+        }
+        .btn-secondary:hover {
+            background-color: var(--color-naval) !important;
+            border-color: var(--color-naval) !important;
+            transform: translateY(-1px);
+        }
+
+        .btn-dark {
+            background-color: var(--color-naval) !important;
+            border-color: var(--color-naval) !important;
+            border-radius: 0.6rem;
         }
 
         /* Tombol Profil Admin & Petugas di Navbar Atas */
@@ -169,8 +220,8 @@
             border-color: #e2e8f0;
         }
         .staff-profile-link.active {
-            background-color: #eff6ff;
-            border-color: #bfdbfe;
+            background-color: rgba(82, 92, 235, 0.08);
+            border-color: rgba(82, 92, 235, 0.25);
         }
 
         .main-wrapper {
@@ -201,7 +252,7 @@
             padding: 0.85rem 1.75rem;
             color: #64748b;
             font-size: 0.82rem;
-            box-shadow: 0 -2px 10px -2px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 -2px 10px -2px rgba(11, 25, 44, 0.04);
         }
 
         @media (min-width: 992px) {
@@ -280,7 +331,7 @@
         <div class="main-wrapper">
             {{-- NAVBAR ATAS --}}
             <header class="navbar navbar-expand-md border-bottom px-3 px-md-4 py-2 navbar-top sticky-top no-print"
-                    style="background-color: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: #e2e8f0 !important; box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.04); z-index: 1030;">
+                    style="background-color: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: #e2e8f0 !important; box-shadow: 0 2px 10px -2px rgba(11, 25, 44, 0.04); z-index: 1030;">
                 <div class="{{ $isAnggota ? 'container px-0' : 'container-fluid px-0' }} d-flex flex-wrap align-items-center justify-content-between">
 
                     <div class="d-flex align-items-center gap-2 gap-md-3 min-w-0">
@@ -290,16 +341,16 @@
                                     style="width: 36px; height: 36px; border-radius: 0.6rem; border-color: #cbd5e1;">
                                 <i class="bi bi-list fs-5 text-dark"></i>
                             </button>
-                            <h5 class="mb-0 fw-bold text-truncate" style="color: #0f172a; font-size: 1.05rem; letter-spacing: -0.2px;">
+                            <h5 class="mb-0 fw-bold text-truncate" style="color: #0B192C; font-size: 1.05rem; letter-spacing: -0.2px;">
                                 @yield('page-title', 'Dashboard')
                             </h5>
                         @else
                             <a href="{{ route('anggota.katalog') }}" class="text-decoration-none d-flex align-items-center gap-2 text-dark fw-bold">
                                 <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                                     style="width: 34px; height: 34px; background: linear-gradient(135deg, #1e3a8a, #2563eb); box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);">
+                                     style="width: 34px; height: 34px; background: linear-gradient(135deg, #1E3E62, #525CEB); box-shadow: 0 3px 8px rgba(82, 92, 235, 0.25);">
                                     <i class="bi bi-book-half text-white fs-6"></i>
                                 </div>
-                                <span class="text-nowrap" style="font-size: 1.02rem; letter-spacing: -0.2px; color: #0f172a;">E-Perpustakaan</span>
+                                <span class="text-nowrap" style="font-size: 1.02rem; letter-spacing: -0.2px; color: #0B192C;">E-Perpustakaan</span>
                             </a>
                             <span class="text-muted opacity-50 d-none d-lg-inline">|</span>
                             <span class="text-secondary small fw-semibold d-none d-lg-inline text-truncate">@yield('page-title', 'Katalog')</span>
@@ -327,13 +378,13 @@
                                 <div class="text-end d-none d-sm-block lh-sm">
                                     <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
                                     <span class="badge text-uppercase mt-1"
-                                          style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
+                                          style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: rgba(82, 92, 235, 0.1); color: #525CEB; border: 1px solid rgba(82, 92, 235, 0.25); padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
                                         {{ $role }}
                                     </span>
                                 </div>
 
                                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
-                                     style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0f172a, #1e3a8a); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15); flex-shrink: 0;">
+                                     style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2); flex-shrink: 0;">
                                     {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                                 </div>
                             </a>
@@ -370,13 +421,13 @@
 
                                 <div class="d-flex d-md-none align-items-center gap-2 p-2 rounded-3 bg-light border">
                                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
-                                         style="width: 34px; height: 34px; font-size: 0.82rem; background: linear-gradient(135deg, #0f172a, #1e3a8a);">
+                                         style="width: 34px; height: 34px; font-size: 0.82rem; background: linear-gradient(135deg, #0B192C, #1E3E62);">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                                     </div>
                                     <div class="min-w-0">
                                         <div class="fw-bold text-dark text-truncate" style="font-size: 0.84rem;">{{ $namaUser }}</div>
                                         <span class="badge text-uppercase"
-                                              style="font-size: 0.62rem; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe;">
+                                              style="font-size: 0.62rem; background-color: rgba(82, 92, 235, 0.1); color: #525CEB; border: 1px solid rgba(82, 92, 235, 0.25);">
                                             {{ $role }}
                                         </span>
                                     </div>
@@ -402,12 +453,12 @@
                                     <div class="text-end lh-sm">
                                         <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
                                         <span class="badge text-uppercase mt-1"
-                                              style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
+                                              style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: rgba(82, 92, 235, 0.1); color: #525CEB; border: 1px solid rgba(82, 92, 235, 0.25); padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
                                             {{ $role }}
                                         </span>
                                     </div>
                                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
-                                         style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0f172a, #1e3a8a); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15); flex-shrink: 0;">
+                                         style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2); flex-shrink: 0;">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                                     </div>
                                 </div>
@@ -516,7 +567,7 @@
                     icon: 'error',
                     title: 'Terjadi Kesalahan!',
                     text: errorMessage,
-                    confirmButtonColor: '#1e3a8a',
+                    confirmButtonColor: '#0B192C',
                     customClass: {
                         popup: 'rounded-4 shadow-lg'
                     }
