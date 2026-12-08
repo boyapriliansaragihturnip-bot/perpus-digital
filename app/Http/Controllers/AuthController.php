@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +21,14 @@ class AuthController extends Controller
             return redirect()->route('anggota.katalog');
         }
         return redirect()->route('dashboard');
+    }
+
+    // Helper membersihkan sesi jika login ditolak (role salah / akun nonaktif)
+    private function forceLogout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
     }
 
     // Halaman Login Khusus ANGGOTA (Peminjam)
@@ -53,18 +60,14 @@ class AuthController extends Controller
 
             // Tolak Admin/Petugas di portal login Anggota
             if ($roleName !== 'anggota') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+                $this->forceLogout($request);
                 return back()->withErrors([
                     'email' => 'Halaman ini khusus untuk Anggota Peminjam. Admin & Petugas silakan login melalui Portal Staf.',
                 ])->onlyInput('email');
             }
 
             if ($user->status !== 'active') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+                $this->forceLogout($request);
                 return back()->withErrors([
                     'email' => 'Akun anggota Anda berstatus ' . $user->status . '. Silakan hubungi Admin.',
                 ])->onlyInput('email');
@@ -105,18 +108,14 @@ class AuthController extends Controller
 
             // Pastikan hanya Admin atau Petugas terdaftar yang bisa masuk
             if (!in_array($roleName, ['admin', 'petugas'])) {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+                $this->forceLogout($request);
                 return back()->withErrors([
                     'email' => 'Akses ditolak! Halaman ini hanya untuk Admin dan Petugas terdaftar.',
                 ])->onlyInput('email');
             }
 
             if ($user->status !== 'active') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+                $this->forceLogout($request);
                 return back()->withErrors([
                     'email' => 'Akun staf Anda nonaktif. Hubungi Administrator.',
                 ])->onlyInput('email');
@@ -172,6 +171,7 @@ class AuthController extends Controller
                 $prefix = 'KRT-' . date('Ym') . '-';
                 $lastMember = Member::withTrashed()
                     ->where('no_kartu_anggota', 'like', $prefix . '%')
+                    ->lockForUpdate()
                     ->orderByDesc('id')
                     ->first();
 
@@ -201,29 +201,22 @@ class AuthController extends Controller
         }
     }
 
-    // Proses Logout (Hapus sesi total & arahkan kembali sesuai asal portal)
+    // Proses Logout (Hapus sesi & arahkan kembali sesuai asal portal)
     public function logout(Request $request)
     {
         $roleName = Auth::check() ? (Auth::user()->role->name_role ?? 'anggota') : 'anggota';
 
         Auth::logout();
 
-        $request->session()->flush();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $forgetSessionCookie = Cookie::forget(config('session.cookie'));
+        if (in_array($roleName, ['admin', 'petugas'])) {
+            return redirect()->route('staff.login')
+                ->with('success', 'Anda telah keluar dari Portal Staf.');
+        }
 
-        $redirectResponse = in_array($roleName, ['admin', 'petugas'])
-            ? redirect()->route('staff.login')->with('success', 'Anda telah keluar dari Portal Staf.')
-            : redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
-
-        return $redirectResponse
-            ->withCookie($forgetSessionCookie)
-            ->withHeaders([
-                'Cache-Control' => 'no-cache, no-store, max-age=0, must-revalidate',
-                'Pragma' => 'no-cache',
-                'Expires' => 'Sat, 01 Jan 1990 00:00:00 GMT',
-            ]);
+        return redirect()->route('login')
+            ->with('success', 'Anda telah berhasil logout.');
     }
 }

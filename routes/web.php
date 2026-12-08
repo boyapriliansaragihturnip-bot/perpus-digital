@@ -35,10 +35,10 @@ Route::get('/auth/check-session', function () {
     return response()->json([
         'authenticated' => Auth::check(),
     ]);
-})->name('auth.check-session');
+})->name('auth.check-session')->middleware('prevent-back');
 
 // Route Autentikasi & Registrasi (Belum Login)
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', 'prevent-back'])->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.process');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -48,8 +48,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/staff/login', [AuthController::class, 'staffLogin'])->name('staff.login.process');
 });
 
-// Route Terproteksi (Wajib Login)
-Route::middleware('auth')->group(function () {
+// Route Terproteksi (Wajib Login + Anti-Cache Tombol Back Browser)
+Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // =========================================================================
