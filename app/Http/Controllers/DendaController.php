@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Denda;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class DendaController extends Controller
 {
@@ -38,12 +39,22 @@ class DendaController extends Controller
             return back()->with('error', 'Denda ini sudah lunas.');
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'nominal_bayar' => ['required', 'numeric', 'min:1', 'max:' . $sisaTagihan],
         ], [
-            'nominal_bayar.max' => 'Nominal pembayaran tidak boleh melebihi sisa denda (Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').',
+            'nominal_bayar.required' => 'Nominal pembayaran denda wajib diisi.',
+            'nominal_bayar.numeric'  => 'Nominal pembayaran harus berupa angka.',
+            'nominal_bayar.min'      => 'Nominal pembayaran minimal Rp 1.',
+            'nominal_bayar.max'      => 'Nominal pembayaran tidak boleh melebihi sisa denda (Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').',
         ]);
 
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'bayar_' . $denda->id]));
+        }
+
+        $validated = $validator->validated();
         $totalDibayarBaru = $denda->jumlah_dibayar + $validated['nominal_bayar'];
 
         if ($totalDibayarBaru >= $denda->jumlah_denda) {
@@ -54,10 +65,10 @@ class DendaController extends Controller
         }
 
         $denda->update([
-            'jumlah_dibayar' => $totalDibayarBaru,
+            'jumlah_dibayar'    => $totalDibayarBaru,
             'status_pembayaran' => $statusBaru,
         ]);
 
         return back()->with('success', 'Pembayaran denda berhasil dicatat.');
     }
-}   
+}

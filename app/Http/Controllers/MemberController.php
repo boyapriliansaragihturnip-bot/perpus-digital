@@ -8,10 +8,11 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class MemberController extends Controller
 {
-    // Menampilkan daftar anggota perpustakaan
     public function index(Request $request)
     {
         $search = $request->input('search');
@@ -31,136 +32,218 @@ class MemberController extends Controller
         return view('members.index', compact('members', 'search'));
     }
 
-    // Menampilkan form tambah anggota baru
     public function create()
     {
-        // Generate nomor kartu anggota otomatis: KRT-YYYYMMDD-XXX
+        $autoCardNumber = $this->generateCardNumber();
+
+        return view('members.create', compact('autoCardNumber'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_lengkap'        => ['required', 'string', 'max:100'],
+            'no_telepon'          => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
+            'alamat'              => ['required', 'string', 'max:500'],
+            'email'               => ['required', 'string', 'email', 'max:100', Rule::unique('users', 'email')],
+            'password'            => ['required', 'string', 'min:6'],
+            'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
+            'status'              => ['required', Rule::in(['active', 'inactive', 'suspended'])],
+        ], [
+            'nama_lengkap.required'        => 'Nama lengkap anggota wajib diisi.',
+            'nama_lengkap.max'             => 'Nama lengkap maksimal 100 karakter.',
+            'no_telepon.required'          => 'No. telepon / WhatsApp wajib diisi.',
+            'no_telepon.max'               => 'No. telepon maksimal 20 karakter.',
+            'no_telepon.regex'             => 'Format no. telepon hanya boleh berisi angka.',
+            'alamat.required'              => 'Alamat lengkap wajib diisi.',
+            'alamat.max'                   => 'Alamat lengkap maksimal 500 karakter.',
+            'email.required'               => 'Alamat email wajib diisi.',
+            'email.email'                  => 'Format alamat email tidak valid.',
+            'email.max'                    => 'Alamat email maksimal 100 karakter.',
+            'email.unique'                 => 'Alamat email ini sudah terdaftar pada akun lain.',
+            'password.required'            => 'Password awal wajib diisi.',
+            'password.min'                 => 'Password minimal harus terdiri dari 6 karakter.',
+            'maksimal_peminjaman.required' => 'Maksimal peminjaman wajib diisi.',
+            'maksimal_peminjaman.integer'  => 'Maksimal peminjaman harus berupa angka.',
+            'maksimal_peminjaman.min'      => 'Maksimal peminjaman minimal 1 buku.',
+            'maksimal_peminjaman.max'      => 'Maksimal peminjaman maksimal 20 buku.',
+            'status.required'              => 'Status akun wajib dipilih.',
+            'status.in'                    => 'Status akun yang dipilih tidak valid.',
+        ]);
+
+        $roleAnggota = Role::where('name_role', 'anggota')->firstOrFail();
+
+        try {
+            DB::transaction(function () use ($validated, $roleAnggota) {
+                $noKartuOtomatis = $this->generateCardNumber();
+
+                $userData = [
+                    'role_id'      => $roleAnggota->id,
+                    'nama_lengkap' => $validated['nama_lengkap'],
+                    'email'        => strtolower($validated['email']),
+                    'password'     => Hash::make($validated['password']),
+                ];
+
+                if (Schema::hasColumn('users', 'status')) {
+                    $userData['status'] = $validated['status'];
+                }
+
+                $user = User::create($userData);
+
+                $memberData = [
+                    'user_id'             => $user->id,
+                    'no_kartu_anggota'    => $noKartuOtomatis,
+                    'no_telepon'          => $validated['no_telepon'],
+                    'alamat'              => $validated['alamat'],
+                    'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
+                ];
+
+                if (Schema::hasColumn('members', 'tanggal_daftar')) {
+                    $memberData['tanggal_daftar'] = now()->toDateString();
+                }
+
+                if (Schema::hasColumn('members', 'status')) {
+                    $memberData['status'] = $validated['status'];
+                }
+
+                Member::create($memberData);
+            });
+
+            return redirect()
+                ->route('members.index')
+                ->with('success', 'Data anggota baru berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            return back()
+                ->withInput()
+                ->with('error', 'Gagal menambahkan anggota: ' . $e->getMessage());
+        }
+    }
+
+    public function show(Member $member)
+    {
+        $member->load(['user', 'peminjaman.details.exemplar.book']);
+
+        return view('members.show', compact('member'));
+    }
+
+    public function edit(Member $member)
+    {
+        $member->load('user');
+
+        return view('members.edit', compact('member'));
+    }
+
+    public function update(Request $request, Member $member)
+    {
+        $member->load('user');
+        $user = $member->user;
+
+        $validated = $request->validate([
+            'nama_lengkap'        => ['required', 'string', 'max:100'],
+            'no_telepon'          => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
+            'alamat'              => ['required', 'string', 'max:500'],
+            'email'               => [
+                'required',
+                'string',
+                'email',
+                'max:100',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'password'            => ['nullable', 'string', 'min:6'],
+            'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
+            'status'              => ['required', Rule::in(['active', 'inactive', 'suspended'])],
+        ], [
+            'nama_lengkap.required'        => 'Nama lengkap anggota wajib diisi.',
+            'nama_lengkap.max'             => 'Nama lengkap maksimal 100 karakter.',
+            'no_telepon.required'          => 'No. telepon / WhatsApp wajib diisi.',
+            'no_telepon.max'               => 'No. telepon maksimal 20 karakter.',
+            'no_telepon.regex'             => 'Format no. telepon hanya boleh berisi angka.',
+            'alamat.required'              => 'Alamat lengkap wajib diisi.',
+            'alamat.max'                   => 'Alamat lengkap maksimal 500 karakter.',
+            'email.required'               => 'Alamat email wajib diisi.',
+            'email.email'                  => 'Format alamat email tidak valid.',
+            'email.max'                    => 'Alamat email maksimal 100 karakter.',
+            'email.unique'                 => 'Alamat email ini sudah terdaftar pada akun lain.',
+            'password.min'                 => 'Password baru minimal harus terdiri dari 6 karakter.',
+            'maksimal_peminjaman.required' => 'Maksimal peminjaman wajib diisi.',
+            'maksimal_peminjaman.integer'  => 'Maksimal peminjaman harus berupa angka.',
+            'maksimal_peminjaman.min'      => 'Maksimal peminjaman minimal 1 buku.',
+            'maksimal_peminjaman.max'      => 'Maksimal peminjaman maksimal 20 buku.',
+            'status.required'              => 'Status akun wajib dipilih.',
+            'status.in'                    => 'Status akun yang dipilih tidak valid.',
+        ]);
+
+        try {
+            DB::transaction(function () use ($validated, $user, $member) {
+                $userData = [
+                    'nama_lengkap' => $validated['nama_lengkap'],
+                    'email'        => strtolower($validated['email']),
+                ];
+
+                if (!empty($validated['password'])) {
+                    $userData['password'] = Hash::make($validated['password']);
+                }
+
+                if (Schema::hasColumn('users', 'status')) {
+                    $userData['status'] = $validated['status'];
+                }
+
+                $user->update($userData);
+
+                $memberData = [
+                    'no_telepon'          => $validated['no_telepon'],
+                    'alamat'              => $validated['alamat'],
+                    'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
+                ];
+
+                if (Schema::hasColumn('members', 'status')) {
+                    $memberData['status'] = $validated['status'];
+                }
+
+                $member->update($memberData);
+            });
+
+            return redirect()
+                ->route('members.index')
+                ->with('success', 'Data anggota berhasil diperbarui.');
+        } catch (\Exception $e) {
+            return back()
+                ->withInput()
+                ->with('error', 'Gagal memperbarui data anggota: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy(Member $member)
+    {
+        try {
+            DB::transaction(function () use ($member) {
+                if ($member->user) {
+                    $member->user->delete();
+                }
+                $member->delete();
+            });
+
+            return redirect()
+                ->route('members.index')
+                ->with('success', 'Data anggota berhasil dihapus.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menghapus anggota: ' . $e->getMessage());
+        }
+    }
+
+    private function generateCardNumber(): string
+    {
         $prefix = 'KRT-' . date('Ym') . '-';
+
         $lastMember = Member::withTrashed()
             ->where('no_kartu_anggota', 'like', $prefix . '%')
             ->orderByDesc('id')
             ->first();
 
-        $nextNumber = $lastMember ? ((int) substr($lastMember->no_kartu_anggota, -3)) + 1 : 1;
-        $autoCardNumber = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+        $nextNumber = $lastMember
+            ? ((int) substr($lastMember->no_kartu_anggota, -3)) + 1
+            : 1;
 
-        return view('members.create', compact('autoCardNumber'));
-    }
-
-    // Menyimpan akun user + profil anggota sekaligus
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'nama_lengkap' => 'required|string|max:100',
-            'email' => 'required|email|max:100|unique:users,email',
-            'password' => 'required|string|min:6',
-            'status' => 'required|in:active,inactive,suspended',
-            'no_kartu_anggota' => 'required|string|max:30|unique:members,no_kartu_anggota',
-            'no_telepon' => 'nullable|string|max:20',
-            'alamat' => 'nullable|string',
-            'maksimal_peminjaman' => 'required|integer|min:1|max:20',
-        ]);
-
-        try {
-            DB::transaction(function () use ($validated) {
-                $roleAnggota = Role::where('name_role', 'anggota')->firstOrFail();
-
-                $user = User::create([
-                    'role_id' => $roleAnggota->id,
-                    'nama_lengkap' => $validated['nama_lengkap'],
-                    'email' => $validated['email'],
-                    'password' => Hash::make($validated['password']),
-                    'status' => $validated['status'],
-                ]);
-
-                Member::create([
-                    'user_id' => $user->id,
-                    'no_kartu_anggota' => $validated['no_kartu_anggota'],
-                    'no_telepon' => $validated['no_telepon'] ?? null,
-                    'alamat' => $validated['alamat'] ?? null,
-                    'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
-                ]);
-            });
-
-            return redirect()->route('members.index')->with('success', 'Data anggota berhasil ditambahkan.');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal menyimpan data anggota: ' . $e->getMessage());
-        }
-    }
-
-    // Menampilkan detail anggota beserta riwayat peminjamannya
-    public function show(Member $member)
-    {
-        $member->load(['user', 'peminjaman.details.exemplar.book', 'peminjaman.pengembalian']);
-        return view('members.show', compact('member'));
-    }
-
-    // Menampilkan form edit anggota
-    public function edit(Member $member)
-    {
-        $member->load('user');
-        return view('members.edit', compact('member'));
-    }
-
-    // Memperbarui data user dan profil anggota
-    public function update(Request $request, Member $member)
-    {
-        $user = $member->user;
-
-        $validated = $request->validate([
-            'no_kartu_anggota' => ['required', 'string', 'max:50', 'unique:members,no_kartu_anggota,' . $member->id],
-            'nama_lengkap' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . ($user ? $user->id : 'NULL')],
-            'no_telepon' => ['nullable', 'string', 'max:20'],
-            'alamat' => ['nullable', 'string'],
-            'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
-            'status' => ['required', 'in:active,inactive,suspended'],
-        ]);
-
-        try {
-            DB::transaction(function () use ($validated, $member, $user) {
-                if ($user) {
-                    $user->update([
-                        'nama_lengkap' => $validated['nama_lengkap'],
-                        'email' => $validated['email'],
-                        'status' => $validated['status'],
-                    ]);
-                }
-
-                $member->update([
-                    'no_kartu_anggota' => $validated['no_kartu_anggota'],
-                    'no_telepon' => $validated['no_telepon'] ?? null,
-                    'alamat' => $validated['alamat'] ?? null,
-                    'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
-                ]);
-            });
-
-            return redirect()->route('members.index')->with('success', 'Data anggota berhasil diperbarui.');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal memperbarui data anggota: ' . $e->getMessage());
-        }
-    }
-
-    // Menghapus data anggota dan menonaktifkan/soft delete akun user
-    public function destroy(Member $member)
-    {
-        $hasActiveLoan = $member->peminjaman()->where('status', 'aktif')->exists();
-        if ($hasActiveLoan) {
-            return back()->with('error', 'Anggota masih memiliki peminjaman aktif dan tidak dapat dihapus.');
-        }
-
-        try {
-            DB::transaction(function () use ($member) {
-                $user = $member->user;
-                $member->delete();
-                if ($user) {
-                    $user->delete();
-                }
-            });
-
-            return redirect()->route('members.index')->with('success', 'Data anggota berhasil dihapus.');
-        } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus data anggota: ' . $e->getMessage());
-        }
+        return $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
     }
 }

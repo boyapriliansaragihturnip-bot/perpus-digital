@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('cover_image', 255)->nullable();
             $table->enum('bahasa', ['Indonesia', 'Inggris', 'Lainnya'])->nullable()->default('Indonesia');
             $table->string('edisi', 50)->nullable();
+            $table->decimal('harga', 12, 2)->default(0)->comment('Harga patokan buku untuk kalkulasi denda rusak/hilang');
             $table->integer('total_stok')->default(0);
             $table->integer('stok_tersedia')->default(0);
             $table->timestamp('created_at')->nullable()->useCurrent();

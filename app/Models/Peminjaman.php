@@ -16,8 +16,15 @@ class Peminjaman extends Model
         'member_id',
         'tanggal_pinjam',
         'tanggal_jatuh_tempo',
+        'tanggal_kembali',
         'status',
         'petugas_id',
+    ];
+
+    protected $casts = [
+        'tanggal_pinjam'      => 'date',
+        'tanggal_jatuh_tempo' => 'date',
+        'tanggal_kembali'     => 'date',
     ];
 
     public function member()

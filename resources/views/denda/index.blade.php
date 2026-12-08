@@ -523,17 +523,19 @@
     @endif
 </div>
 
-{{-- Modal Pembayaran Denda --}}
+{{-- Modal Pembayaran Denda (Validasi Penuh dari Controller) --}}
 @foreach ($dendaList as $denda)
     @if ($denda->status_pembayaran !== 'lunas')
         @php
             $sisaModal = $denda->jumlah_denda - $denda->jumlah_dibayar;
             $memberNameModal = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
             $bookTitleModal = $denda->detailPengembalian->exemplar->book->title ?? '-';
+            $isBayarError = old('_modal') === 'bayar_' . $denda->id;
         @endphp
-        <div class="modal fade modal-formal" id="bayarDendaModal{{ $denda->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal fade modal-formal auto-open-modal" id="bayarDendaModal{{ $denda->id }}" tabindex="-1" aria-hidden="true"
+             data-auto-open="{{ $isBayarError ? '1' : '0' }}">
             <div class="modal-dialog modal-dialog-centered">
-                <form action="{{ route('denda.bayar', $denda->id) }}" method="POST" class="modal-content">
+                <form action="{{ route('denda.bayar', $denda->id) }}" method="POST" class="modal-content" novalidate>
                     @csrf
                     <div class="modal-header bg-primary text-white py-3">
                         <h5 class="modal-title fs-6 fw-bold">
@@ -584,11 +586,14 @@
                                     </button>
                                 </div>
                             </div>
-                            <div class="input-group">
+                            <div class="input-group has-validation">
                                 <span class="input-group-text bg-light fw-semibold text-muted">Rp</span>
-                                <input type="number" id="nominalBayar{{ $denda->id }}" name="nominal_bayar"
-                                       class="form-control fw-bold"
-                                       value="{{ $sisaModal }}" min="1" max="{{ $sisaModal }}" step="1" required>
+                                <input type="text" id="nominalBayar{{ $denda->id }}" name="nominal_bayar"
+                                       class="form-control fw-bold {{ $isBayarError && $errors->has('nominal_bayar') ? 'is-invalid' : '' }}"
+                                       value="{{ $isBayarError ? old('nominal_bayar') : $sisaModal }}">
+                                @if ($isBayarError && $errors->has('nominal_bayar'))
+                                    <div class="invalid-feedback">{{ $errors->first('nominal_bayar') }}</div>
+                                @endif
                             </div>
                             <div class="form-text small">Masukkan nominal cicilan sebagian atau biarkan penuh untuk melunasi tagihan.</div>
                         </div>
@@ -608,13 +613,22 @@
 
 @push('scripts')
 <script>
-    // Pintasan tombol nominal pembayaran (50% / Lunas)
-    document.querySelectorAll('.btn-preset-pay').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const input = document.querySelector(this.getAttribute('data-target'));
-            if (input) {
-                input.value = this.getAttribute('data-amount');
-                input.focus();
+    document.addEventListener('DOMContentLoaded', function () {
+        // Pintasan tombol nominal pembayaran (50% / Lunas)
+        document.querySelectorAll('.btn-preset-pay').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.querySelector(this.getAttribute('data-target'));
+                if (input) {
+                    input.value = this.getAttribute('data-amount');
+                    input.focus();
+                }
+            });
+        });
+
+        // Buka kembali modal pembayaran denda jika terdapat error validasi dari controller
+        document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
             }
         });
     });

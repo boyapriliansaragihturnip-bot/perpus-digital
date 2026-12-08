@@ -6,7 +6,7 @@ use App\Models\BerkasDigital;
 use App\Models\Book;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class BerkasDigitalController extends Controller
 {
@@ -16,7 +16,7 @@ class BerkasDigitalController extends Controller
 
         $berkasList = BerkasDigital::with('book')
             ->when($search, function ($query, $search) {
-                $query->whereHas('book', fn($q) => $q->where('title', 'like', "%{$search}%"));
+                $query->whereHas('book', fn ($q) => $q->where('title', 'like', "%{$search}%"));
             })
             ->orderByDesc('id')
             ->paginate(10);
@@ -29,18 +29,23 @@ class BerkasDigitalController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'book_id' => ['required', 'exists:books,id'],
-            'file_format' => ['nullable', 'string', 'max:20'],
-            'file_berkas' => ['required', 'file', 'mimes:pdf,epub,mobi,doc,docx,txt', 'max:20480'],
+            'book_id'     => ['required', 'integer', 'exists:books,id'],
+            'file_berkas' => ['required', 'file', 'mimes:pdf,epub,mobi,txt', 'max:20480'],
+            'file_format' => ['required', 'string', Rule::in(['PDF', 'EPUB', 'MOBI', 'TXT'])],
         ], [
-            'file_berkas.required' => 'File e-book wajib dipilih.',
-            'file_berkas.mimes' => 'Format berkas harus PDF, EPUB, MOBI, DOC, DOCX, atau TXT.',
-            'file_berkas.max' => 'Ukuran berkas maksimal 20 MB.',
+            'book_id.required'     => 'Koleksi buku wajib dipilih.',
+            'book_id.exists'       => 'Koleksi buku yang dipilih tidak ditemukan.',
+            'file_berkas.required' => 'Berkas e-book wajib dipilih untuk diunggah.',
+            'file_berkas.file'     => 'Berkas yang diunggah tidak valid.',
+            'file_berkas.mimes'    => 'Format berkas harus berupa PDF, EPUB, MOBI, atau TXT.',
+            'file_berkas.max'      => 'Ukuran berkas maksimal adalah 20 MB.',
+            'file_format.required' => 'Format file wajib dipilih.',
+            'file_format.in'       => 'Format file yang dipilih tidak valid (harus PDF, EPUB, MOBI, atau TXT).',
         ]);
 
         $file = $request->file('file_berkas');
         $ukuranByte = $file->getSize();
-        $ekstensi = strtoupper($validated['file_format'] ?? $file->getClientOriginalExtension());
+        $ekstensi = strtoupper($validated['file_format']);
         $path = $file->store('berkas-digital', 'public');
 
         $columns = Schema::getColumnListing('berkas_digital');
@@ -76,7 +81,9 @@ class BerkasDigitalController extends Controller
 
         BerkasDigital::create($data);
 
-        return redirect()->route('berkas-digital.index')->with('success', 'Berkas digital berhasil diunggah.');
+        return redirect()
+            ->route('berkas-digital.index')
+            ->with('success', 'Berkas digital berhasil diunggah.');
     }
 
     public function download(BerkasDigital $berkas)
@@ -87,7 +94,9 @@ class BerkasDigitalController extends Controller
             abort(404, 'File fisik berkas digital tidak ditemukan di server.');
         }
 
-        $judul = $berkas->book ? preg_replace('/[^A-Za-z0-9\-_]/', '_', $berkas->book->title) : 'Ebook_' . $berkas->id;
+        $judul = $berkas->book
+            ? preg_replace('/[^A-Za-z0-9\-_]/', '_', $berkas->book->title)
+            : 'Ebook_' . $berkas->id;
         $ext = pathinfo($fullPath, PATHINFO_EXTENSION) ?: 'pdf';
 
         return response()->download($fullPath, "{$judul}.{$ext}");
@@ -146,6 +155,8 @@ class BerkasDigitalController extends Controller
 
         $berkasDigital->delete();
 
-        return redirect()->route('berkas-digital.index')->with('success', 'Berkas digital berhasil dihapus.');
+        return redirect()
+            ->route('berkas-digital.index')
+            ->with('success', 'Berkas digital berhasil dihapus.');
     }
 }

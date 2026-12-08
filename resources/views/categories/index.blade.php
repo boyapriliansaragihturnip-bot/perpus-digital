@@ -335,11 +335,15 @@
     @endif
 </div>
 
-{{-- Modal Edit Kategori (Ditempatkan di luar tabel agar valid & responsif) --}}
+{{-- Modal Edit Kategori (Validasi Penuh dari Controller) --}}
 @foreach ($categories as $category)
-<div class="modal fade modal-formal" id="editCategoryModal{{ $category->id }}" tabindex="-1" aria-hidden="true">
+@php
+    $isEditError = old('_modal') === 'edit_' . $category->id;
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="editCategoryModal{{ $category->id }}" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isEditError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('categories.update', $category->id) }}" method="POST" class="modal-content">
+        <form action="{{ route('categories.update', $category->id) }}" method="POST" class="modal-content" novalidate>
             @csrf
             @method('PUT')
             <div class="modal-header bg-light border-bottom py-3">
@@ -354,7 +358,11 @@
                         Nama Kategori <span class="text-danger">*</span>
                     </label>
                     <input type="text" id="editKategori{{ $category->id }}" name="nama_kategori"
-                           class="form-control" value="{{ $category->nama_kategori }}" maxlength="50" required>
+                           class="form-control {{ $isEditError && $errors->has('nama_kategori') ? 'is-invalid' : '' }}"
+                           value="{{ $isEditError ? old('nama_kategori') : $category->nama_kategori }}">
+                    @if ($isEditError && $errors->has('nama_kategori'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_kategori') }}</div>
+                    @endif
                     <div class="form-text small">Maksimal 50 karakter.</div>
                 </div>
             </div>
@@ -369,10 +377,14 @@
 </div>
 @endforeach
 
-{{-- Modal Tambah Kategori --}}
-<div class="modal fade modal-formal" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Tambah Kategori (Validasi Penuh dari Controller) --}}
+@php
+    $isAddError = old('_modal') === 'add';
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="addCategoryModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('categories.store') }}" method="POST" class="modal-content">
+        <form action="{{ route('categories.store') }}" method="POST" class="modal-content" novalidate>
             @csrf
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -385,8 +397,13 @@
                     <label for="addKategori" class="form-label small fw-semibold text-dark">
                         Nama Kategori <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="addKategori" name="nama_kategori" class="form-control"
-                           placeholder="Contoh: Teknologi Informasi" maxlength="50" required>
+                    <input type="text" id="addKategori" name="nama_kategori"
+                           class="form-control {{ $isAddError && $errors->has('nama_kategori') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('nama_kategori') : '' }}"
+                           placeholder="Contoh: Teknologi Informasi">
+                    @if ($isAddError && $errors->has('nama_kategori'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_kategori') }}</div>
+                    @endif
                     <div class="form-text small">Masukkan nama kategori klasifikasi buku (maksimal 50 karakter).</div>
                 </div>
             </div>
@@ -400,3 +417,15 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
+            }
+        });
+    });
+</script>
+@endpush

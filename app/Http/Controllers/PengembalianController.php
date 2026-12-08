@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\DB;
 
 class PengembalianController extends Controller
 {
-    // Menampilkan daftar seluruh transaksi pengembalian
     public function index(Request $request)
     {
         $search = $request->input('search');
@@ -37,7 +36,6 @@ class PengembalianController extends Controller
         return view('pengembalian.index', compact('pengembalianList', 'search'));
     }
 
-    // Menampilkan form proses pengembalian berdasarkan peminjaman aktif
     public function create(Request $request)
     {
         $prefix = 'RTN-' . date('Ym') . '-';
@@ -77,33 +75,43 @@ class PengembalianController extends Controller
         ));
     }
 
-    // Menyimpan transaksi pengembalian, denda otomatis, dan pembaruan status eksemplar & stok buku
     public function store(Request $request)
     {
         $validated = $request->validate([
             'kode_pengembalian' => 'required|string|max:50|unique:pengembalian,kode_pengembalian',
             'peminjaman_id' => 'required|exists:peminjaman,id|unique:pengembalian,peminjaman_id',
-            'waktu_kembali' => 'required|date',
+            'tanggal_kembali' => 'required|date|before_or_equal:today',
             'catatan' => 'nullable|string',
             'tarif_denda_per_hari' => 'nullable|numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.detail_peminjaman_id' => 'required|exists:detail_peminjaman,id',
             'items.*.kondisi_kembali' => 'required|in:dikembalikan baik,dikembalikan rusak,dinyatakan hilang',
+            'items.*.persen_denda' => 'nullable|numeric|min:0|max:100',
             'items.*.notes' => 'nullable|string',
             'items.*.denda_tambahan' => 'nullable|numeric|min:0',
+        ], [
+            'tanggal_kembali.required' => 'Tanggal buku dikembalikan wajib diisi.',
+            'tanggal_kembali.before_or_equal' => 'Tanggal buku dikembalikan tidak boleh melebihi hari ini.',
         ]);
 
-        $peminjaman = Peminjaman::with('details.exemplar')->findOrFail($validated['peminjaman_id']);
+        $peminjaman = Peminjaman::with('details.exemplar.book')->findOrFail($validated['peminjaman_id']);
 
         if ($peminjaman->status !== 'aktif') {
             return back()->with('error', 'Transaksi peminjaman ini sudah selesai diproses.');
         }
 
+        $tanggalPinjam = Carbon::parse($peminjaman->tanggal_pinjam)->startOfDay();
+        $tanggalKembali = Carbon::parse($validated['tanggal_kembali'])->startOfDay();
+
+        if ($tanggalKembali->lt($tanggalPinjam)) {
+            return back()
+                ->withInput()
+                ->with('error', 'Tanggal buku dikembalikan tidak boleh lebih awal dari tanggal pinjam (' . $tanggalPinjam->format('d/m/Y') . ').');
+        }
+
         try {
-            DB::transaction(function () use ($validated, $peminjaman) {
-                $waktuKembali = Carbon::parse($validated['waktu_kembali']);
+            DB::transaction(function () use ($validated, $peminjaman, $tanggalKembali) {
                 $jatuhTempo = Carbon::parse($peminjaman->tanggal_jatuh_tempo)->startOfDay();
-                $tanggalKembali = $waktuKembali->copy()->startOfDay();
 
                 $terlambatHari = $tanggalKembali->gt($jatuhTempo)
                     ? $jatuhTempo->diffInDays($tanggalKembali)
@@ -115,7 +123,7 @@ class PengembalianController extends Controller
                     'kode_pengembalian' => $validated['kode_pengembalian'],
                     'peminjaman_id' => $peminjaman->id,
                     'user_id' => Auth::id(),
-                    'waktu_kembali' => $waktuKembali->format('Y-m-d H:i:s'),
+                    'waktu_kembali' => Carbon::now()->format('Y-m-d H:i:s'),
                     'terlambat_hari' => $terlambatHari,
                     'catatan' => $validated['catatan'] ?? null,
                 ]);
@@ -123,8 +131,9 @@ class PengembalianController extends Controller
                 $affectedBookIds = [];
 
                 foreach ($validated['items'] as $item) {
-                    $detailPinjam = DetailPeminjaman::with('exemplar')->findOrFail($item['detail_peminjaman_id']);
+                    $detailPinjam = DetailPeminjaman::with('exemplar.book')->findOrFail($item['detail_peminjaman_id']);
                     $exemplar = $detailPinjam->exemplar;
+                    $hargaBuku = (float) ($exemplar->book->harga ?? 0);
                     $kondisi = $item['kondisi_kembali'];
 
                     $detailKembali = DetailPengembalian::create([
@@ -135,7 +144,6 @@ class PengembalianController extends Controller
                         'notes' => $item['notes'] ?? null,
                     ]);
 
-                    // Perbarui status unit eksemplar fisik (1 baris = 1 unit buku)
                     if ($kondisi === 'dikembalikan baik') {
                         $detailPinjam->update(['status' => 'dikembalikan']);
                         $exemplar->update([
@@ -148,7 +156,7 @@ class PengembalianController extends Controller
                             'status' => 'maintenance',
                             'book_condition' => 'Rusak',
                         ]);
-                    } else { // dinyatakan hilang
+                    } else {
                         $detailPinjam->update(['status' => 'hilang']);
                         $exemplar->update([
                             'status' => 'lost',
@@ -167,8 +175,21 @@ class PengembalianController extends Controller
                         ]);
                     }
 
-                    // 2. Denda buku rusak / hilang
-                    $dendaTambahan = (float) ($item['denda_tambahan'] ?? 0);
+                    // 2. Hitung denda rusak (berdasarkan persentase) atau hilang (100% harga buku)
+                    $dendaTambahan = 0;
+                    if ($kondisi === 'dinyatakan hilang') {
+                        $dendaTambahan = $hargaBuku > 0
+                            ? $hargaBuku
+                            : (float) ($item['denda_tambahan'] ?? 0);
+                    } elseif ($kondisi === 'dikembalikan rusak') {
+                        $persen = (float) ($item['persen_denda'] ?? 0);
+                        if ($hargaBuku > 0 && $persen > 0) {
+                            $dendaTambahan = round(($hargaBuku * $persen) / 100);
+                        } else {
+                            $dendaTambahan = (float) ($item['denda_tambahan'] ?? 0);
+                        }
+                    }
+
                     if ($dendaTambahan > 0 && in_array($kondisi, ['dikembalikan rusak', 'dinyatakan hilang'])) {
                         Denda::create([
                             'detail_pengembalian_id' => $detailKembali->id,
@@ -182,7 +203,10 @@ class PengembalianController extends Controller
                     $affectedBookIds[] = $exemplar->book_id;
                 }
 
-                $peminjaman->update(['status' => 'selesai']);
+                $peminjaman->update([
+                    'tanggal_kembali' => $tanggalKembali->toDateString(),
+                    'status' => 'selesai',
+                ]);
 
                 foreach (array_unique($affectedBookIds) as $bookId) {
                     $this->syncBookStock($bookId);
@@ -195,7 +219,6 @@ class PengembalianController extends Controller
         }
     }
 
-    // Menampilkan detail transaksi pengembalian
     public function show(Pengembalian $pengembalian)
     {
         $pengembalian->load([

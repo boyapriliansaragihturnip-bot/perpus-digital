@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Kartu Formal */
     .formal-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -29,7 +28,6 @@
         padding: 1.1rem 1.35rem;
     }
 
-    /* Step Badge */
     .step-badge {
         width: 30px;
         height: 30px;
@@ -44,7 +42,6 @@
         flex-shrink: 0;
     }
 
-    /* Kartu Ringkasan Peminjam */
     .borrower-summary-box {
         background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
         border: 1px solid #dbeafe;
@@ -61,7 +58,6 @@
         margin-bottom: 0.15rem;
     }
 
-    /* Kode Eksemplar */
     .copy-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #f1f5f9;
@@ -74,26 +70,24 @@
         display: inline-block;
     }
 
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         text-transform: uppercase;
         letter-spacing: 0.4px;
         font-weight: 700;
-        padding: 0.85rem 1rem;
+        padding: 0.85rem 0.85rem;
         border-bottom: 1px solid var(--lib-border);
     }
 
     .table-formal tbody td {
-        padding: 0.85rem 1rem;
+        padding: 0.85rem 0.85rem;
         border-bottom: 1px solid #f1f5f9;
         color: #1e293b;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
     }
 
-    /* Panel Ringkasan Denda */
     .fine-summary-card {
         background-color: #f8fafc;
         border: 1px solid var(--lib-border);
@@ -101,7 +95,6 @@
         padding: 1.15rem 1.35rem;
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -112,7 +105,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -216,13 +208,11 @@
                 </div>
                 <div class="col-sm-6 col-lg-3">
                     <div class="meta-label">Batas Jatuh Tempo</div>
-                    <div class="fw-bold {{ $estimasiTerlambat > 0 ? 'text-danger' : 'text-success' }}">
+                    <div id="jatuh_tempo_display" class="fw-bold {{ $estimasiTerlambat > 0 ? 'text-danger' : 'text-success' }}">
                         {{ \Carbon\Carbon::parse($selectedPeminjaman->tanggal_jatuh_tempo)->format('d M Y') }}
-                        @if ($estimasiTerlambat > 0)
-                            <span class="badge bg-danger ms-1">Telat {{ $estimasiTerlambat }} Hari</span>
-                        @else
-                            <span class="badge bg-success ms-1">Tepat Waktu</span>
-                        @endif
+                        <span id="status_tempo_badge" class="badge {{ $estimasiTerlambat > 0 ? 'bg-danger' : 'bg-success' }} ms-1">
+                            {{ $estimasiTerlambat > 0 ? 'Telat ' . $estimasiTerlambat . ' Hari' : 'Tepat Waktu' }}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -243,11 +233,18 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label for="waktu_kembali" class="form-label small fw-semibold text-dark">
-                        Waktu Pengembalian <span class="text-danger">*</span>
+                    <label for="tanggal_kembali" class="form-label small fw-semibold text-dark">
+                        Tanggal Buku Dikembalikan <span class="text-danger">*</span>
                     </label>
-                    <input type="datetime-local" id="waktu_kembali" name="waktu_kembali"
-                           class="form-control" value="{{ date('Y-m-d\TH:i') }}" required>
+                    <input type="date" id="tanggal_kembali" name="tanggal_kembali"
+                           class="form-control @error('tanggal_kembali') is-invalid @enderror"
+                           value="{{ old('tanggal_kembali', date('Y-m-d')) }}"
+                           @if($selectedPeminjaman->tanggal_pinjam) min="{{ \Carbon\Carbon::parse($selectedPeminjaman->tanggal_pinjam)->format('Y-m-d') }}" @endif
+                           max="{{ date('Y-m-d') }}"
+                           required>
+                    <div class="form-text text-muted small">
+                        Ubah jika buku dikembalikan pada hari sebelumnya namun baru diinput hari ini.
+                    </div>
                 </div>
 
                 <div class="col-md-4">
@@ -257,7 +254,7 @@
                     <div class="input-group">
                         <span class="input-group-text bg-light text-muted">Rp</span>
                         <input type="number" id="tarif_denda_per_hari" name="tarif_denda_per_hari"
-                               class="form-control" value="1000" min="0" step="500">
+                               class="form-control" value="{{ old('tarif_denda_per_hari', 1000) }}" min="0" step="500">
                     </div>
                     <div id="info_terlambat" class="form-text fw-semibold {{ $estimasiTerlambat > 0 ? 'text-danger' : 'text-success' }}">
                         Estimasi Keterlambatan: <span id="hari_terlambat_text">{{ $estimasiTerlambat }}</span> Hari
@@ -267,6 +264,7 @@
                 <div class="col-12">
                     <label for="catatan" class="form-label small fw-semibold text-dark">Catatan Umum Pengembalian</label>
                     <input type="text" id="catatan" name="catatan" class="form-control"
+                           value="{{ old('catatan') }}"
                            placeholder="Catatan tambahan transaksi pengembalian (opsional)...">
                 </div>
             </div>
@@ -275,27 +273,38 @@
                 <h6 class="fw-bold text-dark mb-0">
                     <i class="bi bi-journal-check text-primary me-1"></i> Daftar Eksemplar yang Dikembalikan
                 </h6>
+                <small class="text-muted">Hilang = <strong>100%</strong> harga buku &bull; Rusak = <strong>persentase (%)</strong> dari harga buku</small>
             </div>
 
             <div class="table-responsive border rounded-3 mb-4">
                 <table class="table table-formal align-middle mb-0">
                     <thead>
                         <tr>
-                            <th width="150">Kode Eksemplar</th>
-                            <th>Judul Buku</th>
-                            <th width="220">Kondisi Kembali <span class="text-danger">*</span></th>
-                            <th width="200">Denda Rusak/Hilang (Rp)</th>
+                            <th width="130">Eksemplar</th>
+                            <th>Judul & Harga Patokan</th>
+                            <th width="205">Kondisi Kembali <span class="text-danger">*</span></th>
+                            <th width="135">Persen Denda</th>
+                            <th width="185">Nominal Denda (Rp)</th>
                             <th>Catatan Kondisi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($selectedPeminjaman->details as $i => $det)
+                            @php
+                                $hargaBuku = (float) ($det->exemplar->book->harga ?? 0);
+                            @endphp
                             <tr>
                                 <td>
                                     <input type="hidden" name="items[{{ $i }}][detail_peminjaman_id]" value="{{ $det->id }}">
+                                    <input type="hidden" id="harga_buku_{{ $i }}" value="{{ $hargaBuku }}">
                                     <span class="copy-code-badge">{{ $det->exemplar->copy_code ?? '-' }}</span>
                                 </td>
-                                <td class="fw-semibold text-dark">{{ $det->exemplar->book->title ?? '-' }}</td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ $det->exemplar->book->title ?? '-' }}</div>
+                                    <small class="text-primary fw-medium">
+                                        Harga Patokan: Rp {{ number_format($hargaBuku, 0, ',', '.') }}
+                                    </small>
+                                </td>
                                 <td>
                                     <select name="items[{{ $i }}][kondisi_kembali]"
                                             class="form-select form-select-sm kondisi-select"
@@ -307,17 +316,27 @@
                                 </td>
                                 <td>
                                     <div class="input-group input-group-sm">
+                                        <input type="number" name="items[{{ $i }}][persen_denda]"
+                                               id="persen_denda_{{ $i }}"
+                                               class="form-control persen-denda-input bg-light text-end"
+                                               data-index="{{ $i }}"
+                                               value="0" min="0" max="100" step="5" readonly>
+                                        <span class="input-group-text bg-light text-muted">%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
                                         <span class="input-group-text bg-light text-muted">Rp</span>
                                         <input type="number" name="items[{{ $i }}][denda_tambahan]"
                                                id="denda_tambahan_{{ $i }}"
-                                               class="form-control denda-tambahan-input bg-light"
-                                               value="0" min="0" step="1000" readonly>
+                                               class="form-control denda-tambahan-input bg-light fw-semibold"
+                                               value="0" min="0" step="500" readonly>
                                     </div>
                                 </td>
                                 <td>
                                     <input type="text" name="items[{{ $i }}][notes]"
                                            class="form-control form-control-sm"
-                                           placeholder="Keterangan kondisi fisik...">
+                                           placeholder="Keterangan kondisi...">
                                 </td>
                             </tr>
                         @endforeach
@@ -345,7 +364,7 @@
 
             <div class="d-flex flex-wrap gap-2">
                 <button type="submit" class="btn btn-success btn-smooth px-4 py-2 fw-semibold shadow-sm"
-                        onclick="return confirm('Pastikan kondisi buku dan rincian denda sudah sesuai. Selesaikan pengembalian sekarang?')">
+                        onclick="return confirm('Pastikan tanggal dikembalikan, kondisi buku, dan rincian denda sudah sesuai. Selesaikan pengembalian sekarang?')">
                     <i class="bi bi-check2-circle me-1"></i> Selesaikan Pengembalian
                 </button>
                 <a href="{{ route('pengembalian.index') }}" class="btn btn-outline-secondary btn-smooth px-4 py-2">Batal</a>
@@ -360,30 +379,51 @@
 <script>
     const formatRupiah = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
+    function hitungDendaItem(idx) {
+        const hargaBuku = parseFloat(document.getElementById('harga_buku_' + idx)?.value) || 0;
+        const persenEl = document.getElementById('persen_denda_' + idx);
+        const inputDenda = document.getElementById('denda_tambahan_' + idx);
+        if (!persenEl || !inputDenda) return;
+
+        let persen = parseFloat(persenEl.value) || 0;
+        if (persen < 0) persen = 0;
+        if (persen > 100) persen = 100;
+
+        const nominalDenda = Math.round((hargaBuku * persen) / 100);
+        inputDenda.value = nominalDenda;
+        hitungTotalDenda();
+    }
+
     function hitungTotalDenda() {
-        const waktuKembaliEl = document.getElementById('waktu_kembali');
+        const tanggalKembaliEl = document.getElementById('tanggal_kembali');
         const jatuhTempoEl = document.getElementById('jatuh_tempo_raw');
         const tarifEl = document.getElementById('tarif_denda_per_hari');
-        if (!waktuKembaliEl || !jatuhTempoEl || !tarifEl) return;
+        if (!tanggalKembaliEl || !jatuhTempoEl || !tarifEl || !tanggalKembaliEl.value) return;
 
-        // Hitung selisih hari keterlambatan
-        const tglKembali = new Date(waktuKembaliEl.value.split('T')[0] + 'T00:00:00');
+        const tglKembali = new Date(tanggalKembaliEl.value + 'T00:00:00');
         const tglJatuhTempo = new Date(jatuhTempoEl.value + 'T00:00:00');
         const diffMs = tglKembali - tglJatuhTempo;
-        const hariTerlambat = diffMs > 0 ? Math.floor(diffMs / (1000 * 60 * 60 * 24)) : 0;
+        const hariTerlambat = diffMs > 0 ? Math.round(diffMs / (1000 * 60 * 60 * 24)) : 0;
 
-        // Perbarui tampilan info keterlambatan
         const hariTextEl = document.getElementById('hari_terlambat_text');
         const infoEl = document.getElementById('info_terlambat');
+        const jatuhTempoDisplayEl = document.getElementById('jatuh_tempo_display');
+        const statusTempoBadgeEl = document.getElementById('status_tempo_badge');
+
         if (hariTextEl && infoEl) {
             hariTextEl.textContent = hariTerlambat;
             infoEl.className = 'form-text fw-semibold ' + (hariTerlambat > 0 ? 'text-danger' : 'text-success');
         }
 
+        if (jatuhTempoDisplayEl && statusTempoBadgeEl) {
+            jatuhTempoDisplayEl.className = 'fw-bold ' + (hariTerlambat > 0 ? 'text-danger' : 'text-success');
+            statusTempoBadgeEl.className = 'badge ms-1 ' + (hariTerlambat > 0 ? 'bg-danger' : 'bg-success');
+            statusTempoBadgeEl.textContent = hariTerlambat > 0 ? `Telat ${hariTerlambat} Hari` : 'Tepat Waktu';
+        }
+
         const tarif = parseFloat(tarifEl.value) || 0;
         const dendaTelat = hariTerlambat * tarif;
 
-        // Hitung total denda rusak/hilang
         let dendaKondisi = 0;
         document.querySelectorAll('.denda-tambahan-input').forEach(function (inp) {
             dendaKondisi += parseFloat(inp.value) || 0;
@@ -400,34 +440,58 @@
         if (elTotal) elTotal.textContent = formatRupiah(totalDenda);
     }
 
-    // Aktifkan input nominal denda tambahan hanya jika buku rusak atau hilang
+    // Atur persentase otomatis berdasarkan kondisi buku
     document.querySelectorAll('.kondisi-select').forEach(function (select) {
         select.addEventListener('change', function () {
             const idx = this.getAttribute('data-index');
+            const persenEl = document.getElementById('persen_denda_' + idx);
             const inputDenda = document.getElementById('denda_tambahan_' + idx);
-            if (!inputDenda) return;
+            if (!persenEl || !inputDenda) return;
 
-            if (this.value === 'dikembalikan rusak' || this.value === 'dinyatakan hilang') {
+            if (this.value === 'dikembalikan rusak') {
+                // Default 50% saat rusak, petugas bebas mengubah persentase kerusakan (1-100%)
+                persenEl.value = 50;
+                persenEl.readOnly = false;
+                persenEl.classList.remove('bg-light');
                 inputDenda.readOnly = false;
                 inputDenda.classList.remove('bg-light');
-                inputDenda.focus();
+                persenEl.focus();
+            } else if (this.value === 'dinyatakan hilang') {
+                // Otomatis 100% harga patokan buku saat hilang
+                persenEl.value = 100;
+                persenEl.readOnly = true;
+                persenEl.classList.add('bg-light');
+                inputDenda.readOnly = true;
+                inputDenda.classList.add('bg-light');
             } else {
+                // Dikembalikan baik = 0%
+                persenEl.value = 0;
+                persenEl.readOnly = true;
+                persenEl.classList.add('bg-light');
                 inputDenda.value = 0;
                 inputDenda.readOnly = true;
                 inputDenda.classList.add('bg-light');
             }
-            hitungTotalDenda();
+
+            hitungDendaItem(idx);
         });
     });
 
-    // Dengarkan perubahan pada waktu kembali, tarif denda, dan denda tambahan
-    document.getElementById('waktu_kembali')?.addEventListener('change', hitungTotalDenda);
+    // Hitung ulang nominal denda item setiap kali persentase diubah petugas
+    document.querySelectorAll('.persen-denda-input').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+            const idx = this.getAttribute('data-index');
+            hitungDendaItem(idx);
+        });
+    });
+
+    document.getElementById('tanggal_kembali')?.addEventListener('change', hitungTotalDenda);
+    document.getElementById('tanggal_kembali')?.addEventListener('input', hitungTotalDenda);
     document.getElementById('tarif_denda_per_hari')?.addEventListener('input', hitungTotalDenda);
     document.querySelectorAll('.denda-tambahan-input').forEach(function (inp) {
         inp.addEventListener('input', hitungTotalDenda);
     });
 
-    // Hitung kalkulasi awal saat halaman dimuat
     document.addEventListener('DOMContentLoaded', hitungTotalDenda);
 </script>
 @endpush

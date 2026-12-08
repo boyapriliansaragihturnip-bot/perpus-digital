@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
     // Menampilkan daftar kategori buku
     public function index(Request $request)
     {
-        $search = $request->input('search');
-        $categories = Category::when($search, function ($query, $search) {
-            return $query->where('nama_kategori', 'like', "%{$search}%");
+        $search =$request->input('search');
+        $categories = Category::when($search, function ($query,$search) {
+            return $query->where('nama_kategori', 'like', "\%{$search}%");
         })->latest()->paginate(10);
 
         return view('categories.index', compact('categories', 'search'));
@@ -21,23 +23,57 @@ class CategoryController extends Controller
     // Menyimpan data kategori baru
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama_kategori' => 'required|string|max:50',
+        $validator = Validator::make($request->all(), [
+            'nama_kategori' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('categories', 'nama_kategori')->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'nama_kategori.string'   => 'Nama kategori harus berupa teks.',
+            'nama_kategori.max'      => 'Nama kategori maksimal 50 karakter.',
+            'nama_kategori.unique'   => 'Nama kategori ini sudah terdaftar.',
         ]);
 
-        Category::create($validated);
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']));
+        }
+
+        Category::create($validator->validated());
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
 
     // Memperbarui data kategori
-    public function update(Request $request, Category $category)
+    public function update(Request $request, Category$category)
     {
-        $validated = $request->validate([
-            'nama_kategori' => 'required|string|max:50',
+        $validator = Validator::make($request->all(), [
+            'nama_kategori' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('categories', 'nama_kategori')
+                    ->ignore($category->id)
+                    ->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_kategori.required' => 'Nama kategori wajib diisi.',
+            'nama_kategori.string'   => 'Nama kategori harus berupa teks.',
+            'nama_kategori.max'      => 'Nama kategori maksimal 50 karakter.',
+            'nama_kategori.unique'   => 'Nama kategori ini sudah terdaftar.',
         ]);
 
-        $category->update($validated);
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' .$category->id]));
+        }
+
+        $category->update($validator->validated());
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }

@@ -398,10 +398,11 @@
     @endif
 </div>
 
-{{-- Modal Upload Berkas Digital --}}
-<div class="modal fade modal-formal" id="uploadBerkasModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Upload Berkas Digital (Validasi Penuh dari Controller) --}}
+<div class="modal fade modal-formal" id="uploadBerkasModal" tabindex="-1" aria-hidden="true"
+     data-has-error="{{ $errors->hasAny(['book_id', 'file_berkas', 'file_format']) ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('berkas-digital.store') }}" method="POST" enctype="multipart/form-data" class="modal-content" id="uploadBerkasForm">
+        <form action="{{ route('berkas-digital.store') }}" method="POST" enctype="multipart/form-data" class="modal-content" id="uploadBerkasForm" novalidate>
             @csrf
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -414,21 +415,26 @@
                     <label for="uploadBookId" class="form-label small fw-semibold text-dark">
                         Pilih Koleksi Buku <span class="text-danger">*</span>
                     </label>
-                    <select id="uploadBookId" name="book_id" class="form-select" required>
+                    <select id="uploadBookId" name="book_id" class="form-select @error('book_id') is-invalid @enderror">
                         <option value="">-- Pilih Judul Buku --</option>
                         @foreach ($books as $b)
-                            <option value="{{ $b->id }}">{{ $b->title }}</option>
+                            <option value="{{ $b->id }}" {{ old('book_id') == $b->id ? 'selected' : '' }}>{{ $b->title }}</option>
                         @endforeach
                     </select>
+                    @error('book_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="mb-3">
                     <label for="fileBerkasInput" class="form-label small fw-semibold text-dark">
                         Pilih Berkas E-Book <span class="text-danger">*</span>
                     </label>
-                    <input type="file" id="fileBerkasInput" name="file_berkas" class="form-control"
-                           accept=".pdf,.epub,.mobi,.txt" required>
+                    <input type="file" id="fileBerkasInput" name="file_berkas" class="form-control @error('file_berkas') is-invalid @enderror">
                     <div class="form-text small">Format yang didukung: PDF, EPUB, MOBI, atau TXT (Maksimal 20MB).</div>
+                    @error('file_berkas')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div id="selectedFilePreview" class="file-info-box d-none mb-3">
@@ -442,12 +448,16 @@
                     <label for="fileFormatSelect" class="form-label small fw-semibold text-dark">
                         Format File <span class="text-danger">*</span>
                     </label>
-                    <select id="fileFormatSelect" name="file_format" class="form-select" required>
-                        <option value="PDF">PDF</option>
-                        <option value="EPUB">EPUB</option>
-                        <option value="MOBI">MOBI</option>
-                        <option value="TXT">TXT</option>
+                    <select id="fileFormatSelect" name="file_format" class="form-select @error('file_format') is-invalid @enderror">
+                        <option value="">-- Pilih Format File --</option>
+                        <option value="PDF" {{ old('file_format', 'PDF') == 'PDF' ? 'selected' : '' }}>PDF</option>
+                        <option value="EPUB" {{ old('file_format') == 'EPUB' ? 'selected' : '' }}>EPUB</option>
+                        <option value="MOBI" {{ old('file_format') == 'MOBI' ? 'selected' : '' }}>MOBI</option>
+                        <option value="TXT" {{ old('file_format') == 'TXT' ? 'selected' : '' }}>TXT</option>
                     </select>
+                    @error('file_format')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -532,7 +542,13 @@
             });
         }
 
-        // 3. Handler Modal Hapus Mandiri (Method DELETE)
+        // 3. Buka kembali modal jika terdapat error validasi dari controller
+        const uploadModalEl = document.getElementById('uploadBerkasModal');
+        if (uploadModalEl && uploadModalEl.getAttribute('data-has-error') === '1') {
+            new bootstrap.Modal(uploadModalEl).show();
+        }
+
+        // 4. Handler Modal Hapus Mandiri (Method DELETE)
         const deleteForm = document.getElementById('deleteBerkasForm');
         const deleteTargetName = document.getElementById('deleteBerkasTargetName');
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');

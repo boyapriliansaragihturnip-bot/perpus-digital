@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Kartu Formal */
     .formal-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -39,7 +38,6 @@
         font-size: 1.1rem;
     }
 
-    /* Panel Sub-Bagian Form */
     .form-section-box {
         background-color: var(--lib-bg-subtle);
         border: 1px solid var(--lib-border);
@@ -59,7 +57,6 @@
         gap: 0.45rem;
     }
 
-    /* Form Controls */
     .form-control, .form-select {
         border-color: #cbd5e1;
         border-radius: 0.6rem;
@@ -75,6 +72,7 @@
         font-weight: 700;
         color: #1e3a8a;
         letter-spacing: 0.4px;
+        cursor: not-allowed;
     }
 
     .card-code-pill {
@@ -88,7 +86,6 @@
         font-weight: 700;
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -98,7 +95,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -116,18 +112,6 @@
 @endpush
 
 @section('content')
-{{-- Notifikasi Validasi Error --}}
-@if ($errors->any())
-    <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 animate-section">
-        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal Memperbarui Data Anggota:</div>
-        <ul class="mb-0 small">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 <div class="formal-card animate-section">
     {{-- Header Kartu --}}
     <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -150,7 +134,7 @@
     </div>
 
     <div class="card-body p-4">
-        <form action="{{ route('members.update', $member->id) }}" method="POST">
+        <form action="{{ route('members.update', $member->id) }}" method="POST" novalidate>
             @csrf
             @method('PUT')
 
@@ -163,14 +147,12 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label for="no_kartu_anggota" class="form-label small fw-semibold text-dark">
-                            No. Kartu Anggota <span class="text-danger">*</span>
+                            No. Kartu Anggota <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1">Permanen</span>
                         </label>
                         <input type="text" id="no_kartu_anggota" name="no_kartu_anggota"
-                               class="form-control bg-white card-number-input uppercase-input @error('no_kartu_anggota') is-invalid @enderror"
-                               value="{{ old('no_kartu_anggota', $member->no_kartu_anggota) }}" maxlength="30" required>
-                        @error('no_kartu_anggota')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                               class="form-control bg-light card-number-input"
+                               value="{{ $member->no_kartu_anggota }}" readonly tabindex="-1">
+                        <div class="form-text small text-muted">Nomor kartu dibuat otomatis dan tidak dapat diubah.</div>
                     </div>
 
                     <div class="col-md-8">
@@ -179,7 +161,7 @@
                         </label>
                         <input type="text" id="nama_lengkap" name="nama_lengkap"
                                class="form-control bg-white @error('nama_lengkap') is-invalid @enderror"
-                               value="{{ old('nama_lengkap', $member->user->nama_lengkap ?? '') }}" maxlength="100" required>
+                               value="{{ old('nama_lengkap', $member->user->nama_lengkap ?? '') }}">
                         @error('nama_lengkap')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -187,13 +169,13 @@
 
                     <div class="col-md-4">
                         <label for="no_telepon" class="form-label small fw-semibold text-dark">
-                            No. Telepon / WhatsApp
+                            No. Telepon / WhatsApp <span class="text-danger">*</span>
                         </label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <span class="input-group-text bg-white text-muted"><i class="bi bi-telephone"></i></span>
                             <input type="text" id="no_telepon" name="no_telepon"
                                    class="form-control bg-white @error('no_telepon') is-invalid @enderror"
-                                   value="{{ old('no_telepon', $member->no_telepon) }}" placeholder="08xxxxxxxxxx" maxlength="20">
+                                   value="{{ old('no_telepon', $member->no_telepon) }}" placeholder="08xxxxxxxxxx">
                             @error('no_telepon')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -201,7 +183,9 @@
                     </div>
 
                     <div class="col-md-8">
-                        <label for="alamat" class="form-label small fw-semibold text-dark">Alamat Lengkap</label>
+                        <label for="alamat" class="form-label small fw-semibold text-dark">
+                            Alamat Lengkap <span class="text-danger">*</span>
+                        </label>
                         <textarea id="alamat" name="alamat" rows="2"
                                   class="form-control bg-white @error('alamat') is-invalid @enderror"
                                   placeholder="Alamat domisili atau unit/jurusan anggota...">{{ old('alamat', $member->alamat) }}</textarea>
@@ -223,11 +207,11 @@
                         <label for="email" class="form-label small fw-semibold text-dark">
                             Alamat Email (Login) <span class="text-danger">*</span>
                         </label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <span class="input-group-text bg-white text-muted"><i class="bi bi-envelope"></i></span>
-                            <input type="email" id="email" name="email"
+                            <input type="text" id="email" name="email"
                                    class="form-control bg-white @error('email') is-invalid @enderror"
-                                   value="{{ old('email', $member->user->email ?? '') }}" maxlength="100" required>
+                                   value="{{ old('email', $member->user->email ?? '') }}">
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -238,10 +222,10 @@
                         <label for="maksimal_peminjaman" class="form-label small fw-semibold text-dark">
                             Maksimal Peminjaman (Buku) <span class="text-danger">*</span>
                         </label>
-                        <div class="input-group">
-                            <input type="number" id="maksimal_peminjaman" name="maksimal_peminjaman"
+                        <div class="input-group has-validation">
+                            <input type="text" id="maksimal_peminjaman" name="maksimal_peminjaman"
                                    class="form-control bg-white @error('maksimal_peminjaman') is-invalid @enderror"
-                                   value="{{ old('maksimal_peminjaman', $member->maksimal_peminjaman) }}" min="1" max="20" required>
+                                   value="{{ old('maksimal_peminjaman', $member->maksimal_peminjaman) }}">
                             <span class="input-group-text bg-white text-muted">Buku</span>
                             @error('maksimal_peminjaman')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -253,10 +237,10 @@
                         <label for="status" class="form-label small fw-semibold text-dark">
                             Status Akun <span class="text-danger">*</span>
                         </label>
-                        <select id="status" name="status" class="form-select bg-white @error('status') is-invalid @enderror" required>
-                            <option value="active" {{ old('status', $member->user->status ?? '') == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
-                            <option value="inactive" {{ old('status', $member->user->status ?? '') == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
-                            <option value="suspended" {{ old('status', $member->user->status ?? '') == 'suspended' ? 'selected' : '' }}>Suspended (Ditangguhkan)</option>
+                        <select id="status" name="status" class="form-select bg-white @error('status') is-invalid @enderror">
+                            <option value="active" {{ old('status', $member->user->status ?? $member->status ?? 'active') == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
+                            <option value="inactive" {{ old('status', $member->user->status ?? $member->status ?? '') == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
+                            <option value="suspended" {{ old('status', $member->user->status ?? $member->status ?? '') == 'suspended' ? 'selected' : '' }}>Suspended (Ditangguhkan)</option>
                         </select>
                         @error('status')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -276,14 +260,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    // Otomatis kapital pada Nomor Kartu Anggota
-    document.querySelectorAll('.uppercase-input').forEach(function (el) {
-        el.addEventListener('input', function () {
-            this.value = this.value.toUpperCase();
-        });
-    });
-</script>
-@endpush

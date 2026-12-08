@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Author;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class AuthorController extends Controller
 {
@@ -21,11 +23,27 @@ class AuthorController extends Controller
     // Menyimpan data penulis baru
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama_penulis' => 'required|string|max:100',
+        $validator = Validator::make($request->all(), [
+            'nama_penulis' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('authors', 'nama_penulis')->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_penulis.required' => 'Nama penulis wajib diisi.',
+            'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
+            'nama_penulis.max'      => 'Nama penulis maksimal 100 karakter.',
+            'nama_penulis.unique'   => 'Nama penulis ini sudah terdaftar.',
         ]);
 
-        Author::create($validated);
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']));
+        }
+
+        Author::create($validator->validated());
 
         return redirect()->route('authors.index')->with('success', 'Data penulis berhasil ditambahkan.');
     }
@@ -33,11 +51,29 @@ class AuthorController extends Controller
     // Memperbarui data penulis
     public function update(Request $request, Author $author)
     {
-        $validated = $request->validate([
-            'nama_penulis' => 'required|string|max:100',
+        $validator = Validator::make($request->all(), [
+            'nama_penulis' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('authors', 'nama_penulis')
+                    ->ignore($author->id)
+                    ->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_penulis.required' => 'Nama penulis wajib diisi.',
+            'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
+            'nama_penulis.max'      => 'Nama penulis maksimal 100 karakter.',
+            'nama_penulis.unique'   => 'Nama penulis ini sudah terdaftar.',
         ]);
 
-        $author->update($validated);
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $author->id]));
+        }
+
+        $author->update($validator->validated());
 
         return redirect()->route('authors.index')->with('success', 'Data penulis berhasil diperbarui.');
     }
@@ -49,4 +85,4 @@ class AuthorController extends Controller
 
         return redirect()->route('authors.index')->with('success', 'Data penulis berhasil dihapus.');
     }
-}   
+}

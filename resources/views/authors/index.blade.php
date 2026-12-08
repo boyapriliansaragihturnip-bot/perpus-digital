@@ -345,11 +345,15 @@
     @endif
 </div>
 
-{{-- Modal Edit Penulis --}}
+{{-- Modal Edit Penulis (Validasi Penuh dari Controller) --}}
 @foreach ($authors as $author)
-<div class="modal fade modal-formal" id="editAuthorModal{{ $author->id }}" tabindex="-1" aria-hidden="true">
+@php
+    $isEditError = old('_modal') === 'edit_' . $author->id;
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="editAuthorModal{{ $author->id }}" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isEditError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content">
+        <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content" novalidate>
             @csrf
             @method('PUT')
             <div class="modal-header bg-light border-bottom py-3">
@@ -364,7 +368,11 @@
                         Nama Penulis <span class="text-danger">*</span>
                     </label>
                     <input type="text" id="editAuthor{{ $author->id }}" name="nama_penulis"
-                           class="form-control" value="{{ $author->nama_penulis }}" maxlength="100" required>
+                           class="form-control {{ $isEditError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
+                           value="{{ $isEditError ? old('nama_penulis') : $author->nama_penulis }}">
+                    @if ($isEditError && $errors->has('nama_penulis'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
+                    @endif
                     <div class="form-text small">Maksimal 100 karakter.</div>
                 </div>
             </div>
@@ -379,10 +387,14 @@
 </div>
 @endforeach
 
-{{-- Modal Tambah Penulis --}}
-<div class="modal fade modal-formal" id="addAuthorModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Tambah Penulis (Validasi Penuh dari Controller) --}}
+@php
+    $isAddError = old('_modal') === 'add';
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="addAuthorModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('authors.store') }}" method="POST" class="modal-content">
+        <form action="{{ route('authors.store') }}" method="POST" class="modal-content" novalidate>
             @csrf
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -395,8 +407,13 @@
                     <label for="addAuthor" class="form-label small fw-semibold text-dark">
                         Nama Penulis <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="addAuthor" name="nama_penulis" class="form-control"
-                           placeholder="Contoh: Tere Liye" maxlength="100" required>
+                    <input type="text" id="addAuthor" name="nama_penulis"
+                           class="form-control {{ $isAddError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('nama_penulis') : '' }}"
+                           placeholder="Contoh: Tere Liye">
+                    @if ($isAddError && $errors->has('nama_penulis'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
+                    @endif
                     <div class="form-text small">Masukkan nama lengkap penulis buku (maksimal 100 karakter).</div>
                 </div>
             </div>
@@ -410,3 +427,15 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
+            }
+        });
+    });
+</script>
+@endpush

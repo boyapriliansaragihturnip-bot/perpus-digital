@@ -21,8 +21,13 @@ class Book extends Model
         'cover_image',
         'bahasa',
         'edisi',
+        'harga',
         'total_stok',
         'stok_tersedia',
+    ];
+
+    protected $casts = [
+        'harga' => 'decimal:2',
     ];
 
     public function publisher()

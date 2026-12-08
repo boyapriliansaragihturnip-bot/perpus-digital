@@ -14,7 +14,8 @@ return new class extends Migration
             $table->integer('member_id')->comment('FK ke tabel members (Anggota yang meminjam)');
             $table->date('tanggal_pinjam');
             $table->date('tanggal_jatuh_tempo');
-            $table->enum('status', ['aktif', 'selesai', ''])->default('aktif');
+            $table->date('tanggal_kembali')->nullable()->comment('Tanggal fisik buku dikembalikan oleh peminjam');
+            $table->enum('status', ['aktif', 'selesai'])->default('aktif');
             $table->timestamp('created_at')->nullable()->useCurrent();
             $table->timestamp('updated_at')->nullable()->useCurrent()->useCurrentOnUpdate();
             $table->softDeletes();
