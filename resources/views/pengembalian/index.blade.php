@@ -30,8 +30,8 @@
     }
 
     .icon-box {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border-radius: 0.65rem;
         display: inline-flex;
         align-items: center;
@@ -40,15 +40,112 @@
         flex-shrink: 0;
     }
 
-    /* Search Input */
-    .search-group .form-control {
-        border-color: #cbd5e1;
-        transition: var(--smooth-transition);
+    /* Toolbar Kanan Header */
+    .header-actions-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
     }
-    .search-group .form-control:focus {
+
+    .pengembalian-search-form {
+        display: flex;
+        align-items: center;
+    }
+
+    /* Kotak Live Search Modern & Menyatu Utuh */
+    .live-search-box {
+        display: flex;
+        align-items: center;
+        width: 280px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0 0.65rem;
+        gap: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .live-search-box:hover {
+        border-color: #94a3b8;
+    }
+
+    .live-search-box:focus-within {
         border-color: var(--lib-secondary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        z-index: 2;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .live-search-box .search-prefix {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.88rem;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+
+    .live-search-box:focus-within .search-prefix {
+        color: var(--lib-secondary);
+    }
+
+    .live-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.86rem;
+        color: #1e293b;
+        padding: 0;
+    }
+
+    .live-search-box .search-field::placeholder {
+        color: #94a3b8;
+    }
+
+    .live-search-box .btn-clear-search {
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background-color: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .live-search-box .btn-clear-search:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .header-divider {
+        width: 1px;
+        height: 24px;
+        background-color: #cbd5e1;
+        margin: 0 0.15rem;
+    }
+
+    .btn-add-pengembalian {
+        white-space: nowrap;
+        padding: 0.45rem 1rem;
+    }
+
+    /* Indikator Loading Live Search */
+    #pengembalianTableWrapper {
+        transition: opacity 0.2s ease;
+    }
+    #pengembalianTableWrapper.is-loading {
+        opacity: 0.55;
+        pointer-events: none;
     }
 
     /* Tabel Formal */
@@ -173,6 +270,22 @@
         animation: fadeSlideUp 0.4s ease forwards;
     }
 
+    @media (max-width: 1199.98px) {
+        .header-actions-toolbar {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .pengembalian-search-form {
+            flex: 1 1 280px;
+        }
+        .live-search-box {
+            width: 100%;
+        }
+        .header-divider {
+            display: none;
+        }
+    }
+
     /* ==========================================================================
        MOBILE UI & UX ENHANCEMENT (< 768px)
        ========================================================================== */
@@ -191,34 +304,17 @@
             gap: 0.55rem !important;
         }
 
-        /* Search Bar 1 Baris Rapi & Proporsional */
-        .search-group {
+        .pengembalian-search-form {
             width: 100% !important;
-            display: flex !important;
-            flex-wrap: nowrap !important;
-            gap: 0.4rem !important;
         }
-        .search-group .input-group {
-            flex: 1 1 auto !important;
-            min-width: 0 !important;
-        }
-        .search-group .form-control {
+
+        .live-search-box {
+            width: 100% !important;
             height: 38px !important;
-            font-size: 0.875rem !important;
-            min-width: 0 !important;
-        }
-        .search-group .btn {
-            height: 38px !important;
-            padding-left: 0.85rem !important;
-            padding-right: 0.85rem !important;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
 
         /* Tombol Utama Proses Pengembalian Full-Width */
-        .btn-add-mobile {
+        .btn-add-pengembalian {
             width: 100% !important;
             height: 40px !important;
             display: flex !important;
@@ -261,7 +357,7 @@
         }
 
         /* Pagination Rapi di Tengah */
-        .formal-card > .bg-light.border-top {
+        #pengembalianTableWrapper > .bg-light.border-top {
             flex-direction: column !important;
             text-align: center !important;
             gap: 0.65rem !important;
@@ -283,172 +379,301 @@
 
 @section('content')
 <div class="formal-card animate-section">
-    {{-- Header Kartu --}}
+    {{-- Header Kartu & Live Search --}}
     <div class="formal-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-success bg-opacity-10 text-success">
                 <i class="bi bi-journal-check"></i>
             </span>
             <div>
                 <h6 class="fw-bold text-dark mb-0">Riwayat Transaksi Pengembalian Buku</h6>
-                <small class="text-muted">Total tercatat: <strong>{{ $pengembalianList->total() }}</strong> transaksi pengembalian</small>
+                <small class="text-muted" id="pengembalianTotalInfo">
+                    Total tercatat: <strong>{{ $pengembalianList->total() }}</strong> transaksi pengembalian
+                </small>
             </div>
         </div>
 
-        <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 header-actions-wrapper">
-            <form action="{{ route('pengembalian.index') }}" method="GET" class="d-flex gap-1 search-group">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 0.6rem 0 0 0.6rem;">
-                        <i class="bi bi-search"></i>
+        <div class="header-actions-toolbar">
+            <form action="{{ route('pengembalian.index') }}" method="GET" id="pengembalianSearchForm" class="pengembalian-search-form">
+                <div class="live-search-box">
+                    <span class="search-prefix">
+                        <i class="bi bi-search" id="searchIcon"></i>
+                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner" role="status"></span>
                     </span>
-                    <input type="text" name="search" class="form-control border-start-0 ps-1"
-                           placeholder="Cari kode kembali / pinjam / anggota..." value="{{ $search }}"
-                           style="border-radius: 0 0.6rem 0.6rem 0; min-width: 240px;">
+                    <input type="text" name="search" id="pengembalianSearchInput"
+                           class="search-field"
+                           placeholder="Ketik kode kembali / pinjam / anggota..."
+                           value="{{ $search }}"
+                           autocomplete="off">
+                    <button type="button" id="btnClearSearch"
+                            class="btn-clear-search {{ $search ? '' : 'd-none' }}"
+                            title="Hapus Pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
-                <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-3 bg-white fw-semibold">Cari</button>
-                @if ($search)
-                    <a href="{{ route('pengembalian.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Pencarian">
-                        <i class="bi bi-arrow-counterclockwise"></i>
-                    </a>
-                @endif
             </form>
 
-            <a href="{{ route('pengembalian.create') }}" class="btn btn-success btn-sm btn-smooth px-3 py-2 fw-semibold shadow-sm text-nowrap btn-add-mobile">
+            <span class="header-divider"></span>
+
+            <a href="{{ route('pengembalian.create') }}" class="btn btn-success btn-sm btn-smooth btn-add-pengembalian fw-semibold shadow-sm text-nowrap">
                 <i class="bi bi-plus-lg me-1"></i> Proses Pengembalian
             </a>
         </div>
     </div>
 
-    {{-- Tabel Data Pengembalian --}}
-    <div class="table-responsive">
-        <table class="table table-formal align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="d-none d-md-table-cell">Kode Pengembalian</th>
-                    <th class="d-none d-lg-table-cell">Kode Peminjaman</th>
-                    <th>Nama Anggota</th>
-                    <th class="d-none d-lg-table-cell">Waktu Kembali</th>
-                    <th class="d-none d-md-table-cell">Status Keterlambatan</th>
-                    <th class="d-none d-xl-table-cell">Petugas Penerima</th>
-                    <th class="text-end" style="width: 120px;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($pengembalianList as $ret)
-                    @php
-                        $namaAnggota = $ret->peminjaman->member->user->nama_lengkap ?? '-';
-                    @endphp
+    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian) --}}
+    <div id="pengembalianTableWrapper">
+        <div class="table-responsive">
+            <table class="table table-formal align-middle mb-0">
+                <thead>
                     <tr>
-                        <td class="d-none d-md-table-cell">
-                            <span class="return-code-badge">{{ $ret->kode_pengembalian }}</span>
-                        </td>
-                        <td class="d-none d-lg-table-cell">
-                            @if ($ret->peminjaman)
-                                <a href="{{ route('peminjaman.show', $ret->peminjaman_id) }}" class="loan-code-link" title="Lihat Detail Peminjaman">
-                                    {{ $ret->peminjaman->kode_peminjaman }}
-                                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
-                                </a>
-                            @else
-                                <span class="text-muted">-</span>
-                            @endif
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-start align-items-md-center gap-2">
-                                <span class="member-avatar d-none d-sm-inline-flex">
-                                    {{ strtoupper(mb_substr($namaAnggota, 0, 1)) }}
-                                </span>
-                                <div class="w-100">
-                                    <div class="fw-semibold text-dark">{{ $namaAnggota }}</div>
+                        <th class="d-none d-md-table-cell">Kode Pengembalian</th>
+                        <th class="d-none d-lg-table-cell">Kode Peminjaman</th>
+                        <th>Nama Anggota</th>
+                        <th class="d-none d-lg-table-cell">Waktu Kembali</th>
+                        <th class="d-none d-md-table-cell">Status Keterlambatan</th>
+                        <th class="d-none d-xl-table-cell">Petugas Penerima</th>
+                        <th class="text-end" style="width: 120px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($pengembalianList as $ret)
+                        @php
+                            $namaAnggota = $ret->peminjaman->member->user->nama_lengkap ?? '-';
+                        @endphp
+                        <tr>
+                            <td class="d-none d-md-table-cell">
+                                <span class="return-code-badge">{{ $ret->kode_pengembalian }}</span>
+                            </td>
+                            <td class="d-none d-lg-table-cell">
+                                @if ($ret->peminjaman)
+                                    <a href="{{ route('peminjaman.show', $ret->peminjaman_id) }}" class="loan-code-link" title="Lihat Detail Peminjaman">
+                                        {{ $ret->peminjaman->kode_peminjaman }}
+                                        <i class="bi bi-box-arrow-up-right" style="font-size: 0.68rem;"></i>
+                                    </a>
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-start align-items-md-center gap-2">
+                                    <span class="member-avatar d-none d-sm-inline-flex">
+                                        {{ strtoupper(mb_substr($namaAnggota, 0, 1)) }}
+                                    </span>
+                                    <div class="w-100">
+                                        <div class="fw-semibold text-dark">{{ $namaAnggota }}</div>
 
-                                    {{-- Ringkasan Kode Pengembalian & Status Keterlambatan khusus HP (< 768px) --}}
-                                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1 d-md-none">
-                                        <span class="return-code-badge return-code-badge-sm">{{ $ret->kode_pengembalian }}</span>
-                                        @if ($ret->terlambat_hari > 0)
-                                            <span class="status-pill status-pill-sm status-late">
-                                                <i class="bi bi-exclamation-circle-fill"></i> Telat {{ $ret->terlambat_hari }} Hari
-                                            </span>
-                                        @else
-                                            <span class="status-pill status-pill-sm status-ontime">
-                                                <i class="bi bi-check-circle-fill"></i> Tepat Waktu
-                                            </span>
-                                        @endif
-                                    </div>
+                                        {{-- Ringkasan Kode Pengembalian & Status Keterlambatan khusus HP (< 768px) --}}
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mt-1 d-md-none">
+                                            <span class="return-code-badge return-code-badge-sm">{{ $ret->kode_pengembalian }}</span>
+                                            @if ($ret->terlambat_hari > 0)
+                                                <span class="status-pill status-pill-sm status-late">
+                                                    <i class="bi bi-exclamation-circle-fill"></i> Telat {{ $ret->terlambat_hari }} Hari
+                                                </span>
+                                            @else
+                                                <span class="status-pill status-pill-sm status-ontime">
+                                                    <i class="bi bi-check-circle-fill"></i> Tepat Waktu
+                                                </span>
+                                            @endif
+                                        </div>
 
-                                    {{-- Referensi Kode Peminjaman & Waktu Kembali ringkas (< 992px) --}}
-                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-lg-none" style="font-size: 0.74rem;">
-                                        @if ($ret->peminjaman)
-                                            <a href="{{ route('peminjaman.show', $ret->peminjaman_id) }}" class="loan-code-link loan-code-link-sm" title="Lihat Detail Peminjaman">
-                                                {{ $ret->peminjaman->kode_peminjaman }}
-                                                <i class="bi bi-box-arrow-up-right" style="font-size: 0.62rem;"></i>
-                                            </a>
-                                        @endif
-                                        <span class="text-muted">
-                                            <i class="bi bi-calendar2-check text-primary me-1"></i>{{ \Carbon\Carbon::parse($ret->waktu_kembali)->format('d M Y, H:i') }}
-                                        </span>
+                                        {{-- Referensi Kode Peminjaman & Waktu Kembali ringkas (< 992px) --}}
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-lg-none" style="font-size: 0.74rem;">
+                                            @if ($ret->peminjaman)
+                                                <a href="{{ route('peminjaman.show', $ret->peminjaman_id) }}" class="loan-code-link loan-code-link-sm" title="Lihat Detail Peminjaman">
+                                                    {{ $ret->peminjaman->kode_peminjaman }}
+                                                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.62rem;"></i>
+                                                </a>
+                                            @endif
+                                            <span class="text-muted">
+                                                <i class="bi bi-calendar2-check text-primary me-1"></i>{{ \Carbon\Carbon::parse($ret->waktu_kembali)->format('d M Y, H:i') }}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="text-secondary small d-none d-lg-table-cell">
-                            <i class="bi bi-calendar2-check text-primary me-1"></i>
-                            {{ \Carbon\Carbon::parse($ret->waktu_kembali)->format('d M Y, H:i') }}
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            @if ($ret->terlambat_hari > 0)
-                                <span class="status-pill status-late">
-                                    <i class="bi bi-exclamation-circle-fill"></i> Terlambat {{ $ret->terlambat_hari }} Hari
-                                </span>
-                            @else
-                                <span class="status-pill status-ontime">
-                                    <i class="bi bi-check-circle-fill"></i> Tepat Waktu
-                                </span>
-                            @endif
-                        </td>
-                        <td class="small text-muted d-none d-xl-table-cell">
-                            <i class="bi bi-person-badge me-1"></i>{{ $ret->petugas->nama_lengkap ?? '-' }}
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('pengembalian.show', $ret->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-3">
-                                <i class="bi bi-eye me-1"></i> Detail
-                            </a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
-                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
-                                <i class="bi bi-journal-x text-secondary fs-3"></i>
-                            </div>
-                            <div class="fw-semibold text-dark">Belum Ada Transaksi Pengembalian</div>
-                            <small class="d-block mb-3">
-                                {{ $search ? 'Tidak ditemukan transaksi dengan kata kunci "' . $search . '".' : 'Belum ada buku yang diproses pengembaliannya.' }}
-                            </small>
-                            @if ($search)
-                                <a href="{{ route('pengembalian.index') }}" class="btn btn-outline-primary btn-sm btn-smooth px-3">
-                                    Tampilkan Semua
+                            </td>
+                            <td class="text-secondary small d-none d-lg-table-cell">
+                                <i class="bi bi-calendar2-check text-primary me-1"></i>
+                                {{ \Carbon\Carbon::parse($ret->waktu_kembali)->format('d M Y, H:i') }}
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                @if ($ret->terlambat_hari > 0)
+                                    <span class="status-pill status-late">
+                                        <i class="bi bi-exclamation-circle-fill"></i> Terlambat {{ $ret->terlambat_hari }} Hari
+                                    </span>
+                                @else
+                                    <span class="status-pill status-ontime">
+                                        <i class="bi bi-check-circle-fill"></i> Tepat Waktu
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="small text-muted d-none d-xl-table-cell">
+                                <i class="bi bi-person-badge me-1"></i>{{ $ret->petugas->nama_lengkap ?? '-' }}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ route('pengembalian.show', $ret->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-3">
+                                    <i class="bi bi-eye me-1"></i> Detail
                                 </a>
-                            @else
-                                <a href="{{ route('pengembalian.create') }}" class="btn btn-success btn-sm btn-smooth px-3">
-                                    <i class="bi bi-plus-lg me-1"></i> Proses Pengembalian Pertama
-                                </a>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Pagination --}}
-    @if ($pengembalianList->hasPages())
-        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-muted">
-                Menampilkan {{ $pengembalianList->firstItem() }} - {{ $pengembalianList->lastItem() }} dari {{ $pengembalianList->total() }} transaksi
-            </small>
-            <div>
-                {{ $pengembalianList->withQueryString()->links('pagination::bootstrap-5') }}
-            </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                    <i class="bi bi-journal-x text-secondary fs-3"></i>
+                                </div>
+                                <div class="fw-semibold text-dark">Belum Ada Transaksi Pengembalian</div>
+                                <small class="d-block mb-3">
+                                    {{ $search ? 'Tidak ditemukan transaksi dengan kata kunci "' . $search . '".' : 'Belum ada buku yang diproses pengembaliannya.' }}
+                                </small>
+                                @if ($search)
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
+                                        Tampilkan Semua
+                                    </button>
+                                @else
+                                    <a href="{{ route('pengembalian.create') }}" class="btn btn-success btn-sm btn-smooth px-3">
+                                        <i class="bi bi-plus-lg me-1"></i> Proses Pengembalian Pertama
+                                    </a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @endif
+
+        {{-- Pagination --}}
+        @if ($pengembalianList->hasPages())
+            <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-muted">
+                    Menampilkan {{ $pengembalianList->firstItem() }} - {{ $pengembalianList->lastItem() }} dari {{ $pengembalianList->total() }} transaksi
+                </small>
+                <div>
+                    {{ $pengembalianList->withQueryString()->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
+        @endif
+    </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchForm = document.getElementById('pengembalianSearchForm');
+        const searchInput = document.getElementById('pengembalianSearchInput');
+        const btnClear = document.getElementById('btnClearSearch');
+        const tableWrapper = document.getElementById('pengembalianTableWrapper');
+        const totalInfo = document.getElementById('pengembalianTotalInfo');
+        const searchIcon = document.getElementById('searchIcon');
+        const searchSpinner = document.getElementById('searchSpinner');
+
+        let debounceTimer = null;
+        let currentController = null;
+
+        function setLoading(loading) {
+            if (loading) {
+                tableWrapper.classList.add('is-loading');
+                searchIcon.classList.add('d-none');
+                searchSpinner.classList.remove('d-none');
+            } else {
+                tableWrapper.classList.remove('is-loading');
+                searchIcon.classList.remove('d-none');
+                searchSpinner.classList.add('d-none');
+            }
+        }
+
+        function fetchPengembalian(url) {
+            if (currentController) {
+                currentController.abort();
+            }
+            currentController = new AbortController();
+            setLoading(true);
+
+            fetch(url, {
+                signal: currentController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (html) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTableWrapper = doc.getElementById('pengembalianTableWrapper');
+                const newTotalInfo = doc.getElementById('pengembalianTotalInfo');
+
+                if (newTableWrapper && tableWrapper) {
+                    tableWrapper.innerHTML = newTableWrapper.innerHTML;
+                }
+                if (newTotalInfo && totalInfo) {
+                    totalInfo.innerHTML = newTotalInfo.innerHTML;
+                }
+
+                window.history.replaceState({}, '', url);
+            })
+            .catch(function (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Gagal memuat hasil pencarian pengembalian:', err);
+                }
+            })
+            .finally(function () {
+                setLoading(false);
+            });
+        }
+
+        function triggerLiveSearch() {
+            const keyword = searchInput ? searchInput.value.trim() : '';
+            if (btnClear) {
+                btnClear.classList.toggle('d-none', keyword === '');
+            }
+
+            const baseUrl = searchForm.getAttribute('action');
+            const url = new URL(baseUrl, window.location.origin);
+            if (keyword !== '') {
+                url.searchParams.set('search', keyword);
+            }
+            fetchPengembalian(url.toString());
+        }
+
+        if (searchInput && searchForm) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(triggerLiveSearch, 350);
+            });
+
+            searchForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const pageLink = e.target.closest('#pengembalianTableWrapper .pagination a');
+            if (pageLink) {
+                e.preventDefault();
+                fetchPengembalian(pageLink.getAttribute('href'));
+                return;
+            }
+
+            if (e.target.closest('.btn-reset-live')) {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            }
+        });
+    });
+</script>
+@endpush

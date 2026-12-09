@@ -14,18 +14,20 @@ class PetugasController extends Controller
     // Daftar seluruh akun Petugas (Khusus Admin)
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
 
         $petugasList = User::with('role')
-            ->whereHas('role', fn($q) => $q->where('name_role', 'petugas'))
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nama_lengkap', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+            ->whereHas('role', fn ($q) => $q->where('name_role', 'petugas'))
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->where(function ($q) use ($keyword) {
+                    $q->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereRaw('LOWER(email) LIKE ?', ["%{$keyword}%"]);
                 });
             })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('petugas.index', compact('petugasList', 'search'));
     }

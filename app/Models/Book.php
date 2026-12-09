@@ -32,7 +32,7 @@ class Book extends Model
 
     public function publisher()
     {
-        return $this->belongsTo(Publisher::class, 'publisher_id');
+        return $this->belongsTo(Publisher::class, 'publisher_id')->withTrashed();
     }
 
     public function authors()

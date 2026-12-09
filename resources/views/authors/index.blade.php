@@ -40,7 +40,7 @@
         flex-shrink: 0;
     }
 
-    /* Toolbar Kanan Header (Desktop Sejajar 1 Baris, HP Stack Rapi) */
+    /* Toolbar Kanan Header */
     .header-actions-toolbar {
         display: flex;
         align-items: center;
@@ -50,21 +50,81 @@
     .author-search-form {
         display: flex;
         align-items: center;
+    }
+
+    /* Kotak Live Search Modern & Menyatu Utuh */
+    .live-search-box {
+        display: flex;
+        align-items: center;
+        width: 280px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0 0.65rem;
         gap: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .author-search-input-group {
-        width: 240px;
+    .live-search-box:hover {
+        border-color: #94a3b8;
     }
 
-    .search-group .form-control {
-        border-color: #cbd5e1;
-        transition: var(--smooth-transition);
-    }
-    .search-group .form-control:focus {
+    .live-search-box:focus-within {
         border-color: var(--lib-secondary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        z-index: 2;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .live-search-box .search-prefix {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.88rem;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+
+    .live-search-box:focus-within .search-prefix {
+        color: var(--lib-secondary);
+    }
+
+    .live-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.86rem;
+        color: #1e293b;
+        padding: 0;
+    }
+
+    .live-search-box .search-field::placeholder {
+        color: #94a3b8;
+    }
+
+    .live-search-box .btn-clear-search {
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background-color: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .live-search-box .btn-clear-search:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
     }
 
     .header-divider {
@@ -79,6 +139,15 @@
         padding: 0.45rem 1rem;
     }
 
+    /* Indikator Loading Live Search */
+    #authorTableWrapper {
+        transition: opacity 0.2s ease;
+    }
+    #authorTableWrapper.is-loading {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
     @media (max-width: 991.98px) {
         .header-actions-toolbar {
             width: 100%;
@@ -87,9 +156,8 @@
         .author-search-form {
             flex: 1 1 260px;
         }
-        .author-search-input-group {
-            width: auto;
-            flex: 1;
+        .live-search-box {
+            width: 100%;
         }
         .header-divider {
             display: none;
@@ -146,6 +214,19 @@
         flex-shrink: 0;
     }
 
+    /* Pill Kontak Pembeda */
+    .contact-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.8rem;
+        padding: 0.22rem 0.6rem;
+        border-radius: 0.45rem;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+    }
+
     /* Modal & Form */
     .modal-formal .modal-content {
         border: none;
@@ -153,12 +234,12 @@
         box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12);
         overflow: hidden;
     }
-    .form-control {
+    .modal-formal .form-control {
         border-color: #cbd5e1;
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
     }
-    .form-control:focus {
+    .modal-formal .form-control:focus {
         border-color: var(--lib-secondary);
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
@@ -207,6 +288,12 @@
 @endpush
 
 @section('content')
+@php
+    $nameCounts = $authors->getCollection()
+        ->groupBy(fn($item) => mb_strtolower(trim($item->nama_penulis)))
+        ->map->count();
+@endphp
+
 <div class="formal-card animate-section">
     {{-- Header Kartu --}}
     <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -216,27 +303,30 @@
             </span>
             <div>
                 <h6 class="fw-bold text-dark mb-0">Daftar Penulis Koleksi Buku</h6>
-                <small class="text-muted">Total tercatat: <strong>{{ $authors->total() }}</strong> penulis terdaftar</small>
+                <small class="text-muted" id="authorTotalInfo">
+                    Total tercatat: <strong>{{ $authors->total() }}</strong> penulis terdaftar
+                </small>
             </div>
         </div>
 
         <div class="header-actions-toolbar">
-            <form action="{{ route('authors.index') }}" method="GET" class="author-search-form search-group">
-                <div class="input-group input-group-sm author-search-input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 0.6rem 0 0 0.6rem;">
-                        <i class="bi bi-search"></i>
+            <form action="{{ route('authors.index') }}" method="GET" id="authorSearchForm" class="author-search-form">
+                <div class="live-search-box">
+                    <span class="search-prefix">
+                        <i class="bi bi-search" id="searchIcon"></i>
+                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner" role="status"></span>
                     </span>
-                    <input type="text" name="search" class="form-control border-start-0 ps-1"
-                           placeholder="Cari nama penulis..." value="{{ $search }}"
-                           style="border-radius: 0 0.6rem 0.6rem 0;">
+                    <input type="text" name="search" id="authorSearchInput"
+                           class="search-field"
+                           placeholder="Ketik nama, email, no. tlp..."
+                           value="{{ $search }}"
+                           autocomplete="off">
+                    <button type="button" id="btnClearSearch"
+                            class="btn-clear-search {{ $search ? '' : 'd-none' }}"
+                            title="Hapus Pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
-
-                <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-3 bg-white">Cari</button>
-                @if ($search)
-                    <a href="{{ route('authors.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Pencarian">
-                        <i class="bi bi-arrow-counterclockwise"></i>
-                    </a>
-                @endif
             </form>
 
             <span class="header-divider"></span>
@@ -248,146 +338,218 @@
         </div>
     </div>
 
-    {{-- Tabel Data Penulis --}}
-    <div class="table-responsive">
-        <table class="table table-formal align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
-                    <th>Nama Penulis</th>
-                    <th class="d-none d-md-table-cell">Ditambahkan Pada</th>
-                    <th class="text-end" style="width: 110px;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($authors as $index => $author)
-                    @php
-                        $inisial = collect(explode(' ', $author->nama_penulis))
-                            ->filter()
-                            ->map(fn($w) => mb_substr($w, 0, 1))
-                            ->take(2)
-                            ->implode('');
-                    @endphp
+    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian) --}}
+    <div id="authorTableWrapper">
+        <div class="table-responsive">
+            <table class="table table-formal align-middle mb-0">
+                <thead>
                     <tr>
-                        <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $authors->firstItem() + $index }}</td>
-                        <td>
-                            <div class="d-flex align-items-center gap-2 gap-md-3">
-                                <span class="author-avatar">{{ strtoupper($inisial ?: 'P') }}</span>
-                                <div>
-                                    <span class="fw-semibold text-dark d-block">{{ $author->nama_penulis }}</span>
-                                    {{-- Info tanggal tampil ringkas di bawah nama saat dibuka di HP --}}
-                                    <small class="text-muted d-md-none" style="font-size: 0.75rem;">
-                                        {{ $author->created_at ? $author->created_at->format('d M Y') : '-' }}
-                                    </small>
+                        <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
+                        <th>Nama Penulis</th>
+                        <th class="d-none d-md-table-cell">Kontak / Identitas Pembeda</th>
+                        <th class="d-none d-lg-table-cell">Ditambahkan Pada</th>
+                        <th class="text-end" style="width: 110px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($authors as $index => $author)
+                        @php
+                            $inisial = collect(explode(' ', $author->nama_penulis))
+                                ->filter()
+                                ->map(fn($w) => mb_substr($w, 0, 1))
+                                ->take(2)
+                                ->implode('');
+                            $isDuplicateName = ($nameCounts[mb_strtolower(trim($author->nama_penulis))] ?? 0) > 1;
+                        @endphp
+                        <tr>
+                            <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $authors->firstItem() + $index }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2 gap-md-3">
+                                    <span class="author-avatar">{{ strtoupper($inisial ?: 'P') }}</span>
+                                    <div>
+                                        <div class="d-flex flex-wrap align-items-center gap-1">
+                                            <span class="fw-semibold text-dark">{{ $author->nama_penulis }}</span>
+                                            @if ($isDuplicateName)
+                                                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25"
+                                                      style="font-size: 0.68rem;">
+                                                    Nama Sama &bull; ID #{{ $author->id }}
+                                                </span>
+                                            @endif
+                                        </div>
+
+                                        {{-- Tampilan ringkas kontak saat dibuka di layar HP (< md) --}}
+                                        <div class="d-md-none mt-1 d-flex flex-wrap gap-1">
+                                            @if ($author->email)
+                                                <small class="text-primary" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-envelope me-1"></i>{{ $author->email }}
+                                                </small>
+                                            @endif
+                                            @if ($author->no_telepon)
+                                                <small class="text-muted" style="font-size: 0.74rem;">
+                                                    <i class="bi bi-telephone me-1"></i>{{ $author->no_telepon }}
+                                                </small>
+                                            @endif
+                                            @if (!$author->email && !$author->no_telepon)
+                                                <small class="text-muted fst-italic" style="font-size: 0.73rem;">Tanpa kontak pembeda</small>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="text-muted small d-none d-md-table-cell">
-                            <i class="bi bi-calendar3 me-1"></i>
-                            {{ $author->created_at ? $author->created_at->format('d M Y, H:i') : '-' }}
-                        </td>
-                        <td class="text-end">
-                            <div class="d-inline-flex flex-column flex-md-row gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
-                                        title="Edit Penulis"
-                                        data-bs-toggle="modal" data-bs-target="#editAuthorModal{{ $author->id }}">
-                                    <i class="bi bi-pencil-square"></i>
-                                    <span class="d-md-none" style="font-size: 0.75rem;">Edit</span>
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-delete d-inline-flex align-items-center justify-content-center gap-1"
-                                        title="Hapus Penulis"
-                                        data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
-                                        data-action="{{ route('authors.destroy', $author->id) }}"
-                                        data-message="Hapus penulis '{{ $author->nama_penulis }}'?">
-                                    <i class="bi bi-trash"></i>
-                                    <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="text-center py-5 text-muted">
-                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
-                                <i class="bi bi-person-lines-fill text-secondary fs-3"></i>
-                            </div>
-                            <div class="fw-semibold text-dark">Belum Ada Data Penulis</div>
-                            <small class="d-block mb-3">
-                                {{ $search ? 'Tidak ditemukan penulis yang sesuai dengan kata kunci "' . $search . '".' : 'Silakan tambahkan data penulis baru untuk melengkapi katalog buku.' }}
-                            </small>
-                            @if ($search)
-                                <a href="{{ route('authors.index') }}" class="btn btn-outline-primary btn-sm btn-smooth px-3">
-                                    Tampilkan Semua
-                                </a>
-                            @else
-                                <button type="button" class="btn btn-primary btn-sm btn-smooth px-3"
-                                        data-bs-toggle="modal" data-bs-target="#addAuthorModal">
-                                    <i class="bi bi-plus-lg me-1"></i> Tambah Penulis
-                                </button>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Pagination --}}
-    @if ($authors->hasPages())
-        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-muted">
-                Menampilkan {{ $authors->firstItem() }} - {{ $authors->lastItem() }} dari {{ $authors->total() }} penulis
-            </small>
-            <div>
-                {{ $authors->withQueryString()->links('pagination::bootstrap-5') }}
-            </div>
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                @if ($author->email || $author->no_telepon)
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @if ($author->email)
+                                            <span class="contact-pill">
+                                                <i class="bi bi-envelope-fill text-primary"></i>
+                                                <span>{{ $author->email }}</span>
+                                            </span>
+                                        @endif
+                                        @if ($author->no_telepon)
+                                            <span class="contact-pill">
+                                                <i class="bi bi-telephone-fill text-success"></i>
+                                                <span>{{ $author->no_telepon }}</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="text-muted small fst-italic">-</span>
+                                @endif
+                            </td>
+                            <td class="text-muted small d-none d-lg-table-cell">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                {{ $author->created_at ? $author->created_at->format('d M Y, H:i') : '-' }}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-column flex-md-row gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                            title="Edit Penulis"
+                                            data-bs-toggle="modal" data-bs-target="#editAuthorModal{{ $author->id }}">
+                                        <i class="bi bi-pencil-square"></i>
+                                        <span class="d-md-none" style="font-size: 0.75rem;">Edit</span>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-delete d-inline-flex align-items-center justify-content-center gap-1"
+                                            title="Hapus Penulis"
+                                            data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
+                                            data-action="{{ route('authors.destroy', $author->id) }}"
+                                            data-message="Hapus penulis '{{ $author->label_lengkap }}'?">
+                                        <i class="bi bi-trash"></i>
+                                        <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                    <i class="bi bi-person-lines-fill text-secondary fs-3"></i>
+                                </div>
+                                <div class="fw-semibold text-dark">Belum Ada Data Penulis</div>
+                                <small class="d-block mb-3">
+                                    {{ $search ? 'Tidak ditemukan penulis yang sesuai dengan kata kunci "' . $search . '".' : 'Silakan tambahkan data penulis baru untuk melengkapi katalog buku.' }}
+                                </small>
+                                @if ($search)
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
+                                        Tampilkan Semua
+                                    </button>
+                                @else
+                                    <button type="button" class="btn btn-primary btn-sm btn-smooth px-3"
+                                            data-bs-toggle="modal" data-bs-target="#addAuthorModal">
+                                        <i class="bi bi-plus-lg me-1"></i> Tambah Penulis
+                                    </button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @endif
-</div>
 
-{{-- Modal Edit Penulis (Validasi Penuh dari Controller) --}}
-@foreach ($authors as $author)
-@php
-    $isEditError = old('_modal') === 'edit_' . $author->id;
-@endphp
-<div class="modal fade modal-formal auto-open-modal" id="editAuthorModal{{ $author->id }}" tabindex="-1" aria-hidden="true"
-     data-auto-open="{{ $isEditError ? '1' : '0' }}">
-    <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content" novalidate>
-            @csrf
-            @method('PUT')
-            <div class="modal-header bg-light border-bottom py-3">
-                <h5 class="modal-title fs-6 fw-bold text-dark">
-                    <i class="bi bi-pencil-square text-warning me-2"></i>Edit Data Penulis
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4 bg-white">
-                <div class="mb-0">
-                    <label for="editAuthor{{ $author->id }}" class="form-label small fw-semibold text-dark">
-                        Nama Penulis <span class="text-danger">*</span>
-                    </label>
-                    <input type="text" id="editAuthor{{ $author->id }}" name="nama_penulis"
-                           class="form-control {{ $isEditError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
-                           value="{{ $isEditError ? old('nama_penulis') : $author->nama_penulis }}">
-                    @if ($isEditError && $errors->has('nama_penulis'))
-                        <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
-                    @endif
-                    <div class="form-text small">Maksimal 100 karakter.</div>
+        {{-- Pagination --}}
+        @if ($authors->hasPages())
+            <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-muted">
+                    Menampilkan {{ $authors->firstItem() }} - {{ $authors->lastItem() }} dari {{ $authors->total() }} penulis
+                </small>
+                <div>
+                    {{ $authors->withQueryString()->links('pagination::bootstrap-5') }}
                 </div>
             </div>
-            <div class="modal-footer bg-light border-top-0 px-4 py-3">
-                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
-                    <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
-                </button>
-            </div>
-        </form>
+        @endif
     </div>
 </div>
-@endforeach
 
-{{-- Modal Tambah Penulis (Validasi Penuh dari Controller) --}}
+{{-- Kontainer Modal Edit Penulis --}}
+<div id="authorEditModalsContainer">
+    @foreach ($authors as $author)
+    @php
+        $isEditError = old('_modal') === 'edit_' . $author->id;
+    @endphp
+    <div class="modal fade modal-formal auto-open-modal" id="editAuthorModal{{ $author->id }}" tabindex="-1" aria-hidden="true"
+         data-auto-open="{{ $isEditError ? '1' : '0' }}">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content" novalidate>
+                @csrf
+                @method('PUT')
+                <div class="modal-header bg-light border-bottom py-3">
+                    <h5 class="modal-title fs-6 fw-bold text-dark">
+                        <i class="bi bi-pencil-square text-warning me-2"></i>Edit Data Penulis
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 bg-white">
+                    <div class="mb-3">
+                        <label for="editAuthor{{ $author->id }}" class="form-label small fw-semibold text-dark">
+                            Nama Penulis <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="editAuthor{{ $author->id }}" name="nama_penulis"
+                               class="form-control {{ $isEditError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
+                               value="{{ $isEditError ? old('nama_penulis') : $author->nama_penulis }}">
+                        @if ($isEditError && $errors->has('nama_penulis'))
+                            <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
+                        @endif
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editAuthorEmail{{ $author->id }}" class="form-label small fw-semibold text-dark">
+                            Email Penulis <span class="text-muted fw-normal">(Pembeda jika nama sama)</span>
+                        </label>
+                        <input type="email" id="editAuthorEmail{{ $author->id }}" name="email"
+                               class="form-control {{ $isEditError && $errors->has('email') ? 'is-invalid' : '' }}"
+                               value="{{ $isEditError ? old('email') : $author->email }}"
+                               placeholder="Contoh: penulis@email.com">
+                        @if ($isEditError && $errors->has('email'))
+                            <div class="invalid-feedback">{{ $errors->first('email') }}</div>
+                        @endif
+                    </div>
+
+                    <div class="mb-0">
+                        <label for="editAuthorPhone{{ $author->id }}" class="form-label small fw-semibold text-dark">
+                            No. Telepon <span class="text-muted fw-normal">(Opsional)</span>
+                        </label>
+                        <input type="text" id="editAuthorPhone{{ $author->id }}" name="no_telepon"
+                               class="form-control {{ $isEditError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
+                               value="{{ $isEditError ? old('no_telepon') : $author->no_telepon }}"
+                               placeholder="Contoh: 081234567890">
+                        @if ($isEditError && $errors->has('no_telepon'))
+                            <div class="invalid-feedback">{{ $errors->first('no_telepon') }}</div>
+                        @endif
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top-0 px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endforeach
+</div>
+
+{{-- Modal Tambah Penulis --}}
 @php
     $isAddError = old('_modal') === 'add';
 @endphp
@@ -403,7 +565,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 bg-white">
-                <div class="mb-0">
+                <div class="mb-3">
                     <label for="addAuthor" class="form-label small fw-semibold text-dark">
                         Nama Penulis <span class="text-danger">*</span>
                     </label>
@@ -414,7 +576,35 @@
                     @if ($isAddError && $errors->has('nama_penulis'))
                         <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
                     @endif
-                    <div class="form-text small">Masukkan nama lengkap penulis buku (maksimal 100 karakter).</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="addAuthorEmail" class="form-label small fw-semibold text-dark">
+                        Email Penulis <span class="text-muted fw-normal">(Pembeda jika nama sama)</span>
+                    </label>
+                    <input type="email" id="addAuthorEmail" name="email"
+                           class="form-control {{ $isAddError && $errors->has('email') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('email') : '' }}"
+                           placeholder="Contoh: tereliye@email.com">
+                    @if ($isAddError && $errors->has('email'))
+                        <div class="invalid-feedback">{{ $errors->first('email') }}</div>
+                    @endif
+                </div>
+
+                <div class="mb-0">
+                    <label for="addAuthorPhone" class="form-label small fw-semibold text-dark">
+                        No. Telepon <span class="text-muted fw-normal">(Opsional)</span>
+                    </label>
+                    <input type="text" id="addAuthorPhone" name="no_telepon"
+                           class="form-control {{ $isAddError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('no_telepon') : '' }}"
+                           placeholder="Contoh: 081234567890">
+                    @if ($isAddError && $errors->has('no_telepon'))
+                        <div class="invalid-feedback">{{ $errors->first('no_telepon') }}</div>
+                    @endif
+                    <div class="form-text small mt-2">
+                        Jika ada penulis lain dengan nama yang sama, isi <strong>Email</strong> atau <strong>No. Telepon</strong> untuk membedakannya.
+                    </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -434,6 +624,126 @@
         document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
             if (modalEl.getAttribute('data-auto-open') === '1') {
                 new bootstrap.Modal(modalEl).show();
+            }
+        });
+
+        const searchForm = document.getElementById('authorSearchForm');
+        const searchInput = document.getElementById('authorSearchInput');
+        const btnClear = document.getElementById('btnClearSearch');
+        const tableWrapper = document.getElementById('authorTableWrapper');
+        const modalsContainer = document.getElementById('authorEditModalsContainer');
+        const totalInfo = document.getElementById('authorTotalInfo');
+        const searchIcon = document.getElementById('searchIcon');
+        const searchSpinner = document.getElementById('searchSpinner');
+
+        let debounceTimer = null;
+        let currentController = null;
+
+        function setLoading(loading) {
+            if (loading) {
+                tableWrapper.classList.add('is-loading');
+                searchIcon.classList.add('d-none');
+                searchSpinner.classList.remove('d-none');
+            } else {
+                tableWrapper.classList.remove('is-loading');
+                searchIcon.classList.remove('d-none');
+                searchSpinner.classList.add('d-none');
+            }
+        }
+
+        function fetchAuthors(url) {
+            if (currentController) {
+                currentController.abort();
+            }
+            currentController = new AbortController();
+            setLoading(true);
+
+            fetch(url, {
+                signal: currentController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (html) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTableWrapper = doc.getElementById('authorTableWrapper');
+                const newModalsContainer = doc.getElementById('authorEditModalsContainer');
+                const newTotalInfo = doc.getElementById('authorTotalInfo');
+
+                if (newTableWrapper && tableWrapper) {
+                    tableWrapper.innerHTML = newTableWrapper.innerHTML;
+                }
+                if (newModalsContainer && modalsContainer) {
+                    modalsContainer.innerHTML = newModalsContainer.innerHTML;
+                }
+                if (newTotalInfo && totalInfo) {
+                    totalInfo.innerHTML = newTotalInfo.innerHTML;
+                }
+
+                window.history.replaceState({}, '', url);
+            })
+            .catch(function (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Gagal memuat hasil pencarian:', err);
+                }
+            })
+            .finally(function () {
+                setLoading(false);
+            });
+        }
+
+        function triggerLiveSearch() {
+            const keyword = searchInput.value.trim();
+            if (btnClear) {
+                btnClear.classList.toggle('d-none', keyword === '');
+            }
+
+            const baseUrl = searchForm.getAttribute('action');
+            const url = new URL(baseUrl, window.location.origin);
+            if (keyword !== '') {
+                url.searchParams.set('search', keyword);
+            }
+            fetchAuthors(url.toString());
+        }
+
+        if (searchInput && searchForm) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(triggerLiveSearch, 350);
+            });
+
+            searchForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const pageLink = e.target.closest('#authorTableWrapper .pagination a');
+            if (pageLink) {
+                e.preventDefault();
+                fetchAuthors(pageLink.getAttribute('href'));
+                return;
+            }
+
+            if (e.target.closest('.btn-reset-live')) {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
             }
         });
     });

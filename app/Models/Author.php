@@ -13,11 +13,22 @@ class Author extends Model
 
     protected $fillable = [
         'nama_penulis',
+        'email',
+        'no_telepon',
     ];
 
     public function books()
     {
         return $this->belongsToMany(Book::class, 'book_authors', 'author_id', 'book_id')
                     ->withTimestamps();
+    }
+
+    public function getLabelLengkapAttribute(): string
+    {
+        $pembeda = $this->email ?: $this->no_telepon;
+
+        return $pembeda
+            ? "{$this->nama_penulis} ({$pembeda})"
+            : $this->nama_penulis;
     }
 }

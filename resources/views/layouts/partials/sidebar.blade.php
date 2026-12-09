@@ -37,7 +37,7 @@
             </a>
             <a href="{{ route('books.index') }}" class="nav-link {{ request()->routeIs('books.*') ? 'active' : '' }}">
                 <i class="bi bi-journal-bookmark"></i>
-                <span>Katalog Buku</span>
+                <span>Data Buku</span>
             </a>
 
             <div class="nav-section">Master Data Buku</div>
@@ -62,10 +62,6 @@
             <a href="{{ route('rak.index') }}" class="nav-link {{ request()->routeIs('rak.*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3-gap"></i>
                 <span>Rak Buku</span>
-            </a>
-            <a href="{{ route('exemplars.index') }}" class="nav-link {{ request()->routeIs('exemplars.*') ? 'active' : '' }}">
-                <i class="bi bi-upc-scan"></i>
-                <span>Eksemplar Buku</span>
             </a>
             <a href="{{ route('members.index') }}" class="nav-link {{ request()->routeIs('members.*') ? 'active' : '' }}">
                 <i class="bi bi-people"></i>

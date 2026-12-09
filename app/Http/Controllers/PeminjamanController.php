@@ -16,8 +16,8 @@ class PeminjamanController extends Controller
     // Menampilkan daftar seluruh transaksi peminjaman
     public function index(Request $request)
     {
-        $search = $request->input('search');
-        $status = $request->input('status');
+        $search = trim((string) $request->input('search', ''));
+        $status = trim((string) $request->input('status', ''));
         $user = Auth::user();
 
         $query = Peminjaman::with(['member.user', 'petugas', 'details.exemplar.book', 'pengembalian']);
@@ -28,19 +28,24 @@ class PeminjamanController extends Controller
         }
 
         $peminjamanList = $query
-            ->when($search, function ($q, $search) {
-                $q->where(function ($subQuery) use ($search) {
-                    $subQuery->where('kode_peminjaman', 'like', "%{$search}%")
-                        ->orWhereHas('member.user', function ($sub) use ($search) {
-                            $sub->where('nama_lengkap', 'like', "%{$search}%");
+            ->when($search !== '', function ($q) use ($search) {
+                $keyword = mb_strtolower($search);
+                $q->where(function ($subQuery) use ($keyword) {
+                    $subQuery->whereRaw('LOWER(kode_peminjaman) LIKE ?', ["%{$keyword}%"])
+                        ->orWhereHas('member', function ($mq) use ($keyword) {
+                            $mq->whereRaw('LOWER(no_kartu_anggota) LIKE ?', ["%{$keyword}%"])
+                               ->orWhereHas('user', function ($uq) use ($keyword) {
+                                   $uq->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$keyword}%"]);
+                               });
                         });
                 });
             })
-            ->when($status, function ($q, $status) {
+            ->when($status !== '', function ($q) use ($status) {
                 $q->where('status', $status);
             })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('peminjaman.index', compact('peminjamanList', 'search', 'status'));
     }

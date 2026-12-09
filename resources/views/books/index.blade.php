@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Katalog Buku')
-@section('page-title', 'Katalog & Manajemen Buku')
+@section('title', 'Data Buku')
+@section('page-title', 'Data & Koleksi Buku')
 
 @push('styles')
 <style>
@@ -40,7 +40,7 @@
         flex-shrink: 0;
     }
 
-    /* Toolbar Kanan Header (Desktop Sejajar 1 Baris, HP Stack Rapi) */
+    /* Toolbar Kanan Header */
     .header-actions-toolbar {
         display: flex;
         align-items: center;
@@ -50,28 +50,101 @@
     .book-search-form {
         display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
     }
 
-    .book-search-input-group {
-        width: 215px;
+    /* Kotak Live Search Modern & Menyatu Utuh */
+    .live-search-box {
+        display: flex;
+        align-items: center;
+        width: 245px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0 0.65rem;
+        gap: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .live-search-box:hover {
+        border-color: #94a3b8;
+    }
+
+    .live-search-box:focus-within {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .live-search-box .search-prefix {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.88rem;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+
+    .live-search-box:focus-within .search-prefix {
+        color: var(--lib-secondary);
+    }
+
+    .live-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.86rem;
+        color: #1e293b;
+        padding: 0;
+    }
+
+    .live-search-box .search-field::placeholder {
+        color: #94a3b8;
+    }
+
+    .live-search-box .btn-clear-search {
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background-color: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .live-search-box .btn-clear-search:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
     }
 
     .book-category-select {
-        width: 175px;
-        border-radius: 0.6rem;
+        width: 185px;
+        height: 36px;
+        border-color: #cbd5e1;
+        border-radius: 0.65rem;
+        font-size: 0.86rem;
+        color: #1e293b;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .search-group .form-control,
-    .search-group .form-select {
-        border-color: #cbd5e1;
-        transition: var(--smooth-transition);
+    .book-category-select:hover {
+        border-color: #94a3b8;
     }
-    .search-group .form-control:focus,
-    .search-group .form-select:focus {
+
+    .book-category-select:focus {
         border-color: var(--lib-secondary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        z-index: 2;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
     .header-divider {
@@ -86,6 +159,15 @@
         padding: 0.45rem 1rem;
     }
 
+    /* Indikator Loading Live Search */
+    #bookTableWrapper {
+        transition: opacity 0.2s ease;
+    }
+    #bookTableWrapper.is-loading {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
     @media (max-width: 1199.98px) {
         .header-actions-toolbar {
             width: 100%;
@@ -95,13 +177,13 @@
             flex: 1 1 320px;
             flex-wrap: wrap;
         }
-        .book-search-input-group {
+        .live-search-box {
             width: auto;
-            flex: 1 1 180px;
+            flex: 1 1 200px;
         }
         .book-category-select {
             width: auto;
-            flex: 1 1 160px;
+            flex: 1 1 170px;
         }
         .header-divider {
             display: none;
@@ -110,7 +192,7 @@
 
     @media (max-width: 575.98px) {
         .book-search-form,
-        .book-search-input-group,
+        .live-search-box,
         .book-category-select,
         .btn-add-book {
             width: 100%;
@@ -143,6 +225,18 @@
     }
     .table-formal tbody tr:last-child td {
         border-bottom: none;
+    }
+
+    /* Link Judul Buku yang Interaktif */
+    .book-title-link {
+        color: #0f172a;
+        font-weight: 700;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+    .book-title-link:hover {
+        color: var(--lib-secondary);
+        text-decoration: underline;
     }
 
     /* Thumbnail Sampul Buku */
@@ -268,46 +362,47 @@
 @endphp
 
 <div class="formal-card animate-section">
-    {{-- Header Kartu & Filter --}}
+    {{-- Header Kartu & Live Filter --}}
     <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-primary bg-opacity-10 text-primary">
                 <i class="bi bi-journal-bookmark-fill"></i>
             </span>
             <div>
-                <h6 class="fw-bold text-dark mb-0">Daftar Koleksi Katalog Buku</h6>
-                <small class="text-muted">Total tercatat: <strong>{{ $books->total() }}</strong> judul koleksi buku</small>
+                <h6 class="fw-bold text-dark mb-0">Daftar Koleksi Data Buku</h6>
+                <small class="text-muted" id="bookTotalInfo">
+                    Total tercatat: <strong>{{ $books->total() }}</strong> judul buku terdaftar
+                </small>
             </div>
         </div>
 
         <div class="header-actions-toolbar">
-            <form action="{{ route('books.index') }}" method="GET" class="book-search-form search-group">
-                <div class="input-group input-group-sm book-search-input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 0.6rem 0 0 0.6rem;">
-                        <i class="bi bi-search"></i>
+            <form action="{{ route('books.index') }}" method="GET" id="bookSearchForm" class="book-search-form">
+                <div class="live-search-box">
+                    <span class="search-prefix">
+                        <i class="bi bi-search" id="searchIcon"></i>
+                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner" role="status"></span>
                     </span>
-                    <input type="text" name="search" class="form-control border-start-0 ps-1"
-                           placeholder="Cari judul atau ISBN..." value="{{ $search }}"
-                           style="border-radius: 0 0.6rem 0.6rem 0;">
+                    <input type="text" name="search" id="bookSearchInput"
+                           class="search-field"
+                           placeholder="Ketik judul, ISBN, penulis..."
+                           value="{{ $search }}"
+                           autocomplete="off">
+                    <button type="button" id="btnClearSearch"
+                            class="btn-clear-search {{ $search ? '' : 'd-none' }}"
+                            title="Hapus Pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
 
-                <select name="category_id" class="form-select form-select-sm book-category-select">
-                    <option value="">-- Semua Kategori --</option>
+                <select name="category_id" id="bookCategorySelect" class="form-select form-select-sm book-category-select">
+                    <option value="">Semua Kategori</option>
                     @foreach ($categories as $cat)
-                        <option value="{{ $cat->id }}" {{ $categoryId == $cat->id ? 'selected' : '' }}>
+                        <option value="{{ $cat->id }}" {{ (string) $categoryId === (string) $cat->id ? 'selected' : '' }}>
                             {{ $cat->nama_kategori }}
                         </option>
                     @endforeach
                 </select>
-
-                <div class="d-flex gap-1">
-                    <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-3 bg-white">Filter</button>
-                    @if ($search || $categoryId)
-                        <a href="{{ route('books.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Filter">
-                            <i class="bi bi-arrow-counterclockwise"></i>
-                        </a>
-                    @endif
-                </div>
             </form>
 
             @if ($isStaff)
@@ -320,152 +415,314 @@
         </div>
     </div>
 
-    {{-- Tabel Data Katalog Buku --}}
-    <div class="table-responsive">
-        <table class="table table-formal align-middle mb-0">
-            <thead>
-                <tr>
-                    <th style="width: 60px;">Cover</th>
-                    <th>Judul Buku</th>
-                    <th class="d-none d-md-table-cell">Penulis &amp; Penerbit</th>
-                    <th class="d-none d-lg-table-cell">Kategori</th>
-                    <th class="d-none d-md-table-cell">Stok Fisik</th>
-                    <th class="d-none d-xl-table-cell">E-Book</th>
-                    <th class="text-end" style="width: 110px;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($books as $book)
-                    @php
-                        $rawCover = $book->cover_image ?? null;
-                        $coverUrl = null;
-                        if ($rawCover) {
-                            if (preg_match('#^https?://#i', $rawCover)) {
-                                $coverUrl = $rawCover;
-                            } elseif (str_starts_with(ltrim($rawCover, '/\\'), 'uploads/')) {
-                                $coverUrl = asset(ltrim($rawCover, '/\\'));
-                            } else {
-                                $coverUrl = asset('storage/' . preg_replace('#^(public/|storage/)#', '', ltrim($rawCover, '/\\')));
+    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian / Filter) --}}
+    <div id="bookTableWrapper">
+        <div class="table-responsive">
+            <table class="table table-formal align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">Cover</th>
+                        <th>Judul Buku</th>
+                        <th class="d-none d-md-table-cell">Penulis &amp; Penerbit</th>
+                        <th class="d-none d-lg-table-cell">Kategori</th>
+                        <th class="d-none d-md-table-cell">Eksemplar / Stok</th>
+                        <th class="d-none d-xl-table-cell">E-Book</th>
+                        <th class="text-end" style="width: 145px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($books as $book)
+                        @php
+                            $rawCover = $book->cover_image ?? null;
+                            $coverUrl = null;
+                            if ($rawCover) {
+                                if (preg_match('#^https?://#i', $rawCover)) {
+                                    $coverUrl = $rawCover;
+                                } elseif (str_starts_with(ltrim($rawCover, '/\\'), 'uploads/')) {
+                                    $coverUrl = asset(ltrim($rawCover, '/\\'));
+                                } else {
+                                    $coverUrl = asset('storage/' . preg_replace('#^(public/|storage/)#', '', ltrim($rawCover, '/\\')));
+                                }
                             }
-                        }
-                    @endphp
-                    <tr>
-                        <td>
-                            @if ($coverUrl)
-                                <img src="{{ $coverUrl }}" alt="Cover {{ $book->title }}" class="book-thumb"
-                                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
-                                <div class="book-thumb-placeholder d-none">
-                                    <i class="bi bi-book fs-5"></i>
+                        @endphp
+                        <tr>
+                            <td>
+                                <a href="{{ route('books.show', $book->id) }}" class="text-decoration-none" title="Lihat Detail Buku">
+                                    @if ($coverUrl)
+                                        <img src="{{ $coverUrl }}" alt="Cover {{ $book->title }}" class="book-thumb"
+                                             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                                        <div class="book-thumb-placeholder d-none">
+                                            <i class="bi bi-book fs-5"></i>
+                                        </div>
+                                    @else
+                                        <div class="book-thumb-placeholder">
+                                            <i class="bi bi-book fs-5"></i>
+                                        </div>
+                                    @endif
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ route('books.show', $book->id) }}" class="book-title-link d-inline-flex align-items-center gap-1 mb-1" title="Lihat Detail Buku">
+                                    <span>{{ $book->title }}</span>
+                                </a>
+                                <div class="small text-muted d-none d-sm-flex flex-wrap align-items-center gap-2">
+                                    @if ($book->isbn)
+                                        <span class="isbn-mono">ISBN: {{ $book->isbn }}</span>
+                                    @else
+                                        <span>ISBN: -</span>
+                                    @endif
+                                    <span>&bull; Tahun: <strong>{{ $book->publication_year ?: '-' }}</strong></span>
                                 </div>
-                            @else
-                                <div class="book-thumb-placeholder">
-                                    <i class="bi bi-book fs-5"></i>
+                                {{-- Info ringkas stok eksemplar di HP --}}
+                                <div class="d-md-none mt-1">
+                                    <span class="status-pill {{ $book->stok_tersedia > 0 ? 'stock-available' : 'stock-empty' }}" style="font-size: 0.7rem; padding: 0.2rem 0.55rem;">
+                                        <i class="bi bi-upc-scan"></i> {{ $book->stok_tersedia }} / {{ $book->total_stok }} Unit
+                                    </span>
                                 </div>
-                            @endif
-                        </td>
-                        <td>
-                            <a href="{{ route('books.show', $book->id) }}" class="fw-bold text-dark text-decoration-none d-block mb-1">
-                                {{ $book->title }}
-                            </a>
-                            {{-- Detail ISBN & Tahun hanya tampil di layar tablet/desktop agar di HP tetap ringkas --}}
-                            <div class="small text-muted d-none d-sm-flex flex-wrap align-items-center gap-2">
-                                @if ($book->isbn)
-                                    <span class="isbn-mono">ISBN: {{ $book->isbn }}</span>
-                                @else
-                                    <span>ISBN: -</span>
-                                @endif
-                                <span>&bull; Tahun: <strong>{{ $book->publication_year ?: '-' }}</strong></span>
-                            </div>
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            <div class="small fw-semibold text-dark">
-                                {{ $book->authors->pluck('nama_penulis')->join(', ') ?: '-' }}
-                            </div>
-                            <div class="small text-muted">
-                                <i class="bi bi-building me-1"></i>{{ $book->publisher->nama_penerbit ?? '-' }}
-                            </div>
-                        </td>
-                        <td class="d-none d-lg-table-cell">
-                            @forelse ($book->categories as $cat)
-                                <span class="category-pill">{{ $cat->nama_kategori }}</span>
-                            @empty
-                                <span class="text-muted small">-</span>
-                            @endforelse
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            <span class="status-pill {{ $book->stok_tersedia > 0 ? 'stock-available' : 'stock-empty' }}">
-                                <i class="bi {{ $book->stok_tersedia > 0 ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}"></i>
-                                Tersedia: {{ $book->stok_tersedia }} / {{ $book->total_stok }}
-                            </span>
-                        </td>
-                        <td class="d-none d-xl-table-cell">
-                            @if ($book->berkasDigital->count() > 0)
-                                <span class="status-pill ebook-pill">
-                                    <i class="bi bi-file-earmark-pdf-fill"></i> {{ $book->berkasDigital->count() }} File
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <div class="small fw-semibold text-dark">
+                                    {{ $book->authors->pluck('nama_penulis')->join(', ') ?: '-' }}
+                                </div>
+                                <div class="small text-muted">
+                                    <i class="bi bi-building me-1"></i>{{ $book->publisher->nama_penerbit ?? '-' }}
+                                </div>
+                            </td>
+                            <td class="d-none d-lg-table-cell">
+                                @forelse ($book->categories as $cat)
+                                    <span class="category-pill">{{ $cat->nama_kategori }}</span>
+                                @empty
+                                    <span class="text-muted small">-</span>
+                                @endforelse
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <span class="status-pill {{ $book->stok_tersedia > 0 ? 'stock-available' : 'stock-empty' }}">
+                                    <i class="bi {{ $book->stok_tersedia > 0 ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}"></i>
+                                    Tersedia: {{ $book->stok_tersedia }} / {{ $book->total_stok }} Unit
                                 </span>
-                            @else
-                                <span class="text-muted small">-</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            {{-- Di HP tombol disusun vertikal/rapi dengan teks singkat, di desktop sejajar ikon --}}
-                            <div class="d-inline-flex flex-column flex-md-row gap-1">
-                                <a href="{{ route('books.show', $book->id) }}" class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1" title="Lihat Detail Buku">
-                                    <i class="bi bi-eye"></i>
-                                    <span class="d-md-none" style="font-size: 0.75rem;">Detail</span>
-                                </a>
-                                @if ($isStaff)
-                                    <a href="{{ route('books.edit', $book->id) }}" class="btn btn-sm btn-outline-warning text-dark btn-smooth d-inline-flex align-items-center justify-content-center gap-1" title="Edit Buku">
-                                        <i class="bi bi-pencil-square"></i>
-                                        <span class="d-md-none" style="font-size: 0.75rem;">Edit</span>
-                                    </a>
-                                    <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-delete d-inline-flex align-items-center justify-content-center gap-1" title="Hapus Buku"
-                                            data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
-                                            data-action="{{ route('books.destroy', $book->id) }}"
-                                            data-message="Hapus buku '{{ $book->title }}'?">
-                                        <i class="bi bi-trash"></i>
-                                        <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
-                                    </button>
+                            </td>
+                            <td class="d-none d-xl-table-cell">
+                                @if ($book->berkasDigital->count() > 0)
+                                    <span class="status-pill ebook-pill">
+                                        <i class="bi bi-file-earmark-pdf-fill"></i> {{ $book->berkasDigital->count() }} File
+                                    </span>
+                                @else
+                                    <span class="text-muted small">-</span>
                                 @endif
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
-                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
-                                <i class="bi bi-journal-x text-secondary fs-3"></i>
-                            </div>
-                            <div class="fw-semibold text-dark">Belum Ada Data Koleksi Buku</div>
-                            <small class="d-block mb-3">
-                                {{ ($search || $categoryId) ? 'Tidak ditemukan koleksi buku yang sesuai dengan filter pencarian Anda.' : 'Belum ada judul buku yang ditambahkan ke dalam katalog.' }}
-                            </small>
-                            @if ($search || $categoryId)
-                                <a href="{{ route('books.index') }}" class="btn btn-outline-primary btn-sm btn-smooth px-3">
-                                    Tampilkan Semua
-                                </a>
-                            @elseif ($isStaff)
-                                <a href="{{ route('books.create') }}" class="btn btn-primary btn-sm btn-smooth px-3">
-                                    <i class="bi bi-plus-lg me-1"></i> Tambah Buku Pertama
-                                </a>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-column flex-md-row gap-1">
+                                    {{-- Tombol Mata: Hanya Detail Buku --}}
+                                    <a href="{{ route('books.show', $book->id) }}"
+                                       class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                       title="Detail Buku">
+                                        <i class="bi bi-eye"></i>
+                                        <span class="d-md-none" style="font-size: 0.75rem;">Detail</span>
+                                    </a>
 
-    {{-- Pagination --}}
-    @if ($books->hasPages())
-        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-muted">
-                Menampilkan {{ $books->firstItem() }} - {{ $books->lastItem() }} dari {{ $books->total() }} judul buku
-            </small>
-            <div>
-                {{ $books->withQueryString()->links('pagination::bootstrap-5') }}
-            </div>
+                                    @if ($isStaff)
+                                        {{-- Tombol Eksemplar: Khusus Admin/Petugas untuk mengelola unit eksemplar --}}
+                                        <a href="{{ route('books.exemplars', $book->id) }}"
+                                           class="btn btn-sm btn-outline-info text-dark btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                           title="Kelola Eksemplar Buku">
+                                            <i class="bi bi-upc-scan"></i>
+                                            <span class="d-md-none" style="font-size: 0.75rem;">Eksemplar</span>
+                                        </a>
+
+                                        <a href="{{ route('books.edit', $book->id) }}"
+                                           class="btn btn-sm btn-outline-warning text-dark btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                           title="Edit Buku">
+                                            <i class="bi bi-pencil-square"></i>
+                                            <span class="d-md-none" style="font-size: 0.75rem;">Edit</span>
+                                        </a>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger btn-smooth btn-delete d-inline-flex align-items-center justify-content-center gap-1"
+                                                title="Hapus Buku"
+                                                data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
+                                                data-action="{{ route('books.destroy', $book->id) }}"
+                                                data-message="Hapus buku '{{ $book->title }}'?">
+                                            <i class="bi bi-trash"></i>
+                                            <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                    <i class="bi bi-journal-x text-secondary fs-3"></i>
+                                </div>
+                                <div class="fw-semibold text-dark">Belum Ada Data Koleksi Buku</div>
+                                <small class="d-block mb-3">
+                                    {{ ($search || $categoryId) ? 'Tidak ditemukan koleksi buku yang sesuai dengan filter pencarian Anda.' : 'Belum ada judul buku yang ditambahkan ke dalam data buku.' }}
+                                </small>
+                                @if ($search || $categoryId)
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
+                                        Tampilkan Semua
+                                    </button>
+                                @elseif ($isStaff)
+                                    <a href="{{ route('books.create') }}" class="btn btn-primary btn-sm btn-smooth px-3">
+                                        <i class="bi bi-plus-lg me-1"></i> Tambah Buku Pertama
+                                    </a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @endif
+
+        {{-- Pagination --}}
+        @if ($books->hasPages())
+            <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-muted">
+                    Menampilkan {{ $books->firstItem() }} - {{ $books->lastItem() }} dari {{ $books->total() }} judul buku
+                </small>
+                <div>
+                    {{ $books->withQueryString()->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
+        @endif
+    </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchForm = document.getElementById('bookSearchForm');
+        const searchInput = document.getElementById('bookSearchInput');
+        const categorySelect = document.getElementById('bookCategorySelect');
+        const btnClear = document.getElementById('btnClearSearch');
+        const tableWrapper = document.getElementById('bookTableWrapper');
+        const totalInfo = document.getElementById('bookTotalInfo');
+        const searchIcon = document.getElementById('searchIcon');
+        const searchSpinner = document.getElementById('searchSpinner');
+
+        let debounceTimer = null;
+        let currentController = null;
+
+        function setLoading(loading) {
+            if (loading) {
+                tableWrapper.classList.add('is-loading');
+                searchIcon.classList.add('d-none');
+                searchSpinner.classList.remove('d-none');
+            } else {
+                tableWrapper.classList.remove('is-loading');
+                searchIcon.classList.remove('d-none');
+                searchSpinner.classList.add('d-none');
+            }
+        }
+
+        function fetchBooks(url) {
+            if (currentController) {
+                currentController.abort();
+            }
+            currentController = new AbortController();
+            setLoading(true);
+
+            fetch(url, {
+                signal: currentController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (html) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTableWrapper = doc.getElementById('bookTableWrapper');
+                const newTotalInfo = doc.getElementById('bookTotalInfo');
+
+                if (newTableWrapper && tableWrapper) {
+                    tableWrapper.innerHTML = newTableWrapper.innerHTML;
+                }
+                if (newTotalInfo && totalInfo) {
+                    totalInfo.innerHTML = newTotalInfo.innerHTML;
+                }
+
+                window.history.replaceState({}, '', url);
+            })
+            .catch(function (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Gagal memuat hasil pencarian buku:', err);
+                }
+            })
+            .finally(function () {
+                setLoading(false);
+            });
+        }
+
+        function triggerLiveSearch() {
+            const keyword = searchInput ? searchInput.value.trim() : '';
+            const categoryId = categorySelect ? categorySelect.value : '';
+
+            if (btnClear) {
+                btnClear.classList.toggle('d-none', keyword === '');
+            }
+
+            const baseUrl = searchForm.getAttribute('action');
+            const url = new URL(baseUrl, window.location.origin);
+
+            if (keyword !== '') {
+                url.searchParams.set('search', keyword);
+            }
+            if (categoryId !== '') {
+                url.searchParams.set('category_id', categoryId);
+            }
+
+            fetchBooks(url.toString());
+        }
+
+        if (searchInput && searchForm) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(triggerLiveSearch, 350);
+            });
+
+            searchForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (categorySelect) {
+            categorySelect.addEventListener('change', function () {
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const pageLink = e.target.closest('#bookTableWrapper .pagination a');
+            if (pageLink) {
+                e.preventDefault();
+                fetchBooks(pageLink.getAttribute('href'));
+                return;
+            }
+
+            if (e.target.closest('.btn-reset-live')) {
+                if (searchInput) searchInput.value = '';
+                if (categorySelect) categorySelect.value = '';
+                if (searchInput) searchInput.focus();
+                triggerLiveSearch();
+            }
+        });
+    });
+</script>
+@endpush

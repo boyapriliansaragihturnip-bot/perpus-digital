@@ -15,19 +15,23 @@ class MemberController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
 
         $members = Member::with('user')
-            ->when($search, function ($query, $search) {
-                $query->where('no_kartu_anggota', 'like', "%{$search}%")
-                      ->orWhere('no_telepon', 'like', "%{$search}%")
-                      ->orWhereHas('user', function ($q) use ($search) {
-                          $q->where('nama_lengkap', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->where(function ($q) use ($keyword) {
+                    $q->whereRaw('LOWER(no_kartu_anggota) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereRaw('LOWER(COALESCE(no_telepon, "")) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereHas('user', function ($uq) use ($keyword) {
+                          $uq->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$keyword}%"])
+                             ->orWhereRaw('LOWER(email) LIKE ?', ["%{$keyword}%"]);
                       });
+                });
             })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('members.index', compact('members', 'search'));
     }

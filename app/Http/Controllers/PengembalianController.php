@@ -18,20 +18,27 @@ class PengembalianController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
 
         $pengembalianList = Pengembalian::with(['peminjaman.member.user', 'petugas', 'details.exemplar.book', 'details.denda'])
-            ->when($search, function ($query, $search) {
-                $query->where('kode_pengembalian', 'like', "%{$search}%")
-                      ->orWhereHas('peminjaman', function ($q) use ($search) {
-                          $q->where('kode_peminjaman', 'like', "%{$search}%")
-                            ->orWhereHas('member.user', function ($u) use ($search) {
-                                $u->where('nama_lengkap', 'like', "%{$search}%");
-                            });
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->where(function ($q) use ($keyword) {
+                    $q->whereRaw('LOWER(kode_pengembalian) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereHas('peminjaman', function ($pq) use ($keyword) {
+                          $pq->whereRaw('LOWER(kode_peminjaman) LIKE ?', ["%{$keyword}%"])
+                             ->orWhereHas('member', function ($mq) use ($keyword) {
+                                 $mq->whereRaw('LOWER(no_kartu_anggota) LIKE ?', ["%{$keyword}%"])
+                                    ->orWhereHas('user', function ($uq) use ($keyword) {
+                                        $uq->whereRaw('LOWER(nama_lengkap) LIKE ?', ["%{$keyword}%"]);
+                                    });
+                             });
                       });
+                });
             })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('pengembalian.index', compact('pengembalianList', 'search'));
     }

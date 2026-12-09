@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\RakBook;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\View;
 use Illuminate\Validation\Rule;
 
 class RakBookController extends Controller
@@ -11,17 +13,28 @@ class RakBookController extends Controller
     // Menampilkan daftar rak buku
     public function index(Request $request)
     {
-        $search = $request->input('search');
-        $raks = RakBook::withCount('exemplars')
-            ->when($search, function ($query, $search) {
-                $query->where('kode_rak', 'like', "%{$search}%")
-                      ->orWhere('nama_rak', 'like', "%{$search}%")
-                      ->orWhere('lokasi', 'like', "%{$search}%");
-            })
-            ->latest()
-            ->paginate(10);
+        $search = trim((string) $request->input('search', ''));
 
-        return view('rak_book.index', compact('raks', 'search'));
+        $raks = RakBook::withCount('exemplars')
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->where(function ($q) use ($keyword) {
+                    $q->whereRaw('LOWER(kode_rak) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereRaw('LOWER(nama_rak) LIKE ?', ["%{$keyword}%"])
+                      ->orWhereRaw('LOWER(COALESCE(lokasi, "")) LIKE ?', ["%{$keyword}%"]);
+                });
+            })
+            ->orderBy('kode_rak')
+            ->paginate(10)
+            ->withQueryString();
+
+        return View::first([
+            'rak_book.index',
+            'rak-book.index',
+            'rak_books.index',
+            'rak-books.index',
+            'rak.index',
+        ], compact('raks', 'search'));
     }
 
     // Menyimpan data rak buku baru (atau mengaktifkan ulang jika kode_rak pernah dihapus)
@@ -31,21 +44,30 @@ class RakBookController extends Controller
             'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
         ]);
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'kode_rak' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('rak_book', 'kode_rak')->whereNull('deleted_at'),
             ],
-            'nama_rak' => 'required|string|max:100',
-            'lokasi' => 'nullable|string|max:100',
+            'nama_rak'   => 'required|string|max:100',
+            'lokasi'     => 'nullable|string|max:100',
             'keterangan' => 'nullable|string',
         ], [
-            'kode_rak.unique' => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
+            'kode_rak.required' => 'Kode rak wajib diisi.',
+            'kode_rak.unique'   => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
+            'nama_rak.required' => 'Nama rak wajib diisi.',
         ]);
 
-        // Cek apakah kode_rak sudah pernah ada dan berstatus soft-deleted
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']));
+        }
+
+        $validated = $validator->validated();
+
         $trashedRak = RakBook::onlyTrashed()
             ->where('kode_rak', $validated['kode_rak'])
             ->first();
@@ -67,21 +89,30 @@ class RakBookController extends Controller
             'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
         ]);
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'kode_rak' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('rak_book', 'kode_rak')->ignore($rak->id)->whereNull('deleted_at'),
             ],
-            'nama_rak' => 'required|string|max:100',
-            'lokasi' => 'nullable|string|max:100',
+            'nama_rak'   => 'required|string|max:100',
+            'lokasi'     => 'nullable|string|max:100',
             'keterangan' => 'nullable|string',
         ], [
-            'kode_rak.unique' => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
+            'kode_rak.required' => 'Kode rak wajib diisi.',
+            'kode_rak.unique'   => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
+            'nama_rak.required' => 'Nama rak wajib diisi.',
         ]);
 
-        // Jika kode baru pernah ada di sampah (soft-deleted) milik record lain, hapus permanen record sampah agar tidak bentrok unique index DB
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $rak->id]));
+        }
+
+        $validated = $validator->validated();
+
         RakBook::onlyTrashed()
             ->where('kode_rak', $validated['kode_rak'])
             ->where('id', '!=', $rak->id)

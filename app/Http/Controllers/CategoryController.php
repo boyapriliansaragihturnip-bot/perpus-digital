@@ -12,10 +12,16 @@ class CategoryController extends Controller
     // Menampilkan daftar kategori buku
     public function index(Request $request)
     {
-        $search =$request->input('search');
-        $categories = Category::when($search, function ($query,$search) {
-            return $query->where('nama_kategori', 'like', "\%{$search}%");
-        })->latest()->paginate(10);
+        $search = trim((string) $request->input('search', ''));
+
+        $categories = Category::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->whereRaw('LOWER(nama_kategori) LIKE ?', ["%{$keyword}%"]);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return view('categories.index', compact('categories', 'search'));
     }
@@ -49,7 +55,7 @@ class CategoryController extends Controller
     }
 
     // Memperbarui data kategori
-    public function update(Request $request, Category$category)
+    public function update(Request $request, Category $category)
     {
         $validator = Validator::make($request->all(), [
             'nama_kategori' => [
@@ -70,7 +76,7 @@ class CategoryController extends Controller
         if ($validator->fails()) {
             return back()
                 ->withErrors($validator)
-                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' .$category->id]));
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $category->id]));
         }
 
         $category->update($validator->validated());

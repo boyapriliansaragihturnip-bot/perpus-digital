@@ -77,14 +77,22 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
         Route::resource('publishers', PublisherController::class)->except(['create', 'show', 'edit']);
 
+        // Manajemen Data Buku & Halaman Khusus Kelola Eksemplar
         Route::resource('books', BookController::class)->except(['show']);
+        Route::get('/books/{book}/exemplars', [BookController::class, 'exemplars'])->name('books.exemplars');
 
         Route::get('/berkas-digital', [BerkasDigitalController::class, 'index'])->name('berkas-digital.index');
         Route::post('/berkas-digital', [BerkasDigitalController::class, 'store'])->name('berkas-digital.store');
         Route::delete('/berkas-digital/{berkasDigital}', [BerkasDigitalController::class, 'destroy'])->name('berkas-digital.destroy');
 
         Route::resource('rak', RakBookController::class)->except(['create', 'show', 'edit']);
-        Route::resource('exemplars', ExemplarBookController::class)->except(['create', 'show', 'edit']);
+
+        // Proses CRUD Unit Eksemplar (dipanggil dari halaman books.exemplars)
+        Route::get('/exemplars', fn () => redirect()->route('books.index'))->name('exemplars.index');
+        Route::post('/exemplars', [ExemplarBookController::class, 'store'])->name('exemplars.store');
+        Route::put('/exemplars/{exemplar}', [ExemplarBookController::class, 'update'])->name('exemplars.update');
+        Route::delete('/exemplars/{exemplar}', [ExemplarBookController::class, 'destroy'])->name('exemplars.destroy');
+
         Route::resource('members', MemberController::class);
 
         Route::get('/peminjaman/create', [PeminjamanController::class, 'create'])->name('peminjaman.create');

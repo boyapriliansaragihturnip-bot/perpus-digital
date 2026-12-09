@@ -12,14 +12,29 @@ class BerkasDigitalController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = trim((string) $request->input('search', ''));
+        $columns = Schema::getColumnListing('berkas_digital');
 
         $berkasList = BerkasDigital::with('book')
-            ->when($search, function ($query, $search) {
-                $query->whereHas('book', fn ($q) => $q->where('title', 'like', "%{$search}%"));
+            ->when($search !== '', function ($query) use ($search, $columns) {
+                $keyword = mb_strtolower($search);
+                $query->where(function ($q) use ($keyword, $columns) {
+                    $q->whereHas('book', function ($bq) use ($keyword) {
+                        $bq->whereRaw('LOWER(title) LIKE ?', ["%{$keyword}%"])
+                           ->orWhereRaw('LOWER(COALESCE(isbn, "")) LIKE ?', ["%{$keyword}%"]);
+                    });
+
+                    if (in_array('file_format', $columns)) {
+                        $q->orWhereRaw('LOWER(COALESCE(file_format, "")) LIKE ?', ["%{$keyword}%"]);
+                    }
+                    if (in_array('format_file', $columns)) {
+                        $q->orWhereRaw('LOWER(COALESCE(format_file, "")) LIKE ?', ["%{$keyword}%"]);
+                    }
+                });
             })
             ->orderByDesc('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $books = Book::orderBy('title')->get();
 

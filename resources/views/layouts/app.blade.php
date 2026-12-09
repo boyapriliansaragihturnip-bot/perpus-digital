@@ -176,7 +176,7 @@
             flex-shrink: 0;
         }
 
-        /*Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove)*/
+        /* Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove) */
         .btn-primary {
             background-color: var(--color-needlepoint) !important;
             border-color: var(--color-needlepoint) !important;
@@ -531,8 +531,8 @@
             </header>
 
             <main class="content-area {{ $isAnggota ? 'container py-3 py-md-4' : '' }}">
-                {{-- Validasi Error Form Umum --}}
-                @if ($errors->any())
+                {{-- Validasi Error Form Umum (Otomatis disembunyikan jika error berasal dari Modal) --}}
+                @if ($errors->any() && !old('_modal') && !View::hasSection('hide-global-errors'))
                     <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4 no-print rounded-3 border-0" role="alert">
                         <div class="d-flex align-items-start gap-2">
                             <i class="bi bi-exclamation-triangle-fill fs-5 mt-1"></i>
@@ -642,47 +642,48 @@
                             popup: 'rounded-4 shadow-lg'
                         }
                     }).then((result) => {
-                        if (result.isConfirmed) {
+                        if (result.isConfirmed && form) {
                             form.submit();
                         }
                     });
                 });
             });
-        });
 
-        // Toggle Sidebar & Backdrop Mobile
-        const btnToggleSidebar = document.getElementById('btnToggleSidebar');
-        const appSidebar = document.getElementById('appSidebar');
-        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+            // Toggle Sidebar Mobile
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const btnToggle = document.getElementById('btnToggleSidebar');
 
-        function toggleMobileSidebar() {
-            if (!appSidebar) return;
-            appSidebar.classList.toggle('show');
-            if (sidebarBackdrop) {
-                sidebarBackdrop.classList.toggle('show');
+            if (btnToggle && sidebar && backdrop) {
+                btnToggle.addEventListener('click', function () {
+                    sidebar.classList.toggle('show');
+                    backdrop.classList.toggle('show');
+                });
+
+                backdrop.addEventListener('click', function () {
+                    sidebar.classList.remove('show');
+                    backdrop.classList.remove('show');
+                });
             }
-        }
 
-        if (btnToggleSidebar) {
-            btnToggleSidebar.addEventListener('click', toggleMobileSidebar);
-        }
-        if (sidebarBackdrop) {
-            sidebarBackdrop.addEventListener('click', toggleMobileSidebar);
-        }
+            // Handler Global Modal Konfirmasi Hapus
+            const globalDeleteForm = document.getElementById('globalDeleteForm');
+            const globalDeleteMessage = document.getElementById('globalDeleteMessage');
 
-        // Event Delegation untuk Global Delete Modal
-        document.addEventListener('click', function (e) {
-            const deleteBtn = e.target.closest('.btn-delete');
-            if (!deleteBtn) return;
+            document.addEventListener('click', function (e) {
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn && globalDeleteForm) {
+                    const actionUrl = deleteBtn.getAttribute('data-action');
+                    const messageText = deleteBtn.getAttribute('data-message');
 
-            const actionUrl = deleteBtn.getAttribute('data-action');
-            const message = deleteBtn.getAttribute('data-message') || 'Apakah Anda yakin ingin menghapus data ini?';
-
-            const deleteForm = document.getElementById('globalDeleteForm');
-            const deleteMsg = document.getElementById('globalDeleteMessage');
-
-            if (deleteForm && actionUrl) deleteForm.setAttribute('action', actionUrl);
-            if (deleteMsg) deleteMsg.textContent = message;
+                    if (actionUrl) {
+                        globalDeleteForm.setAttribute('action', actionUrl);
+                    }
+                    if (globalDeleteMessage && messageText) {
+                        globalDeleteMessage.textContent = messageText;
+                    }
+                }
+            });
         });
     </script>
     @stack('scripts')

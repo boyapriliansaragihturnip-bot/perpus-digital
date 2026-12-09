@@ -30,8 +30,8 @@
     }
 
     .icon-box {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border-radius: 0.65rem;
         display: inline-flex;
         align-items: center;
@@ -40,17 +40,133 @@
         flex-shrink: 0;
     }
 
-    /* Search & Filter Input */
-    .search-group .form-control,
-    .search-group .form-select {
-        border-color: #cbd5e1;
-        transition: var(--smooth-transition);
+    /* Toolbar Kanan Header */
+    .header-actions-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
     }
-    .search-group .form-control:focus,
-    .search-group .form-select:focus {
+
+    .peminjaman-search-form {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    /* Kotak Live Search Modern & Menyatu Utuh */
+    .live-search-box {
+        display: flex;
+        align-items: center;
+        width: 250px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0 0.65rem;
+        gap: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .live-search-box:hover {
+        border-color: #94a3b8;
+    }
+
+    .live-search-box:focus-within {
         border-color: var(--lib-secondary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-        z-index: 2;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .live-search-box .search-prefix {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.88rem;
+        flex-shrink: 0;
+        transition: color 0.2s ease;
+    }
+
+    .live-search-box:focus-within .search-prefix {
+        color: var(--lib-secondary);
+    }
+
+    .live-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.86rem;
+        color: #1e293b;
+        padding: 0;
+    }
+
+    .live-search-box .search-field::placeholder {
+        color: #94a3b8;
+    }
+
+    .live-search-box .btn-clear-search {
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background-color: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .live-search-box .btn-clear-search:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
+    }
+
+    /* Select Filter Status */
+    .live-status-select {
+        height: 36px;
+        width: 175px;
+        border-color: #cbd5e1;
+        border-radius: 0.65rem;
+        font-size: 0.86rem;
+        color: #1e293b;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .live-status-select:hover {
+        border-color: #94a3b8;
+    }
+
+    .live-status-select:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .header-divider {
+        width: 1px;
+        height: 24px;
+        background-color: #cbd5e1;
+        margin: 0 0.15rem;
+    }
+
+    .btn-add-peminjaman {
+        white-space: nowrap;
+        padding: 0.45rem 1rem;
+    }
+
+    /* Indikator Loading Live Search */
+    #peminjamanTableWrapper {
+        transition: opacity 0.2s ease;
+    }
+    #peminjamanTableWrapper.is-loading {
+        opacity: 0.55;
+        pointer-events: none;
     }
 
     /* Tabel Formal */
@@ -182,6 +298,23 @@
         animation: fadeSlideUp 0.4s ease forwards;
     }
 
+    @media (max-width: 1199.98px) {
+        .header-actions-toolbar {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .peminjaman-search-form {
+            flex: 1 1 380px;
+        }
+        .live-search-box {
+            flex: 1;
+            width: auto;
+        }
+        .header-divider {
+            display: none;
+        }
+    }
+
     /* Mobile UI Enhancement */
     @media (max-width: 767.98px) {
         .formal-card-header {
@@ -191,48 +324,27 @@
             gap: 0.85rem !important;
         }
 
-        .header-actions-wrapper {
+        .header-actions-toolbar {
             width: 100% !important;
             flex-direction: column !important;
             align-items: stretch !important;
             gap: 0.55rem !important;
         }
 
-        .search-group {
+        .peminjaman-search-form {
             width: 100% !important;
-            display: flex !important;
             flex-direction: column !important;
+            align-items: stretch !important;
             gap: 0.45rem !important;
         }
-        .search-group .input-group {
+
+        .live-search-box,
+        .live-status-select {
             width: 100% !important;
-        }
-        .search-group .form-control,
-        .search-group .form-select {
             height: 38px !important;
-            font-size: 0.875rem !important;
-            min-width: 0 !important;
-        }
-        .filter-row-mobile {
-            display: flex !important;
-            width: 100% !important;
-            gap: 0.4rem !important;
-        }
-        .filter-row-mobile .form-select {
-            flex: 1 1 auto !important;
-            width: auto !important;
-        }
-        .filter-row-mobile .btn {
-            height: 38px !important;
-            padding-left: 0.85rem !important;
-            padding-right: 0.85rem !important;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
 
-        .btn-add-mobile {
+        .btn-add-peminjaman {
             width: 100% !important;
             height: 40px !important;
             display: flex !important;
@@ -277,7 +389,7 @@
             gap: 0.25rem;
         }
 
-        .formal-card > .bg-light.border-top {
+        #peminjamanTableWrapper > .bg-light.border-top {
             flex-direction: column !important;
             text-align: center !important;
             gap: 0.65rem !important;
@@ -311,203 +423,344 @@
 @endif
 
 <div class="formal-card animate-section">
-    {{-- Header Kartu --}}
+    {{-- Header Kartu & Live Search --}}
     <div class="formal-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-primary bg-opacity-10 text-primary">
                 <i class="bi bi-journal-arrow-up"></i>
             </span>
             <div>
                 <h6 class="fw-bold text-dark mb-0">Daftar Transaksi Peminjaman Buku</h6>
-                <small class="text-muted">Total tercatat: <strong>{{ $peminjamanList->total() }}</strong> transaksi peminjaman</small>
+                <small class="text-muted" id="peminjamanTotalInfo">
+                    Total tercatat: <strong>{{ $peminjamanList->total() }}</strong> transaksi peminjaman
+                </small>
             </div>
         </div>
 
-        <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 header-actions-wrapper">
-            <form action="{{ route('peminjaman.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 search-group">
-                <div class="input-group input-group-sm" style="width: auto;">
-                    <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 0.6rem 0 0 0.6rem;">
-                        <i class="bi bi-search"></i>
+        <div class="header-actions-toolbar">
+            <form action="{{ route('peminjaman.index') }}" method="GET" id="peminjamanSearchForm" class="peminjaman-search-form">
+                <div class="live-search-box">
+                    <span class="search-prefix">
+                        <i class="bi bi-search" id="searchIcon"></i>
+                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner" role="status"></span>
                     </span>
-                    <input type="text" name="search" class="form-control border-start-0 ps-1"
-                           placeholder="Cari kode / nama anggota..." value="{{ $search }}"
-                           style="border-radius: 0 0.6rem 0.6rem 0; min-width: 210px;">
+                    <input type="text" name="search" id="peminjamanSearchInput"
+                           class="search-field"
+                           placeholder="Ketik kode / nama anggota..."
+                           value="{{ $search }}"
+                           autocomplete="off">
+                    <button type="button" id="btnClearSearch"
+                            class="btn-clear-search {{ $search ? '' : 'd-none' }}"
+                            title="Hapus Pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
 
-                <div class="d-flex align-items-center gap-1 filter-row-mobile">
-                    <select name="status" class="form-select form-select-sm" style="width: 170px; border-radius: 0.6rem;">
-                        <option value="">-- Semua Status --</option>
-                        <option value="aktif" {{ $status == 'aktif' ? 'selected' : '' }}>Aktif (Dipinjam)</option>
-                        <option value="selesai" {{ $status == 'selesai' ? 'selected' : '' }}>Selesai (Kembali)</option>
-                    </select>
-
-                    <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-3 bg-white fw-semibold">Filter</button>
-                    @if ($search || $status)
-                        <a href="{{ route('peminjaman.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Filter">
-                            <i class="bi bi-arrow-counterclockwise"></i>
-                        </a>
-                    @endif
-                </div>
+                <select name="status" id="peminjamanStatusSelect" class="form-select form-select-sm live-status-select">
+                    <option value="">-- Semua Status --</option>
+                    <option value="aktif" {{ $status == 'aktif' ? 'selected' : '' }}>Aktif (Dipinjam)</option>
+                    <option value="selesai" {{ $status == 'selesai' ? 'selected' : '' }}>Selesai (Kembali)</option>
+                </select>
             </form>
 
             @if ($isStaff)
-                <a href="{{ route('peminjaman.create') }}" class="btn btn-primary btn-sm btn-smooth px-3 py-2 fw-semibold shadow-sm text-nowrap btn-add-mobile">
+                <span class="header-divider"></span>
+                <a href="{{ route('peminjaman.create') }}" class="btn btn-primary btn-sm btn-smooth btn-add-peminjaman fw-semibold shadow-sm text-nowrap">
                     <i class="bi bi-plus-lg me-1"></i> Peminjaman Baru
                 </a>
             @endif
         </div>
     </div>
 
-    {{-- Tabel Data Peminjaman --}}
-    <div class="table-responsive">
-        <table class="table table-formal align-middle mb-0">
-            <thead>
-                <tr>
-                    <th class="d-none d-md-table-cell">Kode Peminjaman</th>
-                    <th>Anggota Peminjam</th>
-                    <th class="d-none d-lg-table-cell">Tgl Pinjam</th>
-                    <th class="d-none d-md-table-cell">Jatuh Tempo</th>
-                    <th class="d-none d-lg-table-cell">Item Buku</th>
-                    <th class="d-none d-xl-table-cell">Petugas</th>
-                    <th class="d-none d-md-table-cell">Status</th>
-                    <th class="text-end" style="width: 190px;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($peminjamanList as $trx)
-                    @php
-                        $today = \Carbon\Carbon::now()->startOfDay();
-                        $dueDate = \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->startOfDay();
-                        $isOverdue = $trx->status === 'aktif' && $today->gt($dueDate);
-                        $overdueDays = $isOverdue ? $dueDate->diffInDays($today) : 0;
-                        $namaAnggota = $trx->member->user->nama_lengkap ?? '-';
-                    @endphp
-                    <tr class="{{ $isOverdue ? 'row-overdue' : '' }}">
-                        <td class="d-none d-md-table-cell">
-                            <span class="loan-code-badge">{{ $trx->kode_peminjaman }}</span>
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-start align-items-md-center gap-2">
-                                <span class="member-avatar d-none d-sm-inline-flex">
-                                    {{ strtoupper(mb_substr($namaAnggota, 0, 1)) }}
-                                </span>
-                                <div class="w-100">
-                                    <div class="fw-semibold text-dark">{{ $namaAnggota }}</div>
-                                    <div class="small text-muted d-none d-md-block">{{ $trx->member->no_kartu_anggota ?? '-' }}</div>
+    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian / Filter) --}}
+    <div id="peminjamanTableWrapper">
+        <div class="table-responsive">
+            <table class="table table-formal align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="d-none d-md-table-cell">Kode Peminjaman</th>
+                        <th>Anggota Peminjam</th>
+                        <th class="d-none d-lg-table-cell">Tgl Pinjam</th>
+                        <th class="d-none d-md-table-cell">Jatuh Tempo</th>
+                        <th class="d-none d-lg-table-cell">Item Buku</th>
+                        <th class="d-none d-xl-table-cell">Petugas</th>
+                        <th class="d-none d-md-table-cell">Status</th>
+                        <th class="text-end" style="width: 190px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($peminjamanList as $trx)
+                        @php
+                            $today = \Carbon\Carbon::now()->startOfDay();
+                            $dueDate = \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->startOfDay();
+                            $isOverdue = $trx->status === 'aktif' && $today->gt($dueDate);
+                            $overdueDays = $isOverdue ? $dueDate->diffInDays($today) : 0;
+                            $namaAnggota = $trx->member->user->nama_lengkap ?? '-';
+                        @endphp
+                        <tr class="{{ $isOverdue ? 'row-overdue' : '' }}">
+                            <td class="d-none d-md-table-cell">
+                                <span class="loan-code-badge">{{ $trx->kode_peminjaman }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-start align-items-md-center gap-2">
+                                    <span class="member-avatar d-none d-sm-inline-flex">
+                                        {{ strtoupper(mb_substr($namaAnggota, 0, 1)) }}
+                                    </span>
+                                    <div class="w-100">
+                                        <div class="fw-semibold text-dark">{{ $namaAnggota }}</div>
+                                        <div class="small text-muted d-none d-md-block">{{ $trx->member->no_kartu_anggota ?? '-' }}</div>
 
-                                    {{-- Ringkasan Kode Transaksi, Status & Jumlah Item khusus HP (< 768px) --}}
-                                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1 d-md-none">
-                                        <span class="loan-code-badge loan-code-badge-sm">{{ $trx->kode_peminjaman }}</span>
-                                        @if ($trx->status === 'aktif')
-                                            <span class="status-pill status-pill-sm status-active">
-                                                <i class="bi bi-clock-fill"></i> Aktif
+                                        {{-- Ringkasan Kode Transaksi, Status & Jumlah Item khusus HP (< 768px) --}}
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mt-1 d-md-none">
+                                            <span class="loan-code-badge loan-code-badge-sm">{{ $trx->kode_peminjaman }}</span>
+                                            @if ($trx->status === 'aktif')
+                                                <span class="status-pill status-pill-sm status-active">
+                                                    <i class="bi bi-clock-fill"></i> Aktif
+                                                </span>
+                                            @else
+                                                <span class="status-pill status-pill-sm status-done">
+                                                    <i class="bi bi-check-circle-fill"></i> Selesai
+                                                </span>
+                                            @endif
+                                            <span class="text-muted" style="font-size: 0.72rem;">
+                                                - {{ $trx->details->count() }} Buku
                                             </span>
-                                        @else
-                                            <span class="status-pill status-pill-sm status-done">
-                                                <i class="bi bi-check-circle-fill"></i> Selesai
-                                            </span>
-                                        @endif
-                                        <span class="text-muted" style="font-size: 0.72rem;">
-                                            • {{ $trx->details->count() }} Buku
-                                        </span>
-                                    </div>
+                                        </div>
 
-                                    {{-- Info Jatuh Tempo ringkas di HP (< 768px) --}}
-                                    <div class="mt-1 d-md-none" style="font-size: 0.74rem;">
-                                        <span class="text-muted">Tempo: </span>
-                                        <span class="fw-semibold {{ $isOverdue ? 'text-danger' : 'text-dark' }}">
-                                            {{ $dueDate->format('d M Y') }}
-                                        </span>
-                                        @if ($isOverdue)
-                                            <span class="status-pill status-overdue ms-1">
-                                                <i class="bi bi-exclamation-triangle-fill"></i> Telat {{ $overdueDays }} Hari
+                                        {{-- Info Jatuh Tempo ringkas di HP (< 768px) --}}
+                                        <div class="mt-1 d-md-none" style="font-size: 0.74rem;">
+                                            <span class="text-muted">Tempo: </span>
+                                            <span class="fw-semibold {{ $isOverdue ? 'text-danger' : 'text-dark' }}">
+                                                {{ $dueDate->format('d M Y') }}
                                             </span>
-                                        @endif
+                                            @if ($isOverdue)
+                                                <span class="status-pill status-overdue ms-1">
+                                                    <i class="bi bi-exclamation-triangle-fill"></i> Telat {{ $overdueDays }} Hari
+                                                </span>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="text-secondary small d-none d-lg-table-cell">
-                            {{ \Carbon\Carbon::parse($trx->tanggal_pinjam)->format('d M Y') }}
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            <div class="small fw-semibold {{ $isOverdue ? 'text-danger' : 'text-dark' }}">
-                                {{ \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->format('d M Y') }}
-                            </div>
-                            @if ($isOverdue)
-                                <span class="status-pill status-overdue mt-1">
-                                    <i class="bi bi-exclamation-triangle-fill"></i> Telat {{ $overdueDays }} Hari
+                            </td>
+                            <td class="text-secondary small d-none d-lg-table-cell">
+                                {{ \Carbon\Carbon::parse($trx->tanggal_pinjam)->format('d M Y') }}
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <div class="small fw-semibold {{ $isOverdue ? 'text-danger' : 'text-dark' }}">
+                                    {{ \Carbon\Carbon::parse($trx->tanggal_jatuh_tempo)->format('d M Y') }}
+                                </div>
+                                @if ($isOverdue)
+                                    <span class="status-pill status-overdue mt-1">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> Telat {{ $overdueDays }} Hari
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="d-none d-lg-table-cell">
+                                <span class="exemplar-pill">
+                                    <i class="bi bi-book"></i> {{ $trx->details->count() }} Eksemplar
                                 </span>
-                            @endif
-                        </td>
-                        <td class="d-none d-lg-table-cell">
-                            <span class="exemplar-pill">
-                                <i class="bi bi-book"></i> {{ $trx->details->count() }} Eksemplar
-                            </span>
-                        </td>
-                        <td class="small text-muted d-none d-xl-table-cell">
-                            <i class="bi bi-person-badge me-1"></i>{{ $trx->petugas->nama_lengkap ?? '-' }}
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            @if ($trx->status === 'aktif')
-                                <span class="status-pill status-active">
-                                    <i class="bi bi-clock-fill"></i> Aktif
-                                </span>
-                            @else
-                                <span class="status-pill status-done">
-                                    <i class="bi bi-check-circle-fill"></i> Selesai
-                                </span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <div class="d-inline-flex gap-1 action-btn-group">
-                                <a href="{{ route('peminjaman.show', $trx->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-2" title="Lihat Detail">
-                                    <i class="bi bi-eye me-1"></i> Detail
-                                </a>
-                                @if ($isStaff && $trx->status === 'aktif')
-                                    <a href="{{ route('pengembalian.create', ['peminjaman_id' => $trx->id]) }}" class="btn btn-sm btn-success btn-smooth px-2 fw-semibold" title="Proses Pengembalian">
-                                        <i class="bi bi-arrow-return-left me-1"></i> Kembali
+                            </td>
+                            <td class="small text-muted d-none d-xl-table-cell">
+                                <i class="bi bi-person-badge me-1"></i>{{ $trx->petugas->nama_lengkap ?? '-' }}
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                @if ($trx->status === 'aktif')
+                                    <span class="status-pill status-active">
+                                        <i class="bi bi-clock-fill"></i> Aktif
+                                    </span>
+                                @else
+                                    <span class="status-pill status-done">
+                                        <i class="bi bi-check-circle-fill"></i> Selesai
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1 action-btn-group">
+                                    <a href="{{ route('peminjaman.show', $trx->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-2" title="Lihat Detail">
+                                        <i class="bi bi-eye me-1"></i> Detail
+                                    </a>
+                                    @if ($isStaff && $trx->status === 'aktif')
+                                        <a href="{{ route('pengembalian.create', ['peminjaman_id' => $trx->id]) }}" class="btn btn-sm btn-success btn-smooth px-2 fw-semibold" title="Proses Pengembalian">
+                                            <i class="bi bi-arrow-return-left me-1"></i> Kembali
+                                        </a>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                    <i class="bi bi-journal-x text-secondary fs-3"></i>
+                                </div>
+                                <div class="fw-semibold text-dark">Belum Ada Transaksi Peminjaman</div>
+                                <small class="d-block mb-3">
+                                    {{ ($search || $status) ? 'Tidak ditemukan transaksi peminjaman sesuai kriteria filter Anda.' : 'Belum ada transaksi peminjaman buku yang tercatat.' }}
+                                </small>
+                                @if ($search || $status)
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
+                                        Tampilkan Semua
+                                    </button>
+                                @elseif ($isStaff)
+                                    <a href="{{ route('peminjaman.create') }}" class="btn btn-primary btn-sm btn-smooth px-3">
+                                        <i class="bi bi-plus-lg me-1"></i> Buat Peminjaman Baru
                                     </a>
                                 @endif
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
-                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
-                                <i class="bi bi-journal-x text-secondary fs-3"></i>
-                            </div>
-                            <div class="fw-semibold text-dark">Belum Ada Transaksi Peminjaman</div>
-                            <small class="d-block mb-3">
-                                {{ ($search || $status) ? 'Tidak ditemukan transaksi peminjaman sesuai kriteria filter Anda.' : 'Belum ada transaksi peminjaman buku yang tercatat.' }}
-                            </small>
-                            @if ($search || $status)
-                                <a href="{{ route('peminjaman.index') }}" class="btn btn-outline-primary btn-sm btn-smooth px-3">
-                                    Tampilkan Semua
-                                </a>
-                            @elseif ($isStaff)
-                                <a href="{{ route('peminjaman.create') }}" class="btn btn-primary btn-sm btn-smooth px-3">
-                                    <i class="bi bi-plus-lg me-1"></i> Buat Peminjaman Baru
-                                </a>
-                            @endif
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Pagination --}}
-    @if ($peminjamanList->hasPages())
-        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-muted">
-                Menampilkan {{ $peminjamanList->firstItem() }} - {{ $peminjamanList->lastItem() }} dari {{ $peminjamanList->total() }} transaksi
-            </small>
-            <div>
-                {{ $peminjamanList->withQueryString()->links('pagination::bootstrap-5') }}
-            </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    @endif
+
+        {{-- Pagination --}}
+        @if ($peminjamanList->hasPages())
+            <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-muted">
+                    Menampilkan {{ $peminjamanList->firstItem() }} - {{ $peminjamanList->lastItem() }} dari {{ $peminjamanList->total() }} transaksi
+                </small>
+                <div>
+                    {{ $peminjamanList->withQueryString()->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
+        @endif
+    </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchForm = document.getElementById('peminjamanSearchForm');
+        const searchInput = document.getElementById('peminjamanSearchInput');
+        const statusSelect = document.getElementById('peminjamanStatusSelect');
+        const btnClear = document.getElementById('btnClearSearch');
+        const tableWrapper = document.getElementById('peminjamanTableWrapper');
+        const totalInfo = document.getElementById('peminjamanTotalInfo');
+        const searchIcon = document.getElementById('searchIcon');
+        const searchSpinner = document.getElementById('searchSpinner');
+
+        let debounceTimer = null;
+        let currentController = null;
+
+        function setLoading(loading) {
+            if (loading) {
+                tableWrapper.classList.add('is-loading');
+                searchIcon.classList.add('d-none');
+                searchSpinner.classList.remove('d-none');
+            } else {
+                tableWrapper.classList.remove('is-loading');
+                searchIcon.classList.remove('d-none');
+                searchSpinner.classList.add('d-none');
+            }
+        }
+
+        function fetchPeminjaman(url) {
+            if (currentController) {
+                currentController.abort();
+            }
+            currentController = new AbortController();
+            setLoading(true);
+
+            fetch(url, {
+                signal: currentController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (html) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTableWrapper = doc.getElementById('peminjamanTableWrapper');
+                const newTotalInfo = doc.getElementById('peminjamanTotalInfo');
+
+                if (newTableWrapper && tableWrapper) {
+                    tableWrapper.innerHTML = newTableWrapper.innerHTML;
+                }
+                if (newTotalInfo && totalInfo) {
+                    totalInfo.innerHTML = newTotalInfo.innerHTML;
+                }
+
+                window.history.replaceState({}, '', url);
+            })
+            .catch(function (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Gagal memuat data peminjaman:', err);
+                }
+            })
+            .finally(function () {
+                setLoading(false);
+            });
+        }
+
+        function triggerLiveSearch() {
+            const keyword = searchInput ? searchInput.value.trim() : '';
+            const status = statusSelect ? statusSelect.value : '';
+
+            if (btnClear) {
+                btnClear.classList.toggle('d-none', keyword === '');
+            }
+
+            const baseUrl = searchForm.getAttribute('action');
+            const url = new URL(baseUrl, window.location.origin);
+
+            if (keyword !== '') {
+                url.searchParams.set('search', keyword);
+            }
+            if (status !== '') {
+                url.searchParams.set('status', status);
+            }
+
+            fetchPeminjaman(url.toString());
+        }
+
+        if (searchInput && searchForm) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(triggerLiveSearch, 350);
+            });
+
+            searchForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (statusSelect) {
+            statusSelect.addEventListener('change', function () {
+                clearTimeout(debounceTimer);
+                triggerLiveSearch();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function () {
+                searchInput.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            });
+        }
+
+        document.addEventListener('click', function (e) {
+            const pageLink = e.target.closest('#peminjamanTableWrapper .pagination a');
+            if (pageLink) {
+                e.preventDefault();
+                fetchPeminjaman(pageLink.getAttribute('href'));
+                return;
+            }
+
+            if (e.target.closest('.btn-reset-live')) {
+                searchInput.value = '';
+                if (statusSelect) statusSelect.value = '';
+                searchInput.focus();
+                triggerLiveSearch();
+            }
+        });
+    });
+</script>
+@endpush

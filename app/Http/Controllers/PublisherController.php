@@ -12,10 +12,16 @@ class PublisherController extends Controller
     // Menampilkan daftar penerbit
     public function index(Request $request)
     {
-        $search = $request->input('search');
-        $publishers = Publisher::when($search, function ($query, $search) {
-            return $query->where('nama_penerbit', 'like', "%{$search}%");
-        })->latest()->paginate(10);
+        $search = trim((string) $request->input('search', ''));
+
+        $publishers = Publisher::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $keyword = mb_strtolower($search);
+                $query->whereRaw('LOWER(nama_penerbit) LIKE ?', ["%{$keyword}%"]);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return view('publishers.index', compact('publishers', 'search'));
     }
