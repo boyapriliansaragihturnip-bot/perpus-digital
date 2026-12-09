@@ -334,11 +334,16 @@
     @endif
 </div>
 
-{{-- Modal Edit Penerbit (Diletakkan di luar tabel agar HTML valid) --}}
+{{-- Modal Edit Penerbit (Validasi Server-Side Penuh) --}}
 @foreach ($publishers as $publisher)
-    <div class="modal fade auto-focus-modal" id="editPublisherModal{{ $publisher->id }}" tabindex="-1" aria-hidden="true">
+    @php
+        $isEditError = old('_modal') === 'edit_' . $publisher->id;
+    @endphp
+    <div class="modal fade auto-focus-modal" id="editPublisherModal{{ $publisher->id }}" tabindex="-1" aria-hidden="true"
+         data-auto-open="{{ $isEditError ? '1' : '0' }}">
         <div class="modal-dialog modal-dialog-centered">
-            <form action="{{ route('publishers.update', $publisher->id) }}" method="POST" class="modal-content modal-content-formal border-0 shadow-lg">
+            <form action="{{ route('publishers.update', $publisher->id) }}" method="POST"
+                  class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
                 @csrf
                 @method('PUT')
                 <div class="modal-header modal-header-formal text-white py-3">
@@ -353,9 +358,12 @@
                             Nama Penerbit <span class="text-danger">*</span>
                         </label>
                         <input type="text" id="edit_nama_penerbit_{{ $publisher->id }}" name="nama_penerbit"
-                               class="form-control" value="{{ $publisher->nama_penerbit }}"
-                               maxlength="100" required>
-                        <div class="form-text small">Maksimal 100 karakter. Pastikan nama penerbit ditulis dengan benar.</div>
+                               class="form-control {{ $isEditError && $errors->has('nama_penerbit') ? 'is-invalid' : '' }}"
+                               value="{{ $isEditError ? old('nama_penerbit') : $publisher->nama_penerbit }}">
+                        @if ($isEditError && $errors->has('nama_penerbit'))
+                            <div class="invalid-feedback">{{ $errors->first('nama_penerbit') }}</div>
+                        @endif
+                        <div class="form-text small">Maksimal 100 karakter. Pastikan nama penerbit belum terdaftar.</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -369,10 +377,15 @@
     </div>
 @endforeach
 
-{{-- Modal Tambah Penerbit --}}
-<div class="modal fade auto-focus-modal" id="addPublisherModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Tambah Penerbit (Validasi Server-Side Penuh) --}}
+@php
+    $isAddError = old('_modal') === 'add';
+@endphp
+<div class="modal fade auto-focus-modal" id="addPublisherModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('publishers.store') }}" method="POST" class="modal-content modal-content-formal border-0 shadow-lg">
+        <form action="{{ route('publishers.store') }}" method="POST"
+              class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
             @csrf
             <div class="modal-header modal-header-formal text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -385,9 +398,14 @@
                     <label for="add_nama_penerbit" class="form-label small fw-semibold text-dark">
                         Nama Penerbit <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="add_nama_penerbit" name="nama_penerbit" class="form-control"
-                           placeholder="Contoh: Gramedia Pustaka Utama" maxlength="100" required>
-                    <div class="form-text small">Masukkan nama resmi penerbit buku (maksimal 100 karakter).</div>
+                    <input type="text" id="add_nama_penerbit" name="nama_penerbit"
+                           class="form-control {{ $isAddError && $errors->has('nama_penerbit') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('nama_penerbit') : '' }}"
+                           placeholder="Contoh: Gramedia Pustaka Utama">
+                    @if ($isAddError && $errors->has('nama_penerbit'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_penerbit') }}</div>
+                    @endif
+                    <div class="form-text small">Masukkan nama resmi penerbit buku (maksimal 100 karakter dan belum terdaftar).</div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -403,15 +421,21 @@
 
 @push('scripts')
 <script>
-    // Otomatis fokus ke kolom input teks saat modal Tambah/Edit dibuka
-    document.querySelectorAll('.auto-focus-modal').forEach(function (modalEl) {
-        modalEl.addEventListener('shown.bs.modal', function () {
-            const input = modalEl.querySelector('input[type="text"]');
-            if (input) {
-                input.focus();
-                const val = input.value;
-                input.value = '';
-                input.value = val;
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.auto-focus-modal').forEach(function (modalEl) {
+            modalEl.addEventListener('shown.bs.modal', function () {
+                const input = modalEl.querySelector('input[type="text"]');
+                if (input) {
+                    input.focus();
+                    const val = input.value;
+                    input.value = '';
+                    input.value = val;
+                }
+            });
+
+            // Buka kembali modal secara otomatis jika terjadi error validasi dari controller
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
             }
         });
     });

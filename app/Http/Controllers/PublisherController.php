@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Publisher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class PublisherController extends Controller
 {
@@ -21,11 +23,31 @@ class PublisherController extends Controller
     // Menyimpan data penerbit baru
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama_penerbit' => 'required|string|max:100',
+        $request->merge([
+            'nama_penerbit' => trim((string) $request->input('nama_penerbit')),
         ]);
 
-        Publisher::create($validated);
+        $validator = Validator::make($request->all(), [
+            'nama_penerbit' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('publisher', 'nama_penerbit')->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_penerbit.required' => 'Nama penerbit wajib diisi.',
+            'nama_penerbit.string'   => 'Nama penerbit harus berupa teks.',
+            'nama_penerbit.max'      => 'Nama penerbit maksimal 100 karakter.',
+            'nama_penerbit.unique'   => 'Nama penerbit ini sudah terdaftar.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']));
+        }
+
+        Publisher::create($validator->validated());
 
         return redirect()->route('publishers.index')->with('success', 'Data penerbit berhasil ditambahkan.');
     }
@@ -33,11 +55,33 @@ class PublisherController extends Controller
     // Memperbarui data penerbit
     public function update(Request $request, Publisher $publisher)
     {
-        $validated = $request->validate([
-            'nama_penerbit' => 'required|string|max:100',
+        $request->merge([
+            'nama_penerbit' => trim((string) $request->input('nama_penerbit')),
         ]);
 
-        $publisher->update($validated);
+        $validator = Validator::make($request->all(), [
+            'nama_penerbit' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('publisher', 'nama_penerbit')
+                    ->ignore($publisher->id)
+                    ->whereNull('deleted_at'),
+            ],
+        ], [
+            'nama_penerbit.required' => 'Nama penerbit wajib diisi.',
+            'nama_penerbit.string'   => 'Nama penerbit harus berupa teks.',
+            'nama_penerbit.max'      => 'Nama penerbit maksimal 100 karakter.',
+            'nama_penerbit.unique'   => 'Nama penerbit ini sudah terdaftar.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $publisher->id]));
+        }
+
+        $publisher->update($validator->validated());
 
         return redirect()->route('publishers.index')->with('success', 'Data penerbit berhasil diperbarui.');
     }
