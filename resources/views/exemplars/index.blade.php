@@ -173,6 +173,32 @@
         gap: 0.35rem;
     }
 
+    /* Badge Kondisi Fisik Enum */
+    .cond-pill {
+        padding: 0.26rem 0.62rem;
+        border-radius: 0.45rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .cond-baik {
+        background-color: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .cond-rusak {
+        background-color: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+    }
+    .cond-hilang {
+        background-color: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+    }
+
     /* Soft Status Pills */
     .status-pill {
         padding: 0.35rem 0.75rem;
@@ -365,6 +391,15 @@
             </thead>
             <tbody>
                 @forelse ($exemplars as $index => $ex)
+                    @php
+                        $condValue = $ex->book_condition ?: 'Baik';
+                        $condClass = match ($condValue) {
+                            'Baik'   => 'cond-baik',
+                            'Rusak'  => 'cond-rusak',
+                            'Hilang' => 'cond-hilang',
+                            default  => 'cond-baik',
+                        };
+                    @endphp
                     <tr>
                         <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $exemplars->firstItem() + $index }}</td>
                         <td class="d-none d-md-table-cell">
@@ -373,9 +408,13 @@
                         <td>
                             <div class="fw-semibold text-dark">{{ $ex->book->title ?? '-' }}</div>
 
-                            {{-- Ringkasan Kode Eksemplar, Status & Lokasi Rak khusus tampilan HP (< 768px) --}}
+                            {{-- Ringkasan Kode Eksemplar, Kondisi, Status & Lokasi Rak khusus tampilan HP (< 768px) --}}
                             <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-md-none">
                                 <span class="copy-code-badge copy-code-badge-sm">{{ $ex->copy_code }}</span>
+
+                                <span class="cond-pill {{ $condClass }}" style="padding: 0.16rem 0.45rem; font-size: 0.68rem;">
+                                    {{ $condValue }}
+                                </span>
 
                                 @if ($ex->status === 'available')
                                     <span class="status-pill status-pill-sm status-available">
@@ -412,8 +451,10 @@
                                 <span class="text-muted small fst-italic">Belum ditempatkan</span>
                             @endif
                         </td>
-                        <td class="small text-secondary d-none d-xl-table-cell">
-                            {{ $ex->book_condition ?: '-' }}
+                        <td class="d-none d-xl-table-cell">
+                            <span class="cond-pill {{ $condClass }}">
+                                {{ $condValue }}
+                            </span>
                         </td>
                         <td class="d-none d-md-table-cell">
                             @if ($ex->status === 'available')
@@ -493,11 +534,19 @@
     @endif
 </div>
 
-{{-- Modal Edit Satuan Unit Eksemplar --}}
+{{-- Modal Edit Satuan Unit Eksemplar (Validasi Penuh dari Controller) --}}
 @foreach ($exemplars as $ex)
-<div class="modal fade modal-formal" id="editExemplarModal{{ $ex->id }}" tabindex="-1" aria-hidden="true">
+@php
+    $isEditError = old('_modal') === 'edit_' . $ex->id;
+    $selectedBookId = $isEditError ? old('book_id') : $ex->book_id;
+    $selectedRakId = $isEditError ? old('rak_id') : $ex->rak_id;
+    $selectedCond = $isEditError ? old('book_condition') : ($ex->book_condition ?: 'Baik');
+    $selectedStatus = $isEditError ? old('status') : $ex->status;
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="editExemplarModal{{ $ex->id }}" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isEditError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('exemplars.update', $ex->id) }}" method="POST" class="modal-content">
+        <form action="{{ route('exemplars.update', $ex->id) }}" method="POST" class="modal-content" novalidate>
             @csrf
             @method('PUT')
             <div class="modal-header bg-light border-bottom py-3">
@@ -509,17 +558,21 @@
             <div class="modal-body p-4 bg-white">
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark">Judul Buku <span class="text-danger">*</span></label>
-                    <select name="book_id" class="form-select" required>
+                    <select name="book_id" class="form-select {{ $isEditError && $errors->has('book_id') ? 'is-invalid' : '' }}">
+                        <option value="">-- Pilih Judul Buku --</option>
                         @foreach ($books as $b)
                             @php
                                 $isbnDigits = preg_replace('/\D/', '', (string) $b->isbn);
                                 $isbnLast3 = strlen($isbnDigits) >= 3 ? substr($isbnDigits, -3) : null;
                             @endphp
-                            <option value="{{ $b->id }}" {{ $ex->book_id == $b->id ? 'selected' : '' }}>
+                            <option value="{{ $b->id }}" {{ (string) $selectedBookId === (string) $b->id ? 'selected' : '' }}>
                                 {{ $b->title }} ({{ $isbnLast3 ? 'ISBN: ...' . $isbnLast3 : 'ID #' . $b->id }})
                             </option>
                         @endforeach
                     </select>
+                    @if ($isEditError && $errors->has('book_id'))
+                        <div class="invalid-feedback">{{ $errors->first('book_id') }}</div>
+                    @endif
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark">
@@ -532,27 +585,42 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark">Lokasi Rak</label>
-                    <select name="rak_id" class="form-select">
+                    <select name="rak_id" class="form-select {{ $isEditError && $errors->has('rak_id') ? 'is-invalid' : '' }}">
                         <option value="">-- Belum Ditempatkan --</option>
                         @foreach ($raks as $r)
-                            <option value="{{ $r->id }}" {{ $ex->rak_id == $r->id ? 'selected' : '' }}>
+                            <option value="{{ $r->id }}" {{ (string) $selectedRakId === (string) $r->id ? 'selected' : '' }}>
                                 {{ $r->kode_rak }} - {{ $r->nama_rak }}
                             </option>
                         @endforeach
                     </select>
+                    @if ($isEditError && $errors->has('rak_id'))
+                        <div class="invalid-feedback">{{ $errors->first('rak_id') }}</div>
+                    @endif
                 </div>
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold text-dark">Kondisi Fisik</label>
-                    <input type="text" name="book_condition" class="form-control" value="{{ $ex->book_condition }}" placeholder="Contoh: Baik, Sampul Rusak">
+                    <label class="form-label small fw-semibold text-dark">Kondisi Fisik <span class="text-danger">*</span></label>
+                    <select name="book_condition" class="form-select {{ $isEditError && $errors->has('book_condition') ? 'is-invalid' : '' }}">
+                        <option value="">-- Pilih Kondisi Fisik --</option>
+                        <option value="Baik" {{ $selectedCond === 'Baik' ? 'selected' : '' }}>Baik</option>
+                        <option value="Rusak" {{ $selectedCond === 'Rusak' ? 'selected' : '' }}>Rusak</option>
+                        <option value="Hilang" {{ $selectedCond === 'Hilang' ? 'selected' : '' }}>Hilang</option>
+                    </select>
+                    @if ($isEditError && $errors->has('book_condition'))
+                        <div class="invalid-feedback">{{ $errors->first('book_condition') }}</div>
+                    @endif
                 </div>
                 <div class="mb-0">
                     <label class="form-label small fw-semibold text-dark">Status Ketersediaan <span class="text-danger">*</span></label>
-                    <select name="status" class="form-select" required>
-                        <option value="available" {{ $ex->status == 'available' ? 'selected' : '' }}>Available (Tersedia - Bisa Dipinjam)</option>
-                        <option value="borrowed" {{ $ex->status == 'borrowed' ? 'selected' : '' }}>Borrowed (Sedang Dipinjam)</option>
-                        <option value="maintenance" {{ $ex->status == 'maintenance' ? 'selected' : '' }}>Maintenance (Rusak / Perawatan)</option>
-                        <option value="lost" {{ $ex->status == 'lost' ? 'selected' : '' }}>Lost (Hilang)</option>
+                    <select name="status" class="form-select {{ $isEditError && $errors->has('status') ? 'is-invalid' : '' }}">
+                        <option value="">-- Pilih Status --</option>
+                        <option value="available" {{ $selectedStatus === 'available' ? 'selected' : '' }}>Available (Tersedia - Bisa Dipinjam)</option>
+                        <option value="borrowed" {{ $selectedStatus === 'borrowed' ? 'selected' : '' }}>Borrowed (Sedang Dipinjam)</option>
+                        <option value="maintenance" {{ $selectedStatus === 'maintenance' ? 'selected' : '' }}>Maintenance (Rusak / Perawatan)</option>
+                        <option value="lost" {{ $selectedStatus === 'lost' ? 'selected' : '' }}>Lost (Hilang)</option>
                     </select>
+                    @if ($isEditError && $errors->has('status'))
+                        <div class="invalid-feedback">{{ $errors->first('status') }}</div>
+                    @endif
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -566,10 +634,14 @@
 </div>
 @endforeach
 
-{{-- Modal Bulk Insert Unit Eksemplar (Awalan Kode Statis & Terkunci) --}}
-<div class="modal fade modal-formal" id="addExemplarModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Bulk Insert Unit Eksemplar (Validasi Penuh dari Controller) --}}
+@php
+    $isAddError = old('_modal') === 'add';
+@endphp
+<div class="modal fade modal-formal auto-open-modal" id="addExemplarModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('exemplars.store') }}" method="POST" class="modal-content">
+        <form action="{{ route('exemplars.store') }}" method="POST" class="modal-content" novalidate>
             @csrf
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -580,18 +652,21 @@
             <div class="modal-body p-4 bg-white">
                 <div class="mb-3">
                     <label for="bulkBookId" class="form-label small fw-semibold text-dark">Judul Buku <span class="text-danger">*</span></label>
-                    <select name="book_id" id="bulkBookId" class="form-select" required>
+                    <select name="book_id" id="bulkBookId" class="form-select {{ $isAddError && $errors->has('book_id') ? 'is-invalid' : '' }}">
                         <option value="">-- Pilih Judul Buku --</option>
                         @foreach ($books as $b)
                             @php
                                 $isbnDigits = preg_replace('/\D/', '', (string) $b->isbn);
                                 $isbnLast3 = strlen($isbnDigits) >= 3 ? substr($isbnDigits, -3) : null;
                             @endphp
-                            <option value="{{ $b->id }}">
+                            <option value="{{ $b->id }}" {{ $isAddError && (string) old('book_id') === (string) $b->id ? 'selected' : '' }}>
                                 {{ $b->title }} ({{ $isbnLast3 ? 'ISBN: ...' . $isbnLast3 : 'ID #' . $b->id }})
                             </option>
                         @endforeach
                     </select>
+                    @if ($isAddError && $errors->has('book_id'))
+                        <div class="invalid-feedback">{{ $errors->first('book_id') }}</div>
+                    @endif
                 </div>
 
                 <div class="row g-2 mb-3">
@@ -607,7 +682,12 @@
                     </div>
                     <div class="col-md-5">
                         <label for="bulkCount" class="form-label small fw-semibold text-dark">Jumlah Unit <span class="text-danger">*</span></label>
-                        <input type="number" name="jumlah_unit" id="bulkCount" class="form-control" value="5" min="1" max="200" required>
+                        <input type="text" name="jumlah_unit" id="bulkCount"
+                               class="form-control {{ $isAddError && $errors->has('jumlah_unit') ? 'is-invalid' : '' }}"
+                               value="{{ $isAddError ? old('jumlah_unit') : '5' }}">
+                        @if ($isAddError && $errors->has('jumlah_unit'))
+                            <div class="invalid-feedback">{{ $errors->first('jumlah_unit') }}</div>
+                        @endif
                     </div>
                 </div>
 
@@ -621,25 +701,42 @@
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark">Lokasi Rak</label>
-                    <select name="rak_id" class="form-select">
+                    <select name="rak_id" class="form-select {{ $isAddError && $errors->has('rak_id') ? 'is-invalid' : '' }}">
                         <option value="">-- Belum Ditempatkan --</option>
                         @foreach ($raks as $r)
-                            <option value="{{ $r->id }}">{{ $r->kode_rak }} - {{ $r->nama_rak }}</option>
+                            <option value="{{ $r->id }}" {{ $isAddError && (string) old('rak_id') === (string) $r->id ? 'selected' : '' }}>
+                                {{ $r->kode_rak }} - {{ $r->nama_rak }}
+                            </option>
                         @endforeach
                     </select>
+                    @if ($isAddError && $errors->has('rak_id'))
+                        <div class="invalid-feedback">{{ $errors->first('rak_id') }}</div>
+                    @endif
                 </div>
 
                 <div class="row g-2 mb-0">
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-dark">Kondisi Fisik</label>
-                        <input type="text" name="book_condition" class="form-control" value="Baik">
+                        <label class="form-label small fw-semibold text-dark">Kondisi Fisik <span class="text-danger">*</span></label>
+                        <select name="book_condition" class="form-select {{ $isAddError && $errors->has('book_condition') ? 'is-invalid' : '' }}">
+                            <option value="">-- Pilih Kondisi --</option>
+                            <option value="Baik" {{ ($isAddError ? old('book_condition') : 'Baik') === 'Baik' ? 'selected' : '' }}>Baik</option>
+                            <option value="Rusak" {{ ($isAddError ? old('book_condition') : '') === 'Rusak' ? 'selected' : '' }}>Rusak</option>
+                            <option value="Hilang" {{ ($isAddError ? old('book_condition') : '') === 'Hilang' ? 'selected' : '' }}>Hilang</option>
+                        </select>
+                        @if ($isAddError && $errors->has('book_condition'))
+                            <div class="invalid-feedback">{{ $errors->first('book_condition') }}</div>
+                        @endif
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-dark">Status Awal <span class="text-danger">*</span></label>
-                        <select name="status" class="form-select" required>
-                            <option value="available" selected>Available (Tersedia)</option>
-                            <option value="maintenance">Maintenance (Perawatan)</option>
+                        <select name="status" class="form-select {{ $isAddError && $errors->has('status') ? 'is-invalid' : '' }}">
+                            <option value="">-- Pilih Status --</option>
+                            <option value="available" {{ ($isAddError ? old('status') : 'available') === 'available' ? 'selected' : '' }}>Available (Tersedia)</option>
+                            <option value="maintenance" {{ ($isAddError ? old('status') : '') === 'maintenance' ? 'selected' : '' }}>Maintenance (Perawatan)</option>
                         </select>
+                        @if ($isAddError && $errors->has('status'))
+                            <div class="invalid-feedback">{{ $errors->first('status') }}</div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -652,12 +749,15 @@
         </form>
     </div>
 </div>
+
+<script type="application/json" id="bookCodeMetaData">@json($bookCodeMeta ?? [])</script>
 @endsection
 
 @push('scripts')
 <script>
-    (function () {
-        const bookCodeMeta = JSON.parse('@json($bookCodeMeta ?? [])');
+    document.addEventListener('DOMContentLoaded', function () {
+        const metaEl = document.getElementById('bookCodeMetaData');
+        const bookCodeMeta = metaEl ? JSON.parse(metaEl.textContent || '{}') : {};
 
         const bookSelect = document.getElementById('bulkBookId');
         const prefixDisplay = document.getElementById('bulkPrefixDisplay');
@@ -681,14 +781,16 @@
 
         function updatePreview() {
             const selectedBookId = bookSelect ? bookSelect.value : '';
-            const count = Math.max(1, parseInt(countInput.value || '1', 10));
+            const count = Math.max(1, parseInt(countInput ? countInput.value : '1', 10) || 1);
 
             if (!selectedBookId || !bookCodeMeta[selectedBookId]) {
                 if (prefixDisplay) prefixDisplay.textContent = '-';
                 if (previewInfoEl) {
                     previewInfoEl.textContent = 'Pratinjau Kode Otomatis:';
                 }
-                previewEl.textContent = 'Pilih judul buku terlebih dahulu...';
+                if (previewEl) {
+                    previewEl.textContent = 'Pilih judul buku terlebih dahulu...';
+                }
                 return;
             }
 
@@ -709,10 +811,12 @@
                     : 'Pratinjau Kode Otomatis (Mulai unit pertama):';
             }
 
-            if (count === 1) {
-                previewEl.textContent = `${rawPrefix}-${pad3(start)} (1 unit)`;
-            } else {
-                previewEl.textContent = `${rawPrefix}-${pad3(start)} s/d ${rawPrefix}-${pad3(end)} (${count} unit)`;
+            if (previewEl) {
+                if (count === 1) {
+                    previewEl.textContent = `${rawPrefix}-${pad3(start)} (1 unit)`;
+                } else {
+                    previewEl.textContent = `${rawPrefix}-${pad3(start)} s/d ${rawPrefix}-${pad3(end)} (${count} unit)`;
+                }
             }
         }
 
@@ -725,6 +829,13 @@
         }
 
         updatePreview();
-    })();
+
+        // Buka kembali modal secara otomatis jika terjadi error validasi dari controller
+        document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
+            }
+        });
+    });
 </script>
 @endpush

@@ -14,7 +14,7 @@ return new class extends Migration
             $table->integer('rak_id')->nullable();
             $table->string('copy_code', 50)->unique('copy_code')->comment('Kode barcode / unik eksemplar');
             $table->enum('status', ['available', 'borrowed', 'maintenance', 'lost'])->default('available');
-            $table->string('book_condition', 50)->nullable()->comment('Kondisi buku (misal: Baik, Rusak)');
+            $table->enum('book_condition', ['Baik', 'Rusak', 'Hilang'])->default('Baik')->comment('Kondisi fisik buku: Baik, Rusak, Hilang');
             $table->timestamp('created_at')->nullable()->useCurrent();
             $table->timestamp('updated_at')->nullable()->useCurrent()->useCurrentOnUpdate();
             $table->softDeletes();

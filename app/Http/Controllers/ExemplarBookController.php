@@ -7,6 +7,8 @@ use App\Models\ExemplarBook;
 use App\Models\RakBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ExemplarBookController extends Controller
 {
@@ -77,18 +79,23 @@ class ExemplarBookController extends Controller
     {
         $search = $request->input('search');
         $status = $request->input('status');
+        $condition = $request->input('book_condition');
 
         $exemplars = ExemplarBook::with(['book', 'rak'])
             ->when($search, function ($query, $search) {
-                $query->where('copy_code', 'like', "%{$search}%")
-                    ->orWhereHas('book', fn($q) => $q->where('title', 'like', "%{$search}%"));
+                $query->where(function ($q) use ($search) {
+                    $q->where('copy_code', 'like', "%{$search}%")
+                      ->orWhereHas('book', fn($bq) => $bq->where('title', 'like', "%{$search}%"));
+                });
             })
             ->when($status, fn($query, $status) => $query->where('status', $status))
+            ->when($condition, fn($query, $condition) => $query->where('book_condition', $condition))
             ->latest()
             ->paginate(10);
 
         $books = Book::orderBy('title')->get();
         $raks = RakBook::orderBy('kode_rak')->get();
+        $conditions = ExemplarBook::CONDITIONS;
 
         // Ambil seluruh kode (termasuk soft-deleted) untuk mendeteksi nomor urut terakhir tiap prefix
         $allCopies = ExemplarBook::withTrashed()->select('book_id', 'copy_code')->get();
@@ -110,7 +117,7 @@ class ExemplarBookController extends Controller
             }
 
             $bookCodeMeta[$b->id] = [
-                'prefix' => $prefix,
+                'prefix'      => $prefix,
                 'last_number' => $maxNumber,
             ];
         }
@@ -119,8 +126,10 @@ class ExemplarBookController extends Controller
             'exemplars',
             'books',
             'raks',
+            'conditions',
             'search',
             'status',
+            'condition',
             'bookCodeMeta'
         ));
     }
@@ -128,15 +137,37 @@ class ExemplarBookController extends Controller
     // Bulk Insert Unit Eksemplar Fisik (Kunci Prefix Otomatis & Lanjut dari Nomor Terakhir)
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'book_id' => ['required', 'exists:books,id'],
-            'rak_id' => ['nullable', 'exists:rak_book,id'],
-            'jumlah_unit' => ['required', 'integer', 'min:1', 'max:200'],
-            'book_condition' => ['nullable', 'string', 'max:50'],
-            'status' => ['required', 'in:available,borrowed,maintenance,lost'],
+        $validator = Validator::make($request->all(), [
+            'book_id'        => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'rak_id'         => ['nullable', Rule::exists('rak_book', 'id')->whereNull('deleted_at')],
+            'jumlah_unit'    => ['required', 'integer', 'min:1', 'max:200'],
+            'book_condition' => ['required', Rule::in(ExemplarBook::CONDITIONS)],
+            'status'         => ['required', Rule::in(ExemplarBook::STATUSES)],
+        ], [
+            'book_id.required'        => 'Judul buku wajib dipilih.',
+            'book_id.exists'          => 'Judul buku yang dipilih tidak valid atau sudah dihapus.',
+            'rak_id.exists'           => 'Lokasi rak buku tidak valid atau sudah dihapus.',
+            'jumlah_unit.required'    => 'Jumlah unit eksemplar wajib diisi.',
+            'jumlah_unit.integer'     => 'Jumlah unit harus berupa angka bulat.',
+            'jumlah_unit.min'         => 'Jumlah unit minimal 1 eksemplar.',
+            'jumlah_unit.max'         => 'Jumlah unit maksimal 200 eksemplar dalam sekali input.',
+            'book_condition.required' => 'Kondisi fisik buku wajib dipilih.',
+            'book_condition.in'       => 'Kondisi fisik buku harus berupa Baik, Rusak, atau Hilang.',
+            'status.required'         => 'Status ketersediaan eksemplar wajib dipilih.',
+            'status.in'               => 'Status ketersediaan eksemplar tidak valid.',
         ]);
 
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']));
+        }
+
+        $validated = $validator->validated();
         $book = Book::findOrFail($validated['book_id']);
+
+        // Jika kondisi fisik dipilih "Hilang", otomatis sesuaikan status menjadi "lost"
+        $statusFinal = ($validated['book_condition'] === 'Hilang') ? 'lost' : $validated['status'];
 
         // Kunci awalan kode agar selalu otomatis dari Inisial Judul + 3 Digit Akhir ISBN
         $prefix = $this->buildBookCodePrefix($book);
@@ -152,19 +183,19 @@ class ExemplarBookController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($validated, $codesToInsert) {
+            DB::transaction(function () use ($validated, $codesToInsert, $statusFinal) {
                 $now = now();
                 $rows = [];
 
                 foreach ($codesToInsert as $code) {
                     $rows[] = [
-                        'book_id' => $validated['book_id'],
-                        'rak_id' => $validated['rak_id'] ?: null,
-                        'copy_code' => $code,
-                        'book_condition' => $validated['book_condition'] ?: 'Baik',
-                        'status' => $validated['status'],
-                        'created_at' => $now,
-                        'updated_at' => $now,
+                        'book_id'        => $validated['book_id'],
+                        'rak_id'         => $validated['rak_id'] ?: null,
+                        'copy_code'      => $code,
+                        'book_condition' => $validated['book_condition'],
+                        'status'         => $statusFinal,
+                        'created_at'     => $now,
+                        'updated_at'     => $now,
                     ];
                 }
 
@@ -180,20 +211,42 @@ class ExemplarBookController extends Controller
 
             return redirect()->route('exemplars.index')->with('success', $pesan);
         } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal memproses bulk insert eksemplar: ' . $e->getMessage());
+            return back()
+                ->withInput(array_merge($request->all(), ['_modal' => 'add']))
+                ->with('error', 'Gagal memproses bulk insert eksemplar: ' . $e->getMessage());
         }
     }
 
     public function update(Request $request, ExemplarBook $exemplar)
     {
-        $validated = $request->validate([
-            'book_id' => ['required', 'exists:books,id'],
-            'rak_id' => ['nullable', 'exists:rak_book,id'],
-            'book_condition' => ['nullable', 'string', 'max:50'],
-            'status' => ['required', 'in:available,borrowed,maintenance,lost'],
+        $validator = Validator::make($request->all(), [
+            'book_id'        => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'rak_id'         => ['nullable', Rule::exists('rak_book', 'id')->whereNull('deleted_at')],
+            'book_condition' => ['required', Rule::in(ExemplarBook::CONDITIONS)],
+            'status'         => ['required', Rule::in(ExemplarBook::STATUSES)],
+        ], [
+            'book_id.required'        => 'Judul buku wajib dipilih.',
+            'book_id.exists'          => 'Judul buku yang dipilih tidak valid atau sudah dihapus.',
+            'rak_id.exists'           => 'Lokasi rak buku tidak valid atau sudah dihapus.',
+            'book_condition.required' => 'Kondisi fisik buku wajib dipilih.',
+            'book_condition.in'       => 'Kondisi fisik buku harus berupa Baik, Rusak, atau Hilang.',
+            'status.required'         => 'Status ketersediaan eksemplar wajib dipilih.',
+            'status.in'               => 'Status ketersediaan eksemplar tidak valid.',
         ]);
 
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $exemplar->id]));
+        }
+
+        $validated = $validator->validated();
         $oldBookId = $exemplar->book_id;
+
+        // Jika kondisi fisik diubah menjadi "Hilang", pastikan status ikut menjadi "lost"
+        if ($validated['book_condition'] === 'Hilang') {
+            $validated['status'] = 'lost';
+        }
 
         // Jika judul buku diubah pada saat edit, generate ulang copy_code otomatis sesuai buku baru
         if ((int) $oldBookId !== (int) $validated['book_id']) {
@@ -235,7 +288,7 @@ class ExemplarBookController extends Controller
                 ->count();
 
             $book->update([
-                'total_stok' => $total,
+                'total_stok'    => $total,
                 'stok_tersedia' => $tersedia,
             ]);
         }

@@ -11,6 +11,10 @@ class ExemplarBook extends Model
 
     protected $table = 'exemplar_book';
 
+    public const CONDITIONS = ['Baik', 'Rusak', 'Hilang'];
+
+    public const STATUSES = ['available', 'borrowed', 'maintenance', 'lost'];
+
     protected $fillable = [
         'book_id',
         'rak_id',
@@ -21,12 +25,12 @@ class ExemplarBook extends Model
 
     public function book()
     {
-        return $this->belongsTo(Book::class, 'book_id');
+        return $this->belongsTo(Book::class, 'book_id')->withTrashed();
     }
 
     public function rak()
     {
-        return $this->belongsTo(RakBook::class, 'rak_id');
+        return $this->belongsTo(RakBook::class, 'rak_id')->withTrashed();
     }
 
     public function detailPeminjaman()
