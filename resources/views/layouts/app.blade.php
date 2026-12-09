@@ -6,6 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - Sistem Informasi Perpustakaan</title>
 
+    {{-- Favicon / Ikon Tab Browser untuk Setiap Halaman --}}
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230B192C'/%3E%3Cstop offset='100%25' stop-color='%23525CEB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19a4 4 0 0 1 4-4h9v34h-9a4 4 0 0 0-4 4V19zm28 0a4 4 0 0 0-4-4h-9v34h9a4 4 0 0 1 4 4V19z' fill='%23ffffff'/%3E%3C/svg%3E">
+
     {{-- Google Fonts: Plus Jakarta Sans untuk kesan formal & modern --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,6 +159,21 @@
         .sidebar-backdrop.show {
             opacity: 1;
             visibility: visible;
+        }
+
+        /* Ikon Judul Halaman di Navbar Atas */
+        .page-title-icon-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 0.6rem;
+            background: linear-gradient(135deg, rgba(11, 25, 44, 0.08) 0%, rgba(82, 92, 235, 0.14) 100%);
+            color: var(--color-needlepoint);
+            border: 1px solid rgba(82, 92, 235, 0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
         }
 
         /*Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove)*/
@@ -318,6 +336,28 @@
     $isKatalogActive = request()->routeIs('anggota.katalog') || request()->routeIs('books.show');
     $isPinjamanActive = request()->routeIs('anggota.dashboard') || request()->routeIs('anggota.pinjaman') || request()->routeIs('peminjaman.show');
     $isProfileActive = request()->routeIs('profile.*');
+
+    // Pemetaan ikon otomatis berdasarkan route halaman aktif (bisa di-override dengan @section('page-icon', 'bi-...'))
+    $autoPageIcon = match (true) {
+        request()->routeIs('dashboard')            => 'bi-speedometer2',
+        request()->routeIs('books.*')              => 'bi-book-half',
+        request()->routeIs('exemplars.*')          => 'bi-upc-scan',
+        request()->routeIs('categories.*')         => 'bi-tags-fill',
+        request()->routeIs('publishers.*')         => 'bi-building',
+        request()->routeIs('authors.*')            => 'bi-pen-fill',
+        request()->routeIs('rak.*')                => 'bi-bookshelf',
+        request()->routeIs('members.*')            => 'bi-people-fill',
+        request()->routeIs('users.*')              => 'bi-person-badge-fill',
+        request()->routeIs('peminjaman.*')         => 'bi-journal-arrow-up',
+        request()->routeIs('pengembalian.*')       => 'bi-journal-check',
+        request()->routeIs('denda.*')              => 'bi-cash-coin',
+        request()->routeIs('berkas-digital.*')     => 'bi-file-earmark-pdf-fill',
+        request()->routeIs('laporan.*')            => 'bi-file-earmark-bar-graph-fill',
+        request()->routeIs('profile.*')            => 'bi-person-gear',
+        request()->routeIs('anggota.katalog')      => 'bi-shop',
+        request()->routeIs('anggota.dashboard')    => 'bi-journal-bookmark-fill',
+        default                                    => 'bi-journal-richtext',
+    };
 @endphp
 <body class="{{ !$isAnggota ? 'has-sidebar' : '' }}" 
       data-success="{{ session('success') }}" 
@@ -341,9 +381,14 @@
                                     style="width: 36px; height: 36px; border-radius: 0.6rem; border-color: #cbd5e1;">
                                 <i class="bi bi-list fs-5 text-dark"></i>
                             </button>
-                            <h5 class="mb-0 fw-bold text-truncate" style="color: #0B192C; font-size: 1.05rem; letter-spacing: -0.2px;">
-                                @yield('page-title', 'Dashboard')
-                            </h5>
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span class="page-title-icon-badge">
+                                    <i class="bi @yield('page-icon', $autoPageIcon)"></i>
+                                </span>
+                                <h5 class="mb-0 fw-bold text-truncate" style="color: #0B192C; font-size: 1.05rem; letter-spacing: -0.2px;">
+                                    @yield('page-title', 'Dashboard')
+                                </h5>
+                            </div>
                         @else
                             <a href="{{ route('anggota.katalog') }}" class="text-decoration-none d-flex align-items-center gap-2 text-dark fw-bold">
                                 <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
@@ -353,7 +398,10 @@
                                 <span class="text-nowrap" style="font-size: 1.02rem; letter-spacing: -0.2px; color: #0B192C;">E-Perpustakaan</span>
                             </a>
                             <span class="text-muted opacity-50 d-none d-lg-inline">|</span>
-                            <span class="text-secondary small fw-semibold d-none d-lg-inline text-truncate">@yield('page-title', 'Katalog')</span>
+                            <span class="text-secondary small fw-semibold d-none d-lg-inline-flex align-items-center gap-1 text-truncate">
+                                <i class="bi @yield('page-icon', $autoPageIcon) text-primary"></i>
+                                <span>@yield('page-title', 'Katalog')</span>
+                            </span>
                         @endif
                     </div>
 

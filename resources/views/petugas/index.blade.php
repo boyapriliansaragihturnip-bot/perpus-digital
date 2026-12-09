@@ -2,6 +2,7 @@
 
 @section('title', 'Manajemen Petugas')
 @section('page-title', 'Manajemen Akun Petugas Perpustakaan')
+@section('hide-global-errors', true)
 
 @push('styles')
 <style>
@@ -165,7 +166,6 @@
             gap: 0.85rem !important;
         }
 
-        /* Wrapper Kanan (Search + Tombol Tambah) */
         .header-actions-wrapper {
             width: 100% !important;
             flex-direction: column !important;
@@ -173,7 +173,6 @@
             gap: 0.55rem !important;
         }
 
-        /* Search Bar 1 Baris Rapi & Proporsional */
         .search-group {
             width: 100% !important;
             display: flex !important;
@@ -199,7 +198,6 @@
             flex-shrink: 0;
         }
 
-        /* Tombol Utama Daftarkan Petugas Full-Width & Ergonomis */
         .btn-add-mobile {
             width: 100% !important;
             height: 40px !important;
@@ -209,7 +207,6 @@
             font-size: 0.875rem !important;
         }
 
-        /* Tabel Ringkas Tanpa Geser Samping */
         .table-formal thead th,
         .table-formal tbody td {
             padding: 0.75rem 0.75rem !important;
@@ -224,7 +221,6 @@
             font-size: 0.7rem;
         }
 
-        /* Kolom Aksi Seragam di Sisi Kanan */
         .table-formal tbody td:last-child {
             vertical-align: top !important;
             padding-top: 0.8rem !important;
@@ -247,7 +243,6 @@
             gap: 0.3rem;
         }
 
-        /* Pagination Rapi di Tengah */
         .formal-card > .bg-light.border-top {
             flex-direction: column !important;
             text-align: center !important;
@@ -265,7 +260,6 @@
             border-radius: 0.45rem !important;
         }
 
-        /* Modal & Tombol Modal Sejajar 50:50 */
         .modal-dialog {
             margin: 0.75rem !important;
         }
@@ -283,25 +277,6 @@
 @endpush
 
 @section('content')
-{{-- Notifikasi Sukses & Validasi Error --}}
-@if (session('success'))
-    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
-        <i class="bi bi-check-circle-fill fs-5"></i>
-        <div>{{ session('success') }}</div>
-    </div>
-@endif
-
-@if ($errors->any())
-    <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 animate-section">
-        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal Menyimpan Akun Petugas:</div>
-        <ul class="mb-0 small">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 <div class="formal-card animate-section">
     {{-- Header Kartu --}}
     <div class="formal-card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
@@ -474,11 +449,16 @@
     @endif
 </div>
 
-{{-- Modal Edit Petugas --}}
+{{-- Modal Edit Petugas (Validasi Server-Side Penuh) --}}
 @foreach ($petugasList as $ptg)
-<div class="modal fade auto-focus-modal" id="editPetugasModal{{ $ptg->id }}" tabindex="-1" aria-hidden="true">
+@php
+    $isEditError = old('_modal') === 'edit_' . $ptg->id;
+@endphp
+<div class="modal fade auto-focus-modal" id="editPetugasModal{{ $ptg->id }}" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isEditError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('petugas.update', $ptg->id) }}" method="POST" class="modal-content modal-content-formal border-0 shadow-lg">
+        <form action="{{ route('petugas.update', $ptg->id) }}" method="POST"
+              class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
             @csrf
             @method('PUT')
             <div class="modal-header modal-header-formal text-white py-3">
@@ -492,16 +472,24 @@
                     <label for="edit_nama_{{ $ptg->id }}" class="form-label small fw-semibold text-dark">
                         Nama Lengkap <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="edit_nama_{{ $ptg->id }}" name="nama_lengkap" class="form-control"
-                           value="{{ $ptg->nama_lengkap }}" required>
+                    <input type="text" id="edit_nama_{{ $ptg->id }}" name="nama_lengkap"
+                           class="form-control {{ $isEditError && $errors->has('nama_lengkap') ? 'is-invalid' : '' }}"
+                           value="{{ $isEditError ? old('nama_lengkap') : $ptg->nama_lengkap }}">
+                    @if ($isEditError && $errors->has('nama_lengkap'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_lengkap') }}</div>
+                    @endif
                 </div>
 
                 <div class="mb-3">
                     <label for="edit_email_{{ $ptg->id }}" class="form-label small fw-semibold text-dark">
                         Email Login <span class="text-danger">*</span>
                     </label>
-                    <input type="email" id="edit_email_{{ $ptg->id }}" name="email" class="form-control"
-                           value="{{ $ptg->email }}" required>
+                    <input type="text" id="edit_email_{{ $ptg->id }}" name="email"
+                           class="form-control {{ $isEditError && $errors->has('email') ? 'is-invalid' : '' }}"
+                           value="{{ $isEditError ? old('email') : $ptg->email }}">
+                    @if ($isEditError && $errors->has('email'))
+                        <div class="invalid-feedback">{{ $errors->first('email') }}</div>
+                    @endif
                 </div>
 
                 <div class="mb-3">
@@ -509,11 +497,15 @@
                         Password Baru <span class="text-muted fw-normal">(Kosongkan jika tidak diubah)</span>
                     </label>
                     <div class="input-group">
-                        <input type="password" id="edit_pass_{{ $ptg->id }}" name="password" class="form-control"
-                               placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password">
+                        <input type="password" id="edit_pass_{{ $ptg->id }}" name="password"
+                               class="form-control {{ $isEditError && $errors->has('password') ? 'is-invalid' : '' }}"
+                               placeholder="Minimal 6 karakter" autocomplete="new-password">
                         <button type="button" class="btn btn-outline-secondary toggle-password" data-target="#edit_pass_{{ $ptg->id }}" title="Tampilkan/Sembunyikan Password">
                             <i class="bi bi-eye"></i>
                         </button>
+                        @if ($isEditError && $errors->has('password'))
+                            <div class="invalid-feedback">{{ $errors->first('password') }}</div>
+                        @endif
                     </div>
                 </div>
 
@@ -521,11 +513,18 @@
                     <label for="edit_status_{{ $ptg->id }}" class="form-label small fw-semibold text-dark">
                         Status Akun <span class="text-danger">*</span>
                     </label>
-                    <select id="edit_status_{{ $ptg->id }}" name="status" class="form-select" required>
-                        <option value="active" {{ $ptg->status == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
-                        <option value="inactive" {{ $ptg->status == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
-                        <option value="suspended" {{ $ptg->status == 'suspended' ? 'selected' : '' }}>Suspended (Ditangguhkan)</option>
+                    @php
+                        $selectedEditStatus = $isEditError ? old('status') : $ptg->status;
+                    @endphp
+                    <select id="edit_status_{{ $ptg->id }}" name="status"
+                            class="form-select {{ $isEditError && $errors->has('status') ? 'is-invalid' : '' }}">
+                        <option value="active" {{ $selectedEditStatus == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
+                        <option value="inactive" {{ $selectedEditStatus == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
+                        <option value="suspended" {{ $selectedEditStatus == 'suspended' ? 'selected' : '' }}>Suspended (Ditangguhkan)</option>
                     </select>
+                    @if ($isEditError && $errors->has('status'))
+                        <div class="invalid-feedback">{{ $errors->first('status') }}</div>
+                    @endif
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-3 px-sm-4 py-3">
@@ -539,10 +538,15 @@
 </div>
 @endforeach
 
-{{-- Modal Tambah Petugas oleh Admin --}}
-<div class="modal fade auto-focus-modal" id="addPetugasModal" tabindex="-1" aria-hidden="true">
+{{-- Modal Tambah Petugas oleh Admin (Validasi Server-Side Penuh) --}}
+@php
+    $isAddError = old('_modal') === 'add';
+@endphp
+<div class="modal fade auto-focus-modal" id="addPetugasModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('petugas.store') }}" method="POST" class="modal-content modal-content-formal border-0 shadow-lg">
+        <form action="{{ route('petugas.store') }}" method="POST"
+              class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
             @csrf
             <div class="modal-header modal-header-formal text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -555,16 +559,24 @@
                     <label for="add_nama" class="form-label small fw-semibold text-dark">
                         Nama Lengkap Petugas <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="add_nama" name="nama_lengkap" class="form-control"
-                           value="{{ old('nama_lengkap') }}" placeholder="Contoh: Budi Santoso, S.I.Pust." required>
+                    <input type="text" id="add_nama" name="nama_lengkap"
+                           class="form-control {{ $isAddError && $errors->has('nama_lengkap') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('nama_lengkap') : '' }}" placeholder="Contoh: Budi Santoso, S.I.Pust.">
+                    @if ($isAddError && $errors->has('nama_lengkap'))
+                        <div class="invalid-feedback">{{ $errors->first('nama_lengkap') }}</div>
+                    @endif
                 </div>
 
                 <div class="mb-3">
                     <label for="add_email" class="form-label small fw-semibold text-dark">
                         Email Login <span class="text-danger">*</span>
                     </label>
-                    <input type="email" id="add_email" name="email" class="form-control"
-                           value="{{ old('email') }}" placeholder="petugas@perpustakaan.ac.id" required>
+                    <input type="text" id="add_email" name="email"
+                           class="form-control {{ $isAddError && $errors->has('email') ? 'is-invalid' : '' }}"
+                           value="{{ $isAddError ? old('email') : '' }}" placeholder="petugas@perpustakaan.ac.id">
+                    @if ($isAddError && $errors->has('email'))
+                        <div class="invalid-feedback">{{ $errors->first('email') }}</div>
+                    @endif
                 </div>
 
                 <div class="mb-3">
@@ -572,11 +584,15 @@
                         Password <span class="text-danger">*</span>
                     </label>
                     <div class="input-group">
-                        <input type="password" id="add_pass" name="password" class="form-control"
-                               placeholder="Minimal 6 karakter" minlength="6" required autocomplete="new-password">
+                        <input type="password" id="add_pass" name="password"
+                               class="form-control {{ $isAddError && $errors->has('password') ? 'is-invalid' : '' }}"
+                               placeholder="Minimal 6 karakter" autocomplete="new-password">
                         <button type="button" class="btn btn-outline-secondary toggle-password" data-target="#add_pass" title="Tampilkan/Sembunyikan Password">
                             <i class="bi bi-eye"></i>
                         </button>
+                        @if ($isAddError && $errors->has('password'))
+                            <div class="invalid-feedback">{{ $errors->first('password') }}</div>
+                        @endif
                     </div>
                 </div>
 
@@ -584,10 +600,14 @@
                     <label for="add_status" class="form-label small fw-semibold text-dark">
                         Status Awal <span class="text-danger">*</span>
                     </label>
-                    <select id="add_status" name="status" class="form-select" required>
-                        <option value="active" {{ old('status', 'active') == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
-                        <option value="inactive" {{ old('status') == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
+                    <select id="add_status" name="status"
+                            class="form-select {{ $isAddError && $errors->has('status') ? 'is-invalid' : '' }}">
+                        <option value="active" {{ ($isAddError ? old('status', 'active') : 'active') == 'active' ? 'selected' : '' }}>Active (Aktif)</option>
+                        <option value="inactive" {{ ($isAddError ? old('status') : '') == 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
                     </select>
+                    @if ($isAddError && $errors->has('status'))
+                        <div class="invalid-feedback">{{ $errors->first('status') }}</div>
+                    @endif
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-3 px-sm-4 py-3">
@@ -603,35 +623,41 @@
 
 @push('scripts')
 <script>
-    // Otomatis fokus ke kolom pertama saat modal terbuka
-    document.querySelectorAll('.auto-focus-modal').forEach(function (modalEl) {
-        modalEl.addEventListener('shown.bs.modal', function () {
-            const input = modalEl.querySelector('input[type="text"]');
-            if (input) {
-                input.focus();
-                const val = input.value;
-                input.value = '';
-                input.value = val;
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.auto-focus-modal').forEach(function (modalEl) {
+            modalEl.addEventListener('shown.bs.modal', function () {
+                const input = modalEl.querySelector('input[type="text"]');
+                if (input) {
+                    input.focus();
+                    const val = input.value;
+                    input.value = '';
+                    input.value = val;
+                }
+            });
+
+            // Buka kembali modal secara otomatis jika terjadi error validasi dari controller
+            if (modalEl.getAttribute('data-auto-open') === '1') {
+                new bootstrap.Modal(modalEl).show();
             }
         });
-    });
 
-    // Toggle lihat / sembunyikan password
-    document.querySelectorAll('.toggle-password').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const targetInput = document.querySelector(this.getAttribute('data-target'));
-            const icon = this.querySelector('i');
-            if (!targetInput) return;
+        // Toggle lihat / sembunyikan password
+        document.querySelectorAll('.toggle-password').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const targetInput = document.querySelector(this.getAttribute('data-target'));
+                const icon = this.querySelector('i');
+                if (!targetInput) return;
 
-            if (targetInput.type === 'password') {
-                targetInput.type = 'text';
-                icon.classList.remove('bi-eye');
-                icon.classList.add('bi-eye-slash');
-            } else {
-                targetInput.type = 'password';
-                icon.classList.remove('bi-eye-slash');
-                icon.classList.add('bi-eye');
-            }
+                if (targetInput.type === 'password') {
+                    targetInput.type = 'text';
+                    icon.classList.remove('bi-eye');
+                    icon.classList.add('bi-eye-slash');
+                } else {
+                    targetInput.type = 'password';
+                    icon.classList.remove('bi-eye-slash');
+                    icon.classList.add('bi-eye');
+                }
+            });
         });
     });
 </script>
