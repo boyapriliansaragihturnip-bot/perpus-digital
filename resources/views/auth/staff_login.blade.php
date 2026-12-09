@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal Staf (Admin &amp; Petugas) - E-Perpustakaan</title>
+
+    <!-- Favicon / Ikon Tab Browser Portal Staf -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F172A'/%3E%3Cstop offset='100%25' stop-color='%23B91C1C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14l16 7v11c0 10.5-6.8 20.2-16 23-9.2-2.8-16-12.5-16-23V21l16-7z' fill='%23ffffff'/%3E%3C/svg%3E">
+
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -139,6 +143,20 @@
         .auth-form-container {
             padding: 2.75rem 2.5rem;
             background-color: #ffffff;
+        }
+
+        .staff-title-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.08) 0%, rgba(185, 28, 28, 0.14) 100%);
+            color: var(--staff-accent);
+            border: 1px solid rgba(185, 28, 28, 0.22);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
         }
 
         .form-label {
@@ -337,9 +355,14 @@
 
             <!-- Panel Kanan: Form Login Staf -->
             <div class="col-md-7 auth-form-container">
-                <div class="mb-4">
-                    <h4 class="fw-bold text-dark mb-1">Masuk Dashboard Staf</h4>
-                    <p class="text-muted small mb-0">Akses terbatas hanya untuk admin dan petugas terdaftar.</p>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="staff-title-icon">
+                        <i class="bi bi-shield-lock"></i>
+                    </span>
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1">Masuk Dashboard Staf</h4>
+                        <p class="text-muted small mb-0">Akses terbatas hanya untuk admin dan petugas terdaftar.</p>
+                    </div>
                 </div>
 
                 <!-- Alert Sukses -->
@@ -360,7 +383,7 @@
                 </div>
                 @endif
 
-                <form action="{{ route('staff.login.process') }}" method="POST" id="staffLoginForm">
+                <form action="{{ route('staff.login.process') }}" method="POST" id="staffLoginForm" novalidate>
                     @csrf
 
                     <!-- Email Staf -->
@@ -369,17 +392,17 @@
                         <div class="input-group input-group-custom @error('email') border-danger @enderror">
                             <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
                             <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}"
-                                placeholder="Masukkan email admin" required autofocus>
+                                placeholder="Masukkan email admin" autofocus>
                         </div>
                     </div>
 
                     <!-- Password Staf -->
                     <div class="mb-4">
                         <label for="password" class="form-label fw-semibold">Password</label>
-                        <div class="input-group input-group-custom">
+                        <div class="input-group input-group-custom @error('password') border-danger @enderror">
                             <span class="input-group-text"><i class="bi bi-key"></i></span>
                             <input type="password" id="password" name="password" class="form-control"
-                                placeholder="Masukkan password staf" required>
+                                placeholder="Masukkan password staf">
                             <button type="button" class="btn-toggle-pass" id="togglePassword"
                                 title="Tampilkan/Sembunyikan Password">
                                 <i class="bi bi-eye" id="toggleIcon"></i>

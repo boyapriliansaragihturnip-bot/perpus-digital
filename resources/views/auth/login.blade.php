@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Anggota - E-Perpustakaan</title>
+
+    <!-- Favicon / Ikon Tab Browser -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230B192C'/%3E%3Cstop offset='100%25' stop-color='%232563EB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19a4 4 0 0 1 4-4h9v34h-9a4 4 0 0 0-4 4V19zm28 0a4 4 0 0 0-4-4h-9v34h9a4 4 0 0 1 4 4V19z' fill='%23ffffff'/%3E%3C/svg%3E">
+
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,6 +144,20 @@
         .auth-form-container {
             padding: 2.75rem 2.5rem;
             background-color: #ffffff;
+        }
+
+        .auth-title-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.1) 0%, rgba(37, 99, 235, 0.15) 100%);
+            color: var(--primary-color);
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
         }
 
         .form-label {
@@ -338,9 +356,14 @@
 
             <!-- Panel Kanan: Form Login -->
             <div class="col-md-7 auth-form-container">
-                <div class="mb-4">
-                    <h4 class="fw-bold text-dark mb-1">Selamat Datang Kembali</h4>
-                    <p class="text-muted small mb-0">Masuk menggunakan akun anggota perpustakaan Anda.</p>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="auth-title-icon">
+                        <i class="bi bi-person-badge"></i>
+                    </span>
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1">Selamat Datang Kembali</h4>
+                        <p class="text-muted small mb-0">Masuk menggunakan akun anggota perpustakaan Anda.</p>
+                    </div>
                 </div>
 
                 <!-- Alert Sukses -->
@@ -361,7 +384,7 @@
                 </div>
                 @endif
 
-                <form action="{{ route('login.process') }}" method="POST" id="loginForm">
+                <form action="{{ route('login.process') }}" method="POST" id="loginForm" novalidate>
                     @csrf
                     <!-- Email Input -->
                     <div class="mb-3">
@@ -369,17 +392,17 @@
                         <div class="input-group input-group-custom @error('email') border-danger @enderror">
                             <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                             <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}"
-                                placeholder="nama@email.com" required autofocus>
+                                placeholder="nama@email.com" autofocus>
                         </div>
                     </div>
 
                     <!-- Password Input -->
                     <div class="mb-3">
                         <label for="password" class="form-label fw-semibold">Password</label>
-                        <div class="input-group input-group-custom">
+                        <div class="input-group input-group-custom @error('password') border-danger @enderror">
                             <span class="input-group-text"><i class="bi bi-lock"></i></span>
                             <input type="password" class="form-control" id="password" name="password"
-                                placeholder="Masukkan password Anda" required>
+                                placeholder="Masukkan password Anda">
                             <button type="button" class="btn-toggle-pass" id="togglePassword"
                                 title="Tampilkan/Sembunyikan Password">
                                 <i class="bi bi-eye" id="toggleIcon"></i>

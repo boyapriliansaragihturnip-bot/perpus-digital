@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Anggota - Sistem Informasi Perpustakaan</title>
+
+    <!-- Favicon / Ikon Tab Browser -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230B192C'/%3E%3Cstop offset='100%25' stop-color='%232563EB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19a4 4 0 0 1 4-4h9v34h-9a4 4 0 0 0-4 4V19zm28 0a4 4 0 0 0-4-4h-9v34h9a4 4 0 0 1 4 4V19z' fill='%23ffffff'/%3E%3C/svg%3E">
+
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,6 +145,20 @@
         .auth-form-container {
             padding: 2.5rem 2.5rem;
             background-color: #ffffff;
+        }
+
+        .auth-title-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 0.75rem;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.1) 0%, rgba(37, 99, 235, 0.15) 100%);
+            color: var(--primary-color);
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
         }
 
         .form-label {
@@ -348,9 +366,14 @@
 
             <!-- Panel Kanan: Form Pendaftaran -->
             <div class="col-lg-8 col-md-7 auth-form-container">
-                <div class="mb-4">
-                    <h4 class="fw-bold text-dark mb-1">Formulir Pendaftaran</h4>
-                    <p class="text-muted small mb-0">Isi data diri Anda dengan benar untuk pembuatan akun.</p>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="auth-title-icon">
+                        <i class="bi bi-person-vcard"></i>
+                    </span>
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1">Formulir Pendaftaran</h4>
+                        <p class="text-muted small mb-0">Isi data diri Anda dengan benar untuk pembuatan akun.</p>
+                    </div>
                 </div>
 
                 <!-- Alert Validasi Error -->
@@ -367,7 +390,7 @@
                 </div>
                 @endif
 
-                <form action="{{ route('register.process') }}" method="POST" id="registerForm">
+                <form action="{{ route('register.process') }}" method="POST" id="registerForm" novalidate>
                     @csrf
 
                     <!-- Nama Lengkap -->
@@ -377,8 +400,7 @@
                         <div class="input-group input-group-custom @error('nama_lengkap') is-invalid-group @enderror">
                             <span class="input-group-text"><i class="bi bi-person"></i></span>
                             <input type="text" class="form-control" id="nama_lengkap" name="nama_lengkap"
-                                value="{{ old('nama_lengkap') }}" placeholder="Masukkan nama lengkap Anda"
-                                maxlength="100" required autofocus>
+                                value="{{ old('nama_lengkap') }}" placeholder="Masukkan nama lengkap Anda" autofocus>
                         </div>
                     </div>
 
@@ -390,7 +412,7 @@
                             <div class="input-group input-group-custom @error('email') is-invalid-group @enderror">
                                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                                 <input type="email" class="form-control" id="email" name="email"
-                                    value="{{ old('email') }}" placeholder="nama@email.com" maxlength="100" required>
+                                    value="{{ old('email') }}" placeholder="nama@email.com">
                             </div>
                         </div>
                         <div class="col-sm-6">
@@ -398,7 +420,7 @@
                             <div class="input-group input-group-custom @error('no_telepon') is-invalid-group @enderror">
                                 <span class="input-group-text"><i class="bi bi-telephone"></i></span>
                                 <input type="tel" class="form-control" id="no_telepon" name="no_telepon"
-                                    value="{{ old('no_telepon') }}" placeholder="0812xxxxxxxx" maxlength="20">
+                                    value="{{ old('no_telepon') }}" placeholder="0812xxxxxxxx">
                             </div>
                         </div>
                     </div>
@@ -421,7 +443,7 @@
                             <div class="input-group input-group-custom @error('password') is-invalid-group @enderror">
                                 <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                 <input type="password" class="form-control" id="password" name="password"
-                                    placeholder="Min. 6 karakter" minlength="6" required>
+                                    placeholder="Min. 6 karakter">
                                 <button type="button" class="btn-toggle-pass toggle-pass-btn" data-target="password"
                                     title="Tampilkan/Sembunyikan Password">
                                     <i class="bi bi-eye"></i>
@@ -434,8 +456,7 @@
                             <div class="input-group input-group-custom" id="confirmGroup">
                                 <span class="input-group-text"><i class="bi bi-shield-check"></i></span>
                                 <input type="password" class="form-control" id="password_confirmation"
-                                    name="password_confirmation" placeholder="Ketik ulang password" minlength="6"
-                                    required>
+                                    name="password_confirmation" placeholder="Ketik ulang password">
                                 <button type="button" class="btn-toggle-pass toggle-pass-btn"
                                     data-target="password_confirmation"
                                     title="Tampilkan/Sembunyikan Konfirmasi Password">
