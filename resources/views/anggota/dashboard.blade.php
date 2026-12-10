@@ -8,79 +8,160 @@
     :root {
         --lib-primary: #1e3a8a;
         --lib-secondary: #2563eb;
+        --lib-accent: #38bdf8;
         --lib-surface: #ffffff;
         --lib-bg-subtle: #f8fafc;
         --lib-border: #e2e8f0;
-        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Kartu Formal */
+    /* ==========================================================================
+       1. ANIMASI & KARTU FORMAL SKALA LEGA
+       ========================================================================== */
+    @keyframes fadeSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes floatOrb {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(-14px, 12px) scale(1.08); }
+    }
+
+    .animate-section {
+        opacity: 0;
+        animation: fadeSlideUp 0.5s var(--spring-ease) var(--delay, 0s) forwards;
+    }
+
     .formal-card {
-        border: 1px solid var(--lib-border);
-        border-radius: 1rem;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        border-radius: 1.35rem;
         background: var(--lib-surface);
-        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.06);
         overflow: hidden;
+        position: relative;
     }
 
     .formal-card-header {
-        background-color: #f8fafc;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         border-bottom: 1px solid var(--lib-border);
-        padding: 1.1rem 1.35rem;
+        padding: 1.4rem 1.75rem;
     }
 
-    .icon-box {
-        width: 38px;
-        height: 38px;
-        border-radius: 0.65rem;
+    .formal-card-header h5 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 0.15rem;
+    }
+
+    .formal-card-header .header-sub {
+        font-size: 0.92rem;
+        color: #64748b;
+    }
+
+    .icon-box-lg {
+        width: 48px;
+        height: 48px;
+        border-radius: 0.9rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.1rem;
+        font-size: 1.35rem;
         flex-shrink: 0;
     }
 
-    /* Sidebar Profil Anggota */
+    /* ==========================================================================
+       2. SIDEBAR PROFIL ANGGOTA & NAVIGASI TAB
+       ========================================================================== */
     .member-profile-banner {
-        background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 65%, #2563eb 100%);
+        background: linear-gradient(135deg, #090d16 0%, #172554 52%, #1d4ed8 100%);
         color: #ffffff;
-        padding: 1.75rem 1.25rem;
+        padding: 2.35rem 1.5rem 2rem;
         position: relative;
         overflow: hidden;
     }
-    .member-avatar-ring {
-        width: 72px;
-        height: 72px;
+
+    .member-profile-banner::before {
+        content: '';
+        position: absolute;
+        top: -35%;
+        right: -20%;
+        width: 230px;
+        height: 230px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.95);
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
+        animation: floatOrb 7s ease-in-out infinite alternate;
+        pointer-events: none;
+    }
+
+    .member-avatar-ring {
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #ffffff 0%, #eff6ff 100%);
         color: var(--lib-primary);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
-        border: 3px solid rgba(255, 255, 255, 0.3);
+        font-size: 2.2rem;
+        font-weight: 800;
+        box-shadow: 0 12px 26px rgba(9, 13, 22, 0.38);
+        border: 4px solid rgba(255, 255, 255, 0.35);
+        position: relative;
+        z-index: 1;
+        transition: transform 0.35s var(--spring-ease);
     }
-    .member-card-badge {
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        backdrop-filter: blur(6px);
-        color: #ffffff;
-        font-size: 0.78rem;
-        font-weight: 600;
-        padding: 0.3rem 0.85rem;
-        border-radius: 2rem;
-        display: inline-block;
+    .member-profile-banner:hover .member-avatar-ring {
+        transform: scale(1.05);
     }
 
-    /* Navigasi Tab Sidebar */
+    .member-name-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .member-email-text {
+        font-size: 0.92rem;
+    }
+
+    .member-card-badge {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: #ffffff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.88rem;
+        font-weight: 700;
+        padding: 0.45rem 1.1rem;
+        border-radius: 2rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        position: relative;
+        z-index: 1;
+    }
+
     .member-nav .list-group-item {
         border: none;
         border-bottom: 1px solid #f1f5f9;
-        padding: 0.9rem 1.25rem;
-        font-size: 0.9rem;
+        padding: 1.15rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 500;
         color: #334155;
         background-color: #ffffff;
-        transition: var(--smooth-transition);
+        transition: all 0.25s var(--spring-ease);
+    }
+    .member-nav .list-group-item i {
+        font-size: 1.15rem;
     }
     .member-nav .list-group-item:last-child {
         border-bottom: none;
@@ -88,76 +169,157 @@
     .member-nav .list-group-item:hover:not(.active) {
         background-color: #f8fafc;
         color: var(--lib-primary);
-        padding-left: 1.45rem;
+        padding-left: 1.7rem;
     }
     .member-nav .list-group-item.active {
-        background-color: #eff6ff;
+        background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
         color: var(--lib-primary);
         font-weight: 700;
-        border-left: 4px solid var(--lib-secondary);
+        border-left: 5px solid var(--lib-secondary);
     }
 
-    /* KPI Stat Cards */
+    /* ==========================================================================
+       3. KPI STAT CARDS & QUOTA PROGRESS
+       ========================================================================== */
     .stat-mini-card {
         border: 1px solid var(--lib-border);
-        border-radius: 0.95rem;
+        border-radius: 1.2rem;
         background: var(--lib-surface);
-        padding: 1.15rem 1.25rem;
-        box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.03);
-        transition: var(--smooth-transition);
+        padding: 1.5rem 1.55rem;
+        box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.05);
+        transition: all 0.3s var(--spring-ease);
+        position: relative;
+        overflow: hidden;
     }
     .stat-mini-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.08);
+        transform: translateY(-4px);
+        border-color: #bfdbfe;
+        box-shadow: 0 16px 32px -8px rgba(30, 58, 138, 0.13);
+    }
+    .stat-label {
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #64748b;
+        font-weight: 700;
+        margin-bottom: 0.2rem;
+    }
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .stat-desc {
+        font-size: 0.88rem;
+        color: #64748b;
+    }
+    .quota-progress {
+        height: 8px;
+        border-radius: 999px;
+        background-color: #e2e8f0;
+        overflow: hidden;
     }
 
-    /* Tabel Biodata & Riwayat */
-    .biodata-table th {
+    /* ==========================================================================
+       4. BIODATA & TABEL RIWAYAT PEMINJAMAN
+       ========================================================================== */
+    .biodata-grid-item {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.05rem;
+        padding: 1.2rem 1.35rem;
+        height: 100%;
+        transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+    .biodata-grid-item:hover {
+        background-color: #ffffff;
+        border-color: #cbd5e1;
+        transform: translateY(-2px);
+    }
+    .biodata-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
         color: #64748b;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+    .biodata-value {
+        font-size: 1.06rem;
         font-weight: 600;
-        font-size: 0.88rem;
-        padding: 0.75rem 0.5rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .biodata-table td {
         color: #0f172a;
-        font-size: 0.92rem;
-        padding: 0.75rem 0.5rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .biodata-table tr:last-child th,
-    .biodata-table tr:last-child td {
-        border-bottom: none;
+        line-height: 1.45;
     }
 
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
-        font-size: 0.76rem;
+        font-size: 0.82rem;
         text-transform: uppercase;
-        letter-spacing: 0.45px;
+        letter-spacing: 0.5px;
         font-weight: 700;
-        padding: 0.85rem 1.15rem;
+        padding: 1.05rem 1.35rem;
         border-bottom: 1px solid var(--lib-border);
     }
     .table-formal tbody td {
-        padding: 0.95rem 1.15rem;
+        padding: 1.15rem 1.35rem;
         border-bottom: 1px solid #f1f5f9;
-        font-size: 0.88rem;
+        font-size: 0.96rem;
+    }
+    .table-formal tbody tr {
+        transition: background-color 0.2s ease;
     }
     .table-formal tbody tr:hover {
         background-color: #f8fafc;
     }
 
+    /* Live Filter Riwayat */
+    .live-search-box {
+        display: flex;
+        align-items: center;
+        width: 260px;
+        height: 44px;
+        background-color: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.75rem;
+        padding: 0 0.85rem;
+        gap: 0.55rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .live-search-box:focus-within {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .live-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.94rem;
+        color: #0f172a;
+    }
+    .live-status-select {
+        height: 44px;
+        width: 185px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.75rem;
+        font-size: 0.94rem;
+        padding: 0 0.85rem;
+    }
+
     /* Status & Kode Pills */
     .trx-code-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         background-color: #eff6ff;
         color: var(--lib-primary);
         border: 1px solid #dbeafe;
         font-weight: 700;
-        font-size: 0.8rem;
-        padding: 0.3rem 0.6rem;
-        border-radius: 0.45rem;
+        font-size: 0.9rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 0.55rem;
         display: inline-block;
     }
     .copy-code-pill {
@@ -165,18 +327,18 @@
         color: #334155;
         border: 1px solid #e2e8f0;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.74rem;
-        padding: 0.1rem 0.4rem;
-        border-radius: 0.35rem;
+        font-size: 0.82rem;
+        padding: 0.16rem 0.52rem;
+        border-radius: 0.4rem;
     }
     .status-pill {
-        padding: 0.3rem 0.68rem;
+        padding: 0.42rem 0.9rem;
         border-radius: 2rem;
-        font-size: 0.76rem;
+        font-size: 0.84rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: 0.38rem;
     }
     .status-overdue {
         background-color: #fee2e2;
@@ -194,73 +356,87 @@
         border: 1px solid #bbf7d0;
     }
 
-    /* Form Controls */
-    .form-control {
-        border-color: #cbd5e1;
-        border-radius: 0.6rem;
-        transition: var(--smooth-transition);
+    /* Form Controls & Tombol */
+    .form-label-lg-custom {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.45rem;
     }
-    .form-control:focus {
+    .form-control-lg-custom {
+        min-height: 48px;
+        font-size: 0.98rem;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.75rem;
+        padding: 0.65rem 1rem;
+        transition: all 0.25s ease;
+    }
+    .form-control-lg-custom:focus {
         border-color: var(--lib-secondary);
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
+    .toggle-pwd-btn {
+        border: 1.5px solid #cbd5e1;
+        border-left: none;
+        border-radius: 0 0.75rem 0.75rem 0;
+        padding: 0 1rem;
+        font-size: 1.05rem;
+    }
 
-    /* Tombol Smooth */
     .btn-smooth {
-        border-radius: 0.6rem;
-        transition: var(--smooth-transition);
-        font-weight: 500;
+        border-radius: 0.75rem;
+        transition: all 0.28s var(--spring-ease);
+        font-weight: 600;
     }
-    .btn-smooth:hover {
-        transform: translateY(-1px);
+    .btn-smooth:hover:not(:disabled) {
+        transform: translateY(-2px);
     }
 
-    /* Animasi Masuk */
-    @keyframes fadeSlideUp {
-        from {
-            opacity: 0;
-            transform: translateY(12px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    .btn-primary-glow {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        border: none;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
     }
-    .animate-section {
-        animation: fadeSlideUp 0.4s ease forwards;
+    .btn-primary-glow:hover:not(:disabled) {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
+        box-shadow: 0 10px 20px rgba(30, 58, 138, 0.34);
+    }
+
+    /* Password Strength Bar */
+    .pwd-strength-track {
+        height: 6px;
+        border-radius: 999px;
+        background-color: #e2e8f0;
+        overflow: hidden;
+    }
+    .pwd-strength-fill {
+        height: 100%;
+        width: 0%;
+        transition: width 0.3s ease, background-color 0.3s ease;
     }
 
     /* Penyesuaian khusus layar HP (< 768px) */
     @media (max-width: 767.98px) {
         .formal-card-header {
-            padding: 1rem;
+            padding: 1.15rem 1.25rem;
         }
         .table-formal thead th,
         .table-formal tbody td {
-            padding: 0.75rem 0.75rem;
+            padding: 0.9rem 0.9rem;
         }
-        .biodata-table th,
-        .biodata-table td {
-            display: block;
-            width: 100% !important;
-            padding: 0.35rem 0;
-        }
-        .biodata-table th {
-            border-bottom: none;
-            font-size: 0.78rem;
-            padding-top: 0.65rem;
-        }
-        .biodata-table td {
-            padding-bottom: 0.65rem;
+        .live-search-box,
+        .live-status-select {
+            width: 100%;
+            height: 44px;
         }
         .trx-code-badge-sm {
-            padding: 0.16rem 0.45rem;
-            font-size: 0.72rem;
-            border-radius: 0.35rem;
+            padding: 0.25rem 0.55rem;
+            font-size: 0.8rem;
+            border-radius: 0.45rem;
         }
         .status-pill-sm {
-            padding: 0.18rem 0.5rem;
-            font-size: 0.7rem;
+            padding: 0.26rem 0.65rem;
+            font-size: 0.78rem;
         }
     }
 </style>
@@ -268,161 +444,211 @@
 
 @section('content')
 @php
-    // Tentukan tab aktif otomatis (jika habis submit ganti password, buka tab password)
     $activeTab = session('active_tab') ?? ($errors->has('current_password') || $errors->has('password') ? 'password' : 'profil');
+    $maksPinjam = (int) ($member->maksimal_peminjaman ?? 3);
+    $persenKuota = $maksPinjam > 0 ? min(100, round(($sedangDipinjam / $maksPinjam) * 100)) : 0;
+    $inisialNama = strtoupper(mb_substr(trim($user->nama_lengkap ?? 'A'), 0, 1));
 @endphp
 
 <div class="row g-4">
     {{-- Sidebar Menu Khusus Halaman Dashboard Anggota --}}
-    <div class="col-md-4 col-lg-3 animate-section">
+    <div class="col-lg-3 col-md-4 animate-section" style="--delay: 0s;">
         <div class="formal-card">
             <div class="member-profile-banner text-center">
                 <div class="member-avatar-ring mb-3">
-                    <i class="bi bi-person-fill fs-1"></i>
+                    {{ $inisialNama }}
                 </div>
-                <h6 class="fw-bold mb-1">{{ $user->nama_lengkap }}</h6>
-                <div class="small text-white-50 mb-2">{{ $user->email }}</div>
+                <h5 class="member-name-title mb-1 position-relative z-1">{{ $user->nama_lengkap }}</h5>
+                <div class="member-email-text text-white text-opacity-75 mb-3 position-relative z-1">{{ $user->email }}</div>
                 <span class="member-card-badge">
-                    <i class="bi bi-credit-card-2-front me-1"></i> {{ $member->no_kartu_anggota ?? '-' }}
+                    <i class="bi bi-credit-card-2-front text-info"></i>
+                    {{ $member->no_kartu_anggota ?? '-' }}
                 </span>
             </div>
 
             <div class="list-group list-group-flush nav member-nav" id="anggotaDashboardTabs" role="tablist">
                 <button type="button"
-                    class="list-group-item list-group-item-action d-flex align-items-center gap-2 {{ $activeTab === 'profil' ? 'active' : '' }}"
+                    class="list-group-item list-group-item-action d-flex align-items-center gap-3 {{ $activeTab === 'profil' ? 'active' : '' }}"
                     id="tab-profil-btn" data-bs-toggle="pill" data-bs-target="#tab-profil" role="tab">
-                    <i class="bi bi-person-vcard"></i> Profil Saya
+                    <i class="bi bi-person-vcard"></i>
+                    <span>Profil Saya</span>
                 </button>
 
                 <button type="button"
                     class="list-group-item list-group-item-action d-flex align-items-center justify-content-between {{ $activeTab === 'riwayat' ? 'active' : '' }}"
                     id="tab-riwayat-btn" data-bs-toggle="pill" data-bs-target="#tab-riwayat" role="tab">
-                    <span><i class="bi bi-clock-history me-2"></i> Riwayat Peminjaman</span>
+                    <span class="d-flex align-items-center gap-3">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Riwayat Peminjaman</span>
+                    </span>
                     @if ($sedangDipinjam > 0)
-                        <span class="badge bg-warning text-dark rounded-pill">{{ $sedangDipinjam }}</span>
+                        <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 fs-6">{{ $sedangDipinjam }}</span>
                     @endif
                 </button>
 
                 <button type="button"
-                    class="list-group-item list-group-item-action d-flex align-items-center gap-2 {{ $activeTab === 'password' ? 'active' : '' }}"
+                    class="list-group-item list-group-item-action d-flex align-items-center gap-3 {{ $activeTab === 'password' ? 'active' : '' }}"
                     id="tab-password-btn" data-bs-toggle="pill" data-bs-target="#tab-password" role="tab">
-                    <i class="bi bi-key"></i> Ganti Password
+                    <i class="bi bi-key"></i>
+                    <span>Ganti Password</span>
                 </button>
             </div>
         </div>
     </div>
 
     {{-- Konten Utama Tab Dashboard Anggota --}}
-    <div class="col-md-8 col-lg-9 animate-section" style="animation-delay: 0.06s;">
+    <div class="col-lg-9 col-md-8 animate-section" style="--delay: 0.08s;">
         <div class="tab-content" id="anggotaDashboardTabContent">
             {{-- TAB 1: PROFIL SAYA --}}
-            <div class="tab-pane fade {{ $activeTab === 'profil' ? 'show active' : '' }}" id="tab-profil"
-                role="tabpanel">
-                <div class="row g-3 mb-4">
+            <div class="tab-pane fade {{ $activeTab === 'profil' ? 'show active' : '' }}" id="tab-profil" role="tabpanel">
+                <div class="row g-3 g-lg-4 mb-4">
                     <div class="col-sm-4">
-                        <div class="stat-mini-card d-flex align-items-center gap-3">
-                            <span class="icon-box bg-primary bg-opacity-10 text-primary">
-                                <i class="bi bi-journal-check"></i>
-                            </span>
-                            <div>
-                                <div class="small text-muted fw-semibold" style="font-size: 0.74rem;">KUOTA PINJAM</div>
-                                <h5 class="fw-bold text-dark mb-0">{{ $member->maksimal_peminjaman ?? 3 }} Buku</h5>
+                        <div class="stat-mini-card h-100">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <span class="icon-box-lg bg-primary bg-opacity-10 text-primary">
+                                    <i class="bi bi-journal-check"></i>
+                                </span>
+                                <div>
+                                    <div class="stat-label">Kuota Pinjam</div>
+                                    <div class="stat-value">{{ $maksPinjam }} Buku</div>
+                                </div>
                             </div>
+                            <div class="stat-desc">Maksimal aktif bersamaan</div>
                         </div>
                     </div>
+
                     <div class="col-sm-4">
-                        <div class="stat-mini-card d-flex align-items-center gap-3">
-                            <span class="icon-box bg-warning bg-opacity-10 text-warning">
-                                <i class="bi bi-hourglass-split"></i>
-                            </span>
-                            <div>
-                                <div class="small text-muted fw-semibold" style="font-size: 0.74rem;">SEDANG DIPINJAM</div>
-                                <h5 class="fw-bold text-dark mb-0">{{ $sedangDipinjam }} Buku</h5>
-                            </div>
-                        </div>
-                    </div>
+    <div class="stat-mini-card h-100">
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <span class="icon-box-lg bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-hourglass-split"></i>
+            </span>
+            <div>
+                <div class="stat-label">Sedang Dipinjam</div>
+                <div class="stat-value">{{ $sedangDipinjam }} / {{ $maksPinjam }} Buku</div>
+            </div>
+        </div>
+        <div class="quota-progress mt-2">
+            <div class="h-100 quota-progress-bar {{ $sedangDipinjam >= $maksPinjam ? 'bg-danger' : 'bg-warning' }}"
+                 data-width="{{ $persenKuota }}"></div>
+        </div>
+    </div>
+</div>
+
                     <div class="col-sm-4">
-                        <div class="stat-mini-card d-flex align-items-center gap-3">
-                            <span class="icon-box bg-success bg-opacity-10 text-success">
-                                <i class="bi bi-bag-check-fill"></i>
-                            </span>
-                            <div>
-                                <div class="small text-muted fw-semibold" style="font-size: 0.74rem;">TOTAL TRANSAKSI</div>
-                                <h5 class="fw-bold text-dark mb-0">{{ $totalTransaksi }}x Pinjam</h5>
+                        <div class="stat-mini-card h-100">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <span class="icon-box-lg bg-success bg-opacity-10 text-success">
+                                    <i class="bi bi-bag-check-fill"></i>
+                                </span>
+                                <div>
+                                    <div class="stat-label">Total Transaksi</div>
+                                    <div class="stat-value">{{ $totalTransaksi }}x Pinjam</div>
+                                </div>
                             </div>
+                            <div class="stat-desc">Riwayat peminjaman tercatat</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="formal-card">
-                    <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="icon-box bg-primary bg-opacity-10 text-primary">
+                    <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="icon-box-lg bg-primary bg-opacity-10 text-primary">
                                 <i class="bi bi-person-lines-fill"></i>
                             </span>
                             <div>
-                                <h6 class="mb-0 fw-bold text-dark">Informasi Biodata &amp; Kartu Anggota</h6>
-                                <small class="text-muted">Detail identitas keanggotaan perpustakaan Anda</small>
+                                <h5>Informasi Biodata &amp; Kartu Anggota</h5>
+                                <div class="header-sub">Detail identitas keanggotaan perpustakaan Anda</div>
                             </div>
                         </div>
                         <span class="status-pill status-returned text-uppercase">
                             <i class="bi bi-patch-check-fill"></i> {{ $user->status }}
                         </span>
                     </div>
-                    <div class="card-body p-3 p-md-4">
-                        <table class="table biodata-table align-middle mb-0">
-                            <tr>
-                                <th width="195">No. Kartu Anggota</th>
-                                <td><span class="trx-code-badge">{{ $member->no_kartu_anggota ?? '-' }}</span></td>
-                            </tr>
-                            <tr>
-                                <th>Nama Lengkap</th>
-                                <td class="fw-semibold">{{ $user->nama_lengkap }}</td>
-                            </tr>
-                            <tr>
-                                <th>Alamat Email</th>
-                                <td class="text-break">{{ $user->email }}</td>
-                            </tr>
-                            <tr>
-                                <th>No. Telepon / WA</th>
-                                <td>{{ $member->no_telepon ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th>Alamat Lengkap</th>
-                                <td>{{ $member->alamat ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th>Terdaftar Sejak</th>
-                                <td>
-                                    <i class="bi bi-calendar3 text-muted me-1"></i>
-                                    {{ $user->created_at ? $user->created_at->format('d F Y') : '-' }}
-                                </td>
-                            </tr>
-                        </table>
+                    <div class="card-body p-4 p-lg-4">
+                        <div class="row g-3 g-lg-4">
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">No. Kartu Anggota</div>
+                                    <div class="biodata-value">
+                                        <span class="trx-code-badge">{{ $member->no_kartu_anggota ?? '-' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">Nama Lengkap</div>
+                                    <div class="biodata-value">{{ $user->nama_lengkap }}</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">Alamat Email</div>
+                                    <div class="biodata-value text-break">{{ $user->email }}</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">No. Telepon / WhatsApp</div>
+                                    <div class="biodata-value">{{ $member->no_telepon ?: '-' }}</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">Terdaftar Sejak</div>
+                                    <div class="biodata-value">
+                                        <i class="bi bi-calendar3 text-primary me-1"></i>
+                                        {{ $user->created_at ? $user->created_at->format('d F Y') : '-' }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="biodata-grid-item">
+                                    <div class="biodata-label">Alamat Lengkap</div>
+                                    <div class="biodata-value">{{ $member->alamat ?: '-' }}</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             {{-- TAB 2: RIWAYAT PEMINJAMAN --}}
-            <div class="tab-pane fade {{ $activeTab === 'riwayat' ? 'show active' : '' }}" id="tab-riwayat"
-                role="tabpanel">
+            <div class="tab-pane fade {{ $activeTab === 'riwayat' ? 'show active' : '' }}" id="tab-riwayat" role="tabpanel">
                 <div class="formal-card">
                     <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="icon-box bg-primary bg-opacity-10 text-primary">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="icon-box-lg bg-primary bg-opacity-10 text-primary">
                                 <i class="bi bi-clock-history"></i>
                             </span>
                             <div>
-                                <h6 class="mb-0 fw-bold text-dark">Riwayat Peminjaman Buku Anda</h6>
-                                <small class="text-muted">Daftar transaksi peminjaman aktif dan yang telah selesai</small>
+                                <h5>Riwayat Peminjaman Buku Anda</h5>
+                                <div class="header-sub">Daftar transaksi peminjaman aktif dan yang telah selesai</div>
                             </div>
                         </div>
-                        <a href="{{ route('anggota.katalog') }}" class="btn btn-primary btn-sm btn-smooth px-3 py-2 fw-semibold shadow-sm w-100 w-sm-auto text-center">
-                            <i class="bi bi-plus-circle-fill me-1"></i> Pinjam Buku
-                        </a>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 w-100 w-xl-auto justify-content-xl-end">
+                            <div class="live-search-box">
+                                <i class="bi bi-search text-muted"></i>
+                                <input type="text" id="riwayatLiveSearch" class="search-field" placeholder="Cari kode / judul buku..." autocomplete="off">
+                            </div>
+
+                            <select id="riwayatStatusFilter" class="form-select live-status-select">
+                                <option value="">Semua Status</option>
+                                <option value="aktif">Sedang Dipinjam</option>
+                                <option value="terlambat">Terlambat</option>
+                                <option value="selesai">Dikembalikan</option>
+                            </select>
+
+                            <a href="{{ route('anggota.katalog') }}" class="btn btn-primary btn-primary-glow btn-smooth px-4 py-2 text-nowrap" style="height: 44px; display: inline-flex; align-items: center;">
+                                <i class="bi bi-plus-circle-fill me-2"></i> Pinjam Buku
+                            </a>
+                        </div>
                     </div>
+
                     <div class="table-responsive">
-                        <table class="table table-formal align-middle mb-0">
+                        <table class="table table-formal align-middle mb-0" id="riwayatPeminjamanTable">
                             <thead>
                                 <tr>
                                     <th class="d-none d-md-table-cell">Kode Transaksi</th>
@@ -430,7 +656,7 @@
                                     <th class="d-none d-lg-table-cell">Tgl Pinjam</th>
                                     <th class="d-none d-md-table-cell">Batas Kembali</th>
                                     <th class="d-none d-md-table-cell">Status &amp; Denda</th>
-                                    <th class="text-end" style="width: 110px;">Aksi</th>
+                                    <th class="text-end" style="width: 130px;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -440,8 +666,13 @@
                                         $hariIni = \Carbon\Carbon::now()->startOfDay();
                                         $terlambat = $trx->status === 'aktif' && $hariIni->gt($jatuhTempo) ? $jatuhTempo->diffInDays($hariIni) : 0;
                                         $sisaHari = $trx->status === 'aktif' && $hariIni->lte($jatuhTempo) ? $hariIni->diffInDays($jatuhTempo) : null;
+                                        $statusKey = $trx->status === 'aktif' ? ($terlambat > 0 ? 'terlambat' : 'aktif') : 'selesai';
+                                        $searchIndex = strtolower(
+                                            $trx->kode_peminjaman . ' ' .
+                                            $trx->details->map(fn($d) => ($d->exemplar->book->title ?? '') . ' ' . ($d->exemplar->copy_code ?? ''))->join(' ')
+                                        );
                                     @endphp
-                                    <tr>
+                                    <tr class="riwayat-row" data-status="{{ $statusKey }}" data-search="{{ $searchIndex }}">
                                         <td class="d-none d-md-table-cell">
                                             <span class="trx-code-badge">{{ $trx->kode_peminjaman }}</span>
                                         </td>
@@ -467,9 +698,9 @@
                                             </div>
 
                                             {{-- Daftar Buku --}}
-                                            <ul class="list-unstyled mb-0 small d-flex flex-column gap-1">
+                                            <ul class="list-unstyled mb-0 d-flex flex-column gap-1.5">
                                                 @foreach ($trx->details as $det)
-                                                    <li class="d-flex flex-wrap align-items-center gap-1">
+                                                    <li class="d-flex flex-wrap align-items-center gap-2">
                                                         <i class="bi bi-book text-primary"></i>
                                                         <strong class="text-dark">{{ $det->exemplar->book->title ?? '-' }}</strong>
                                                         @if (!empty($det->exemplar->copy_code))
@@ -480,7 +711,7 @@
                                             </ul>
 
                                             {{-- Info Batas Kembali & Denda ringkas di HP (< 768px) --}}
-                                            <div class="mt-2 d-md-none" style="font-size: 0.75rem;">
+                                            <div class="mt-2 d-md-none" style="font-size: 0.85rem;">
                                                 <span class="text-muted">Batas Kembali: </span>
                                                 <span class="fw-semibold {{ $terlambat > 0 ? 'text-danger' : 'text-dark' }}">
                                                     {{ $jatuhTempo->format('d M Y') }}
@@ -498,10 +729,10 @@
                                                 @endif
                                             </div>
                                         </td>
-                                        <td class="small text-muted d-none d-lg-table-cell">
+                                        <td class="text-muted d-none d-lg-table-cell">
                                             {{ \Carbon\Carbon::parse($trx->tanggal_pinjam)->format('d M Y') }}
                                         </td>
-                                        <td class="small fw-semibold {{ $terlambat > 0 ? 'text-danger' : 'text-dark' }} d-none d-md-table-cell">
+                                        <td class="fw-semibold {{ $terlambat > 0 ? 'text-danger' : 'text-dark' }} d-none d-md-table-cell">
                                             {{ $jatuhTempo->format('d M Y') }}
                                         </td>
                                         <td class="d-none d-md-table-cell">
@@ -510,14 +741,14 @@
                                                     <span class="status-pill status-overdue">
                                                         <i class="bi bi-exclamation-triangle-fill"></i> Terlambat {{ $terlambat }} Hari
                                                     </span>
-                                                    <div class="small text-danger fw-bold mt-1">
+                                                    <div class="text-danger fw-bold mt-1" style="font-size: 0.86rem;">
                                                         Denda: Rp {{ number_format($terlambat * 1000, 0, ',', '.') }}
                                                     </div>
                                                 @else
                                                     <span class="status-pill status-active">
                                                         <i class="bi bi-hourglass-split"></i> Sedang Dipinjam
                                                     </span>
-                                                    <div class="small mt-1 {{ $sisaHari === 0 ? 'text-danger fw-semibold' : 'text-muted' }}">
+                                                    <div class="mt-1 {{ $sisaHari === 0 ? 'text-danger fw-semibold' : 'text-muted' }}" style="font-size: 0.85rem;">
                                                         @if ($sisaHari === 0)
                                                             Jatuh tempo hari ini!
                                                         @else
@@ -533,34 +764,44 @@
                                         </td>
                                         <td class="text-end">
                                             <a href="{{ route('peminjaman.show', $trx->id) }}"
-                                                class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1 px-2 px-md-3" title="Lihat Detail Peminjaman">
-                                                <i class="bi bi-eye d-md-none"></i>
-                                                <span style="font-size: 0.78rem;">Detail</span>
+                                                class="btn btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1 px-3 py-2" style="font-size: 0.88rem;" title="Lihat Detail Peminjaman">
+                                                <i class="bi bi-eye"></i>
+                                                <span>Detail</span>
                                             </a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
                                         <td colspan="6" class="text-center py-5 text-muted">
-                                            <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
-                                                <i class="bi bi-journal-x text-secondary fs-3"></i>
+                                            <div class="bg-light d-inline-flex p-4 rounded-circle mb-3">
+                                                <i class="bi bi-journal-x text-secondary fs-2"></i>
                                             </div>
-                                            <div class="fw-semibold text-dark">Belum Ada Riwayat Peminjaman</div>
-                                            <small class="d-block">Anda belum memiliki riwayat peminjaman buku.</small>
+                                            <h6 class="fw-bold text-dark fs-5">Belum Ada Riwayat Peminjaman</h6>
+                                            <p class="mb-3">Anda belum memiliki riwayat peminjaman buku.</p>
+                                            <a href="{{ route('anggota.katalog') }}" class="btn btn-primary btn-smooth px-4 py-2">
+                                                <i class="bi bi-book me-1"></i> Jelajahi Katalog Buku
+                                            </a>
                                         </td>
                                     </tr>
                                 @endforelse
+                                <tr id="riwayatEmptyFilterRow" class="d-none">
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
+                                        <span class="fw-bold text-dark d-block fs-6">Transaksi Tidak Ditemukan</span>
+                                        <span>Tidak ada riwayat peminjaman yang cocok dengan filter pencarian Anda.</span>
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
 
                     @if (method_exists($riwayatPeminjaman, 'hasPages') && $riwayatPeminjaman->hasPages())
-                        <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <small class="text-muted">
+                        <div class="p-3 p-md-4 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span class="text-muted" style="font-size: 0.9rem;">
                                 Menampilkan {{ $riwayatPeminjaman->firstItem() }} - {{ $riwayatPeminjaman->lastItem() }} dari {{ $riwayatPeminjaman->total() }} transaksi
-                            </small>
+                            </span>
                             <div>
-                                {{ $riwayatPeminjaman->links('pagination::bootstrap-5') }}
+                                {{ $riwayatPeminjaman->withQueryString()->links('pagination::bootstrap-5') }}
                             </div>
                         </div>
                     @endif
@@ -568,28 +809,27 @@
             </div>
 
             {{-- TAB 3: GANTI PASSWORD --}}
-            <div class="tab-pane fade {{ $activeTab === 'password' ? 'show active' : '' }}" id="tab-password"
-                role="tabpanel">
+            <div class="tab-pane fade {{ $activeTab === 'password' ? 'show active' : '' }}" id="tab-password" role="tabpanel">
                 <div class="formal-card">
-                    <div class="formal-card-header d-flex align-items-center gap-2">
-                        <span class="icon-box bg-warning bg-opacity-10 text-warning">
+                    <div class="formal-card-header d-flex align-items-center gap-3">
+                        <span class="icon-box-lg bg-warning bg-opacity-10 text-warning">
                             <i class="bi bi-shield-lock-fill"></i>
                         </span>
                         <div>
-                            <h6 class="mb-0 fw-bold text-dark">Ganti Password Akun</h6>
-                            <small class="text-muted">Perbarui kata sandi secara berkala untuk menjaga keamanan akun Anda</small>
+                            <h5>Ganti Password Akun</h5>
+                            <div class="header-sub">Perbarui kata sandi secara berkala untuk menjaga keamanan akun Anda</div>
                         </div>
                     </div>
-                    <div class="card-body p-3 p-md-4">
-                        <form action="{{ route('anggota.password.update') }}" method="POST" style="max-width: 480px;" id="changePasswordForm">
+                    <div class="card-body p-4 p-lg-5">
+                        <form action="{{ route('anggota.password.update') }}" method="POST" style="max-width: 560px;" id="changePasswordForm">
                             @csrf
-                            <div class="mb-3">
-                                <label for="currentPassword" class="form-label small fw-semibold text-dark">
+                            <div class="mb-4">
+                                <label for="currentPassword" class="form-label form-label-lg-custom">
                                     Password Saat Ini <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" id="currentPassword" name="current_password"
-                                        class="form-control @error('current_password') is-invalid @enderror"
+                                        class="form-control form-control-lg-custom @error('current_password') is-invalid @enderror"
                                         placeholder="Masukkan password saat ini" required>
                                     <button type="button" class="btn btn-outline-secondary toggle-pwd-btn" data-target="currentPassword" title="Tampilkan/Sembunyikan">
                                         <i class="bi bi-eye"></i>
@@ -600,13 +840,13 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="newPassword" class="form-label small fw-semibold text-dark">
+                            <div class="mb-4">
+                                <label for="newPassword" class="form-label form-label-lg-custom">
                                     Password Baru <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" id="newPassword" name="password"
-                                        class="form-control @error('password') is-invalid @enderror" minlength="6"
+                                        class="form-control form-control-lg-custom @error('password') is-invalid @enderror" minlength="6"
                                         placeholder="Minimal 6 karakter" required>
                                     <button type="button" class="btn btn-outline-secondary toggle-pwd-btn" data-target="newPassword" title="Tampilkan/Sembunyikan">
                                         <i class="bi bi-eye"></i>
@@ -615,25 +855,33 @@
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
+
+                                {{-- Indikator Kekuatan Password --}}
+                                <div class="mt-2 d-none" id="pwdStrengthWrapper">
+                                    <div class="pwd-strength-track mb-1">
+                                        <div class="pwd-strength-fill" id="pwdStrengthBar"></div>
+                                    </div>
+                                    <div class="text-muted" id="pwdStrengthLabel" style="font-size: 0.85rem;"></div>
+                                </div>
                             </div>
 
                             <div class="mb-4">
-                                <label for="confirmNewPassword" class="form-label small fw-semibold text-dark">
+                                <label for="confirmNewPassword" class="form-label form-label-lg-custom">
                                     Konfirmasi Password Baru <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" id="confirmNewPassword" name="password_confirmation"
-                                        class="form-control" minlength="6"
+                                        class="form-control form-control-lg-custom" minlength="6"
                                         placeholder="Ketik ulang password baru" required>
                                     <button type="button" class="btn btn-outline-secondary toggle-pwd-btn" data-target="confirmNewPassword" title="Tampilkan/Sembunyikan">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
-                                <div id="pwdMatchIndicator" class="small mt-1 d-none"></div>
+                                <div id="pwdMatchIndicator" class="mt-2 d-none" style="font-size: 0.88rem;"></div>
                             </div>
 
-                            <button type="submit" class="btn btn-primary btn-smooth px-4 py-2 fw-semibold shadow-sm w-100 w-sm-auto" id="savePwdBtn">
-                                <i class="bi bi-check2-circle me-1"></i> Simpan Password Baru
+                            <button type="submit" class="btn btn-primary btn-primary-glow btn-smooth px-4 py-2.5 fw-semibold w-100 w-sm-auto" style="font-size: 1rem;" id="savePwdBtn">
+                                <i class="bi bi-check2-circle me-2"></i> Simpan Password Baru
                             </button>
                         </form>
                     </div>
@@ -647,51 +895,131 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Toggle Show/Hide Password
+        // 1. Live Search & Filter Status pada Riwayat Peminjaman
+        const searchInput = document.getElementById('riwayatLiveSearch');
+        const statusSelect = document.getElementById('riwayatStatusFilter');
+        const rows = document.querySelectorAll('#riwayatPeminjamanTable .riwayat-row');
+        const emptyFilterRow = document.getElementById('riwayatEmptyFilterRow');
+
+        function filterRiwayat() {
+            if (!rows.length) return;
+            const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            const status = statusSelect ? statusSelect.value : '';
+            let visibleCount = 0;
+
+            rows.forEach(function (row) {
+                const rowText = row.getAttribute('data-search') || '';
+                const rowStatus = row.getAttribute('data-status') || '';
+                const matchKeyword = keyword === '' || rowText.includes(keyword);
+                const matchStatus = status === '' || rowStatus === status;
+
+                if (matchKeyword && matchStatus) {
+                    row.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+
+            if (emptyFilterRow) {
+                emptyFilterRow.classList.toggle('d-none', visibleCount > 0);
+            }
+        }
+
+        if (searchInput) searchInput.addEventListener('input', filterRiwayat);
+        if (statusSelect) statusSelect.addEventListener('change', filterRiwayat);
+
+        // 2. Toggle Show/Hide Password
         document.querySelectorAll('.toggle-pwd-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                const input = document.getElementById(this.getAttribute('data-target'));
+                const targetId = this.getAttribute('data-target');
+                const input = document.getElementById(targetId);
                 const icon = this.querySelector('i');
                 if (!input) return;
-                const isPwd = input.type === 'password';
-                input.type = isPwd ? 'text' : 'password';
-                icon.classList.toggle('bi-eye', !isPwd);
-                icon.classList.toggle('bi-eye-slash', isPwd);
+
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    if (icon) icon.classList.replace('bi-eye', 'bi-eye-slash');
+                } else {
+                    input.type = 'password';
+                    if (icon) icon.classList.replace('bi-eye-slash', 'bi-eye');
+                }
             });
         });
 
-        // Indikator Kecocokan Password Baru
+        // 3. Indikator Kekuatan & Kecocokan Password Baru
         const newPwd = document.getElementById('newPassword');
         const confirmPwd = document.getElementById('confirmNewPassword');
-        const indicator = document.getElementById('pwdMatchIndicator');
+        const matchIndicator = document.getElementById('pwdMatchIndicator');
+        const strengthWrapper = document.getElementById('pwdStrengthWrapper');
+        const strengthBar = document.getElementById('pwdStrengthBar');
+        const strengthLabel = document.getElementById('pwdStrengthLabel');
 
-        function checkMatch() {
-            if (!confirmPwd.value) {
-                indicator.classList.add('d-none');
+        function checkPasswordStrength() {
+            if (!newPwd || !strengthWrapper) return;
+            const val = newPwd.value;
+            if (!val) {
+                strengthWrapper.classList.add('d-none');
                 return;
             }
-            indicator.classList.remove('d-none');
-            if (newPwd.value === confirmPwd.value) {
-                indicator.className = 'small mt-1 text-success fw-medium';
-                indicator.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Konfirmasi password cocok';
+            strengthWrapper.classList.remove('d-none');
+
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (val.length >= 10) score++;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+            if (/\d/.test(val) || /[^A-Za-z0-9]/.test(val)) score++;
+
+            if (score <= 1) {
+                strengthBar.style.width = '30%';
+                strengthBar.style.backgroundColor = '#ef4444';
+                strengthLabel.innerHTML = 'Kekuatan password: <strong class="text-danger">Lemah</strong>';
+            } else if (score <= 3) {
+                strengthBar.style.width = '68%';
+                strengthBar.style.backgroundColor = '#f59e0b';
+                strengthLabel.innerHTML = 'Kekuatan password: <strong class="text-warning">Sedang</strong>';
             } else {
-                indicator.className = 'small mt-1 text-danger fw-medium';
-                indicator.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i> Konfirmasi password belum cocok';
+                strengthBar.style.width = '100%';
+                strengthBar.style.backgroundColor = '#16a34a';
+                strengthLabel.innerHTML = 'Kekuatan password: <strong class="text-success">Kuat</strong>';
             }
         }
 
-        if (newPwd && confirmPwd) {
-            newPwd.addEventListener('input', checkMatch);
-            confirmPwd.addEventListener('input', checkMatch);
+        function checkPasswordMatch() {
+            if (!newPwd || !confirmPwd || !matchIndicator) return;
+            if (!confirmPwd.value) {
+                matchIndicator.classList.add('d-none');
+                return;
+            }
+            matchIndicator.classList.remove('d-none');
+            if (newPwd.value === confirmPwd.value) {
+                matchIndicator.className = 'mt-2 text-success fw-semibold';
+                matchIndicator.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Konfirmasi password cocok';
+            } else {
+                matchIndicator.className = 'mt-2 text-danger fw-semibold';
+                matchIndicator.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i> Konfirmasi password belum cocok';
+            }
         }
 
-        // Loading state saat simpan password
+        if (newPwd) {
+            newPwd.addEventListener('input', function () {
+                checkPasswordStrength();
+                checkPasswordMatch();
+            });
+        }
+        if (confirmPwd) {
+            confirmPwd.addEventListener('input', checkPasswordMatch);
+        }
+
+        // 4. Loading state saat simpan password
         const pwdForm = document.getElementById('changePasswordForm');
-        const savePwdBtn = document.getElementById('savePwdBtn');
-        if (pwdForm && savePwdBtn) {
+        if (pwdForm) {
             pwdForm.addEventListener('submit', function () {
-                savePwdBtn.disabled = true;
-                savePwdBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
+                const btn = document.getElementById('savePwdBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
+                }
             });
         }
     });
