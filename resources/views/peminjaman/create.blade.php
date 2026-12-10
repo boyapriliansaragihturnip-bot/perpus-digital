@@ -50,6 +50,23 @@
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
+    /* Kunci penuh kolom Kode Peminjaman agar tidak bisa diklik maupun diketik */
+    .locked-code-wrapper {
+        cursor: not-allowed;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .locked-code-input {
+        pointer-events: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        background-color: #eef2ff !important;
+        border-color: #c7d2fe !important;
+        color: #1e3a8a !important;
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        letter-spacing: 0.4px;
+    }
+
     /* Panel Daftar Eksemplar */
     .exemplar-panel {
         background-color: var(--lib-bg-subtle);
@@ -157,12 +174,22 @@
             {{-- Bagian 1: Informasi Peminjam & Jadwal --}}
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
-                    <label for="kode_peminjaman" class="form-label small fw-semibold text-dark">
+                    <label class="form-label small fw-semibold text-dark">
                         Kode Peminjaman <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="kode_peminjaman" name="kode_peminjaman"
-                           class="form-control bg-light fw-bold text-primary"
-                           value="{{ old('kode_peminjaman', $autoKode) }}" readonly required>
+                    <div class="input-group locked-code-wrapper" title="Kode peminjaman dibuat otomatis oleh sistem">
+                        <span class="input-group-text bg-light text-primary border-end-0">
+                            <i class="bi bi-lock-fill"></i>
+                        </span>
+                        <input type="text" id="kode_peminjaman" name="kode_peminjaman"
+                               class="form-control fw-bold locked-code-input border-start-0"
+                               value="{{ old('kode_peminjaman', $autoKode) }}"
+                               readonly tabindex="-1" aria-readonly="true"
+                               onfocus="this.blur();" onmousedown="return false;" required>
+                    </div>
+                    <div class="form-text text-muted small">
+                        Kode otomatis dari sistem (tidak dapat diubah).
+                    </div>
                 </div>
 
                 <div class="col-md-8">

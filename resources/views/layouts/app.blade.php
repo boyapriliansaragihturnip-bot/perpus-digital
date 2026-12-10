@@ -337,7 +337,6 @@
     $isPinjamanActive = request()->routeIs('anggota.dashboard') || request()->routeIs('anggota.pinjaman') || request()->routeIs('peminjaman.show');
     $isProfileActive = request()->routeIs('profile.*');
 
-    // Pemetaan ikon otomatis berdasarkan route halaman aktif (bisa di-override dengan @section('page-icon', 'bi-...'))
     $autoPageIcon = match (true) {
         request()->routeIs('dashboard')            => 'bi-speedometer2',
         request()->routeIs('books.*')              => 'bi-book-half',
@@ -359,8 +358,8 @@
         default                                    => 'bi-journal-richtext',
     };
 @endphp
-<body class="{{ !$isAnggota ? 'has-sidebar' : '' }}" 
-      data-success="{{ session('success') }}" 
+<body class="{{ !$isAnggota ? 'has-sidebar' : '' }}"
+      data-success="{{ session('success') }}"
       data-error="{{ session('error') }}">
     <div>
         @if (!$isAnggota)
@@ -439,7 +438,7 @@
 
                             <div class="vr d-none d-sm-block opacity-25" style="height: 24px;"></div>
 
-                            {{-- Tombol Profil yang Jelas Terlihat untuk Admin & Petugas --}}
+                            {{-- Tombol Profil untuk Admin & Petugas --}}
                             <a href="{{ route('profile.edit') }}"
                                class="btn {{ $isProfileActive ? 'btn-primary' : 'btn-outline-primary' }} btn-sm px-2 px-sm-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
                                style="border-radius: 0.6rem; transition: all 0.25s ease; height: 34px;"
@@ -575,7 +574,7 @@
                 </div>
                 <div class="modal-footer bg-light border-top-0 px-4 py-3">
                     <button type="button" class="btn btn-outline-secondary px-3" style="border-radius: 0.6rem;" data-bs-dismiss="modal">Batal</button>
-                    <form id="globalDeleteForm" method="POST" action="">
+                    <form id="globalDeleteForm" method="POST" action="javascript:void(0)">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger px-4 fw-semibold" style="border-radius: 0.6rem;">
@@ -593,6 +592,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            // 1. Notifikasi Sukses / Error dari Session
             const successMessage = document.body.getAttribute('data-success');
             const errorMessage = document.body.getAttribute('data-error');
 
@@ -622,7 +622,100 @@
                 });
             }
 
-            // Konfirmasi Logout menggunakan SweetAlert2
+            // 2. Toggle Sidebar Mobile
+            const sidebar = document.querySelector('.sidebar');
+            const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+            const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+
+            function closeSidebar() {
+                if (sidebar) sidebar.classList.remove('show');
+                if (sidebarBackdrop) sidebarBackdrop.classList.remove('show');
+            }
+
+            if (btnToggleSidebar && sidebar) {
+                btnToggleSidebar.addEventListener('click', function () {
+                    sidebar.classList.toggle('show');
+                    if (sidebarBackdrop) sidebarBackdrop.classList.toggle('show');
+                });
+            }
+
+            if (sidebarBackdrop) {
+                sidebarBackdrop.addEventListener('click', closeSidebar);
+            }
+
+            // 3. Global Modal Konfirmasi Hapus
+            const globalDeleteModalEl = document.getElementById('globalDeleteModal');
+            const globalDeleteForm = document.getElementById('globalDeleteForm');
+            const globalDeleteMessage = document.getElementById('globalDeleteMessage');
+
+            function applyDeleteTriggerData(trigger) {
+                if (!trigger || !globalDeleteForm) return false;
+
+                let deleteUrl = trigger.getAttribute('data-delete-url')
+                    || trigger.getAttribute('data-action')
+                    || trigger.getAttribute('data-url')
+                    || (trigger.tagName === 'A' ? trigger.getAttribute('href') : '');
+
+                if ((!deleteUrl || deleteUrl === '#' || deleteUrl.startsWith('javascript:')) && trigger.getAttribute('data-id')) {
+                    const basePath = window.location.pathname.replace(/\/+$/, '');
+                    deleteUrl = `${basePath}/${trigger.getAttribute('data-id')}`;
+                }
+
+                if (!deleteUrl || deleteUrl === '#' || deleteUrl.startsWith('javascript:')) {
+                    return false;
+                }
+
+                globalDeleteForm.action = deleteUrl;
+                globalDeleteForm.setAttribute('action', deleteUrl);
+
+                if (globalDeleteMessage) {
+                    const customMsg = trigger.getAttribute('data-delete-message')
+                        || trigger.getAttribute('data-message')
+                        || trigger.getAttribute('data-nama');
+                    globalDeleteMessage.textContent = customMsg
+                        ? (customMsg.toLowerCase().startsWith('apakah') ? customMsg : `Apakah Anda yakin ingin menghapus "${customMsg}"?`)
+                        : 'Apakah Anda yakin ingin menghapus data ini?';
+                }
+
+                return true;
+            }
+
+            if (globalDeleteModalEl && globalDeleteForm) {
+                const deleteModal = bootstrap.Modal.getOrCreateInstance(globalDeleteModalEl);
+
+                globalDeleteModalEl.addEventListener('show.bs.modal', function (event) {
+                    if (event.relatedTarget) {
+                        applyDeleteTriggerData(event.relatedTarget);
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    const trigger = e.target.closest('.btn-delete, .btn-delete-modal, [data-delete-url], [data-action]');
+                    if (!trigger) return;
+
+                    if (!trigger.classList.contains('btn-delete')
+                        && !trigger.classList.contains('btn-delete-modal')
+                        && !trigger.hasAttribute('data-delete-url')
+                        && trigger.getAttribute('data-bs-target') !== '#globalDeleteModal') {
+                        return;
+                    }
+
+                    if (applyDeleteTriggerData(trigger) && !trigger.hasAttribute('data-bs-toggle')) {
+                        e.preventDefault();
+                        deleteModal.show();
+                    }
+                });
+
+                globalDeleteForm.addEventListener('submit', function (e) {
+                    const action = (this.getAttribute('action') || '').trim();
+                    if (!action || action === '#' || action.startsWith('javascript:')) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                    }
+                }, true);
+            }
+
+            // 4. Konfirmasi Logout menggunakan SweetAlert2
             document.querySelectorAll('.btn-logout-swal').forEach(function (btn) {
                 btn.addEventListener('click', function (e) {
                     e.preventDefault();
@@ -649,43 +742,99 @@
                 });
             });
 
-            // Toggle Sidebar Mobile
-            const sidebar = document.getElementById('appSidebar');
-            const backdrop = document.getElementById('sidebarBackdrop');
-            const btnToggle = document.getElementById('btnToggleSidebar');
+            // 5. Konfirmasi Hapus Langsung via SweetAlert2 (.form-delete-swal)
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!form || !form.classList.contains('form-delete-swal')) return;
 
-            if (btnToggle && sidebar && backdrop) {
-                btnToggle.addEventListener('click', function () {
-                    sidebar.classList.toggle('show');
-                    backdrop.classList.toggle('show');
-                });
+                if (form.dataset.confirmed === 'true') return;
 
-                backdrop.addEventListener('click', function () {
-                    sidebar.classList.remove('show');
-                    backdrop.classList.remove('show');
-                });
-            }
+                e.preventDefault();
+                e.stopImmediatePropagation();
 
-            // Handler Global Modal Konfirmasi Hapus
-            const globalDeleteForm = document.getElementById('globalDeleteForm');
-            const globalDeleteMessage = document.getElementById('globalDeleteMessage');
+                const message = form.getAttribute('data-delete-message') || 'Apakah Anda yakin ingin menghapus data ini?';
 
-            document.addEventListener('click', function (e) {
-                const deleteBtn = e.target.closest('.btn-delete');
-                if (deleteBtn && globalDeleteForm) {
-                    const actionUrl = deleteBtn.getAttribute('data-action');
-                    const messageText = deleteBtn.getAttribute('data-message');
-
-                    if (actionUrl) {
-                        globalDeleteForm.setAttribute('action', actionUrl);
+                Swal.fire({
+                    title: 'Konfirmasi Hapus',
+                    text: message,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: '<i class="bi bi-trash3 me-1"></i> Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg'
                     }
-                    if (globalDeleteMessage && messageText) {
-                        globalDeleteMessage.textContent = messageText;
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.dataset.confirmed = 'true';
+                        if (typeof form.requestSubmit === 'function') {
+                            form.requestSubmit();
+                        } else {
+                            form.submit();
+                        }
                     }
+                });
+            }, true);
+
+            // 6. Proteksi Global Anti-Spam Klik (Double Submit Prevention) untuk Semua Form
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!form || form.tagName !== 'FORM') return;
+
+                const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method === 'GET') return;
+
+                if (form.classList.contains('form-delete-swal') && form.dataset.confirmed !== 'true') {
+                    return;
+                }
+
+                if (form.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    return false;
+                }
+
+                if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                    return;
+                }
+
+                form.dataset.submitting = 'true';
+
+                const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+                submitButtons.forEach(function (btn) {
+                    btn.disabled = true;
+                    if (btn.tagName === 'BUTTON' && !btn.dataset.originalHtml) {
+                        btn.dataset.originalHtml = btn.innerHTML;
+                        const isDeleteForm = form.id === 'globalDeleteForm'
+                            || form.classList.contains('form-delete-swal')
+                            || btn.classList.contains('btn-danger');
+                        const loadingText = isDeleteForm ? 'Menghapus...' : 'Menyimpan...';
+                        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${loadingText}`;
+                    }
+                });
+            }, true);
+
+            // Reset tombol jika pengguna kembali menggunakan tombol Back browser (bfcache)
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    document.querySelectorAll('form[data-submitting="true"]').forEach(function (form) {
+                        delete form.dataset.submitting;
+                        delete form.dataset.confirmed;
+                        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                            btn.disabled = false;
+                            if (btn.dataset.originalHtml) {
+                                btn.innerHTML = btn.dataset.originalHtml;
+                            }
+                        });
+                    });
                 }
             });
         });
     </script>
+
     @stack('scripts')
 </body>
 </html>

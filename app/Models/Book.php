@@ -12,19 +12,19 @@ class Book extends Model
     protected $table = 'books';
 
     protected $fillable = [
-        'publisher_id',
-        'title',
-        'isbn',
-        'publication_year',
-        'description',
-        'jumlah_halaman',
-        'cover_image',
-        'bahasa',
-        'edisi',
-        'harga',
-        'total_stok',
-        'stok_tersedia',
-    ];
+    'publisher_id',
+    'title',
+    'isbn',
+    'publication_year',
+    'description',
+    'jumlah_halaman',
+    'cover_image',
+    'bahasa',
+    'edisi',
+    'harga',
+    'total_stok',
+    'stok_tersedia',
+];
 
     protected $casts = [
         'harga' => 'decimal:2',

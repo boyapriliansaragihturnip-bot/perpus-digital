@@ -140,7 +140,7 @@
 
     /* Interactive Pill Multi-Select */
     .pill-selector-container {
-        max-height: 165px;
+        max-height: 175px;
         overflow-y: auto;
         border: 1px solid #cbd5e1;
         border-radius: 0.65rem;
@@ -261,7 +261,12 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="publisher_id" class="form-label">Penerbit <span class="text-danger">*</span></label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="publisher_id" class="form-label mb-0">Penerbit <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm py-0 px-2"
+                                       style="width: 145px; height: 26px; font-size: 0.78rem;"
+                                       id="searchPublisher" placeholder="Cari penerbit..." autocomplete="off">
+                            </div>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-building"></i></span>
                                 <select id="publisher_id" name="publisher_id"
@@ -293,9 +298,9 @@
                         </div>
                     </div>
 
-                    {{-- Bagian 2: Spesifikasi Bibliografi --}}
+                    {{-- Bagian 2: Spesifikasi Bibliografi & Harga --}}
                     <div class="section-divider">
-                        <i class="bi bi-sliders me-2"></i> Spesifikasi Bibliografi
+                        <i class="bi bi-sliders me-2"></i> Spesifikasi Bibliografi &amp; Harga
                     </div>
 
                     <div class="row g-3">
@@ -303,39 +308,76 @@
                             <label for="publication_year" class="form-label">Tahun Terbit</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
-                                <input type="number" id="publication_year" name="publication_year" class="form-control"
+                                <input type="number" id="publication_year" name="publication_year"
+                                       class="form-control @error('publication_year') is-invalid @enderror"
                                        value="{{ old('publication_year', date('Y')) }}" min="1900" max="{{ date('Y') + 1 }}">
                             </div>
+                            @error('publication_year')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="col-md-6">
                             <label for="jumlah_halaman" class="form-label">Jumlah Halaman <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-file-earmark-text"></i></span>
-                                <input type="number" id="jumlah_halaman" name="jumlah_halaman" class="form-control"
+                                <input type="number" id="jumlah_halaman" name="jumlah_halaman"
+                                       class="form-control @error('jumlah_halaman') is-invalid @enderror"
                                        value="{{ old('jumlah_halaman') }}" min="1" placeholder="Contoh: 250" required>
                             </div>
+                            @error('jumlah_halaman')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="col-md-6">
                             <label for="bahasa" class="form-label">Bahasa <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-translate"></i></span>
-                                <select id="bahasa" name="bahasa" class="form-select" required>
+                                <select id="bahasa" name="bahasa"
+                                        class="form-select @error('bahasa') is-invalid @enderror" required>
                                     <option value="Indonesia" {{ old('bahasa') == 'Indonesia' ? 'selected' : '' }}>Indonesia</option>
                                     <option value="Inggris" {{ old('bahasa') == 'Inggris' ? 'selected' : '' }}>Inggris</option>
                                     <option value="Lainnya" {{ old('bahasa') == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
                                 </select>
                             </div>
+                            @error('bahasa')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="col-md-6">
                             <label for="edisi" class="form-label">Edisi / Cetakan</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-bookmark-star"></i></span>
-                                <input type="text" id="edisi" name="edisi" class="form-control"
+                                <input type="text" id="edisi" name="edisi"
+                                       class="form-control @error('edisi') is-invalid @enderror"
                                        value="{{ old('edisi') }}" maxlength="50" placeholder="Cetakan ke-1">
                             </div>
+                            @error('edisi')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        {{-- Input Harga Buku --}}
+                        <div class="col-12">
+                            <label for="hargaDisplay" class="form-label">
+                                Harga Buku (Acuan Denda Hilang / Rusak) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-semibold">Rp</span>
+                                <input type="text" id="hargaDisplay" inputmode="numeric"
+                                       class="form-control @error('harga') is-invalid @enderror"
+                                       value="{{ old('harga') !== null && old('harga') !== '' ? number_format((float) old('harga'), 0, ',', '.') : '' }}"
+                                       placeholder="Contoh: 85.000" required>
+                                <input type="hidden" name="harga" id="hargaInput" value="{{ old('harga') }}">
+                            </div>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                                <i class="bi bi-cash-coin me-1 text-primary"></i>Digunakan otomatis untuk menghitung denda ganti rugi apabila buku hilang atau rusak saat pengembalian.
+                            </small>
+                            @error('harga')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                     </div>
 
@@ -348,21 +390,25 @@
                         {{-- Interactive Pill Selector untuk Penulis --}}
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label mb-0">Penulis <span class="text-danger">*</span></label>
+                                <label class="form-label mb-0">
+                                    Penulis <span class="text-danger">*</span>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="authorCountBadge">0 dipilih</span>
+                                </label>
                                 <input type="text" class="form-control form-control-sm py-1" style="width: 150px;"
-                                       id="searchAuthor" placeholder="Cari penulis...">
+                                       id="searchAuthor" placeholder="Cari penulis..." autocomplete="off">
                             </div>
                             <div class="pill-selector-container" id="authorContainer">
                                 @foreach ($authors as $author)
-                                    <div class="d-inline-block pill-item">
+                                    <div class="d-inline-block pill-item" data-search="{{ mb_strtolower($author->nama_penulis) }}">
                                         <input type="checkbox" name="author_ids[]" value="{{ $author->id }}"
-                                               id="author_{{ $author->id }}" class="pill-checkbox"
+                                               id="author_{{ $author->id }}" class="pill-checkbox author-check"
                                                {{ in_array($author->id, old('author_ids', [])) ? 'checked' : '' }}>
                                         <label for="author_{{ $author->id }}" class="pill-label">
                                             <i class="bi bi-person me-1"></i> {{ $author->nama_penulis }}
                                         </label>
                                     </div>
                                 @endforeach
+                                <div class="text-muted small text-center py-2 d-none empty-search-msg">Penulis tidak ditemukan.</div>
                             </div>
                             @error('author_ids')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -372,21 +418,25 @@
                         {{-- Interactive Pill Selector untuk Kategori --}}
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label mb-0">Kategori <span class="text-danger">*</span></label>
+                                <label class="form-label mb-0">
+                                    Kategori <span class="text-danger">*</span>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="categoryCountBadge">0 dipilih</span>
+                                </label>
                                 <input type="text" class="form-control form-control-sm py-1" style="width: 150px;"
-                                       id="searchCategory" placeholder="Cari kategori...">
+                                       id="searchCategory" placeholder="Cari kategori..." autocomplete="off">
                             </div>
                             <div class="pill-selector-container" id="categoryContainer">
                                 @foreach ($categories as $category)
-                                    <div class="d-inline-block pill-item">
+                                    <div class="d-inline-block pill-item" data-search="{{ mb_strtolower($category->nama_kategori) }}">
                                         <input type="checkbox" name="category_ids[]" value="{{ $category->id }}"
-                                               id="cat_{{ $category->id }}" class="pill-checkbox"
+                                               id="cat_{{ $category->id }}" class="pill-checkbox category-check"
                                                {{ in_array($category->id, old('category_ids', [])) ? 'checked' : '' }}>
                                         <label for="cat_{{ $category->id }}" class="pill-label">
                                             <i class="bi bi-bookmark me-1"></i> {{ $category->nama_kategori }}
                                         </label>
                                     </div>
                                 @endforeach
+                                <div class="text-muted small text-center py-2 d-none empty-search-msg">Kategori tidak ditemukan.</div>
                             </div>
                             @error('category_ids')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -418,7 +468,6 @@
                     </div>
 
                     <div class="card-body p-4">
-                        {{-- Dropzone Area --}}
                         <div class="cover-upload-box" id="dropzone">
                             <img id="coverPreview" class="cover-preview-img" alt="Preview Cover">
 
@@ -477,7 +526,90 @@ document.addEventListener('DOMContentLoaded', function () {
     titleInput.addEventListener('input', updateCounter);
     updateCounter();
 
-    // 2. Interactive Drag & Drop Cover Preview
+    // 2. Format Ribuan Otomatis untuk Input Harga Buku
+    const hargaDisplay = document.getElementById('hargaDisplay');
+    const hargaInput = document.getElementById('hargaInput');
+
+    function syncHarga() {
+        const rawDigits = hargaDisplay.value.replace(/\D/g, '');
+        hargaInput.value = rawDigits;
+        hargaDisplay.value = rawDigits ? parseInt(rawDigits, 10).toLocaleString('id-ID') : '';
+    }
+
+    if (hargaDisplay && hargaInput) {
+        hargaDisplay.addEventListener('input', syncHarga);
+        syncHarga();
+    }
+
+    // 3. Live Search Otomatis untuk Penerbit (tanpa tekan tombol/Enter)
+    const searchPublisher = document.getElementById('searchPublisher');
+    const publisherSelect = document.getElementById('publisher_id');
+    if (searchPublisher && publisherSelect) {
+        const allPublisherOptions = Array.from(publisherSelect.options);
+        searchPublisher.addEventListener('input', function () {
+            const keyword = this.value.trim().toLowerCase();
+            const currentVal = publisherSelect.value;
+
+            publisherSelect.innerHTML = '';
+            allPublisherOptions.forEach(opt => {
+                if (opt.value === '' || opt.value === currentVal || opt.text.toLowerCase().includes(keyword)) {
+                    publisherSelect.appendChild(opt);
+                }
+            });
+        });
+    }
+
+    // 4. Live Search Otomatis untuk Penulis & Kategori (langsung filter saat mengetik)
+    function setupPillFilter(searchInputId, containerId) {
+        const searchInput = document.getElementById(searchInputId);
+        const container = document.getElementById(containerId);
+        if (!searchInput || !container) return;
+
+        const items = container.querySelectorAll('.pill-item');
+        const emptyMsg = container.querySelector('.empty-search-msg');
+
+        const filterFn = function () {
+            const keyword = searchInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+
+            items.forEach(item => {
+                const text = (item.getAttribute('data-search') || item.textContent).toLowerCase();
+                const isMatch = text.includes(keyword);
+                item.classList.toggle('d-none', !isMatch);
+                item.classList.toggle('d-inline-block', isMatch);
+                if (isMatch) visibleCount++;
+            });
+
+            if (emptyMsg) {
+                emptyMsg.classList.toggle('d-none', visibleCount > 0);
+            }
+        };
+
+        searchInput.addEventListener('input', filterFn);
+        searchInput.addEventListener('keyup', filterFn);
+    }
+
+    setupPillFilter('searchAuthor', 'authorContainer');
+    setupPillFilter('searchCategory', 'categoryContainer');
+
+    // 5. Hitung Otomatis Jumlah Penulis & Kategori yang Dipilih
+    function updateSelectionBadges() {
+        const authorCount = document.querySelectorAll('.author-check:checked').length;
+        const categoryCount = document.querySelectorAll('.category-check:checked').length;
+
+        const authorBadge = document.getElementById('authorCountBadge');
+        const categoryBadge = document.getElementById('categoryCountBadge');
+
+        if (authorBadge) authorBadge.textContent = `${authorCount} dipilih`;
+        if (categoryBadge) categoryBadge.textContent = `${categoryCount} dipilih`;
+    }
+
+    document.querySelectorAll('.author-check, .category-check').forEach(cb => {
+        cb.addEventListener('change', updateSelectionBadges);
+    });
+    updateSelectionBadges();
+
+    // 6. Interactive Drag & Drop Cover Preview
     const dropzone = document.getElementById('dropzone');
     const coverInput = document.getElementById('coverInput');
     const coverPreview = document.getElementById('coverPreview');
@@ -554,28 +686,11 @@ document.addEventListener('DOMContentLoaded', function () {
         coverSizeError.classList.add('d-none');
     });
 
-    // 3. Live Filter untuk Penulis & Kategori
-    function setupPillFilter(searchInputId, containerId) {
-        const searchInput = document.getElementById(searchInputId);
-        const container = document.getElementById(containerId);
-        const items = container.querySelectorAll('.pill-item');
-
-        searchInput.addEventListener('input', function () {
-            const keyword = this.value.toLowerCase();
-            items.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                item.style.display = text.includes(keyword) ? 'inline-block' : 'none';
-            });
-        });
-    }
-
-    setupPillFilter('searchAuthor', 'authorContainer');
-    setupPillFilter('searchCategory', 'categoryContainer');
-
-    // 4. Validasi Pilihan Penulis/Kategori & Loading State
+    // 7. Validasi Pilihan Penulis/Kategori & Loading State
     const bookForm = document.getElementById('bookForm');
     const submitBtn = document.getElementById('submitBtn');
     bookForm.addEventListener('submit', function (e) {
+        syncHarga();
         const checkedAuthors = document.querySelectorAll('input[name="author_ids[]"]:checked').length;
         const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked').length;
 

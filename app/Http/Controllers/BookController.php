@@ -150,6 +150,13 @@ class BookController extends Controller
 
     public function store(Request $request)
     {
+        // Bersihkan format titik/koma jika ada sebelum validasi
+        if ($request->has('harga')) {
+            $request->merge([
+                'harga' => preg_replace('/\D/', '', (string) $request->input('harga')),
+            ]);
+        }
+
         $validated = $request->validate([
             'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
@@ -160,6 +167,7 @@ class BookController extends Controller
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
+            'harga'            => ['required', 'numeric', 'min:0'],
             'author_ids'       => ['required', 'array', 'min:1'],
             'author_ids.*'     => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
             'category_ids'     => ['required', 'array', 'min:1'],
@@ -181,6 +189,9 @@ class BookController extends Controller
             'cover_image.max'         => 'Ukuran gambar sampul maksimal 2 MB.',
             'bahasa.required'         => 'Bahasa buku wajib dipilih.',
             'bahasa.in'               => 'Pilihan bahasa tidak valid.',
+            'harga.required'          => 'Harga buku wajib diisi.',
+            'harga.numeric'           => 'Harga buku harus berupa angka.',
+            'harga.min'               => 'Harga buku minimal 0.',
             'author_ids.required'     => 'Minimal pilih 1 penulis buku.',
             'category_ids.required'   => 'Minimal pilih 1 kategori buku.',
         ]);
@@ -202,6 +213,7 @@ class BookController extends Controller
                     'cover_image'      => $coverPath,
                     'bahasa'           => $validated['bahasa'],
                     'edisi'            => $validated['edisi'] ?? null,
+                    'harga'            => $validated['harga'],
                     'total_stok'       => 0,
                     'stok_tersedia'    => 0,
                 ]);
@@ -301,6 +313,13 @@ class BookController extends Controller
 
     public function update(Request $request, Book $book)
     {
+        // Bersihkan format titik/koma jika ada sebelum validasi
+        if ($request->has('harga')) {
+            $request->merge([
+                'harga' => preg_replace('/\D/', '', (string) $request->input('harga')),
+            ]);
+        }
+
         $validated = $request->validate([
             'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
@@ -311,6 +330,7 @@ class BookController extends Controller
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
+            'harga'            => ['required', 'numeric', 'min:0'],
             'author_ids'       => ['required', 'array', 'min:1'],
             'author_ids.*'     => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
             'category_ids'     => ['required', 'array', 'min:1'],
@@ -332,6 +352,9 @@ class BookController extends Controller
             'cover_image.max'         => 'Ukuran gambar sampul maksimal 2 MB.',
             'bahasa.required'         => 'Bahasa buku wajib dipilih.',
             'bahasa.in'               => 'Pilihan bahasa tidak valid.',
+            'harga.required'          => 'Harga buku wajib diisi.',
+            'harga.numeric'           => 'Harga buku harus berupa angka.',
+            'harga.min'               => 'Harga buku minimal 0.',
             'author_ids.required'     => 'Minimal pilih 1 penulis buku.',
             'category_ids.required'   => 'Minimal pilih 1 kategori buku.',
         ]);
@@ -354,6 +377,7 @@ class BookController extends Controller
                     'cover_image'      => $coverPath,
                     'bahasa'           => $validated['bahasa'],
                     'edisi'            => $validated['edisi'] ?? null,
+                    'harga'            => $validated['harga'],
                 ]);
 
                 $book->authors()->sync($validated['author_ids']);

@@ -54,16 +54,37 @@ class PengembalianController extends Controller
         $nextNumber = $lastReturn ? ((int) substr($lastReturn->kode_pengembalian, -3)) + 1 : 1;
         $autoKode = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
 
-        $peminjamanAktif = Peminjaman::with(['member.user', 'details.exemplar.book'])
+        $peminjamanAktif = Peminjaman::with([
+                'member.user',
+                'details' => function ($q) {
+                    $q->where('status', 'dipinjam')->with('exemplar.book');
+                },
+            ])
             ->where('status', 'aktif')
+            ->whereHas('details', function ($q) {
+                $q->where('status', 'dipinjam');
+            })
             ->latest()
+            ->get();
+
+        // Daftar semua buku yang sedang dipinjam (untuk tombol + Tambah Buku Lain)
+        $semuaDetailDipinjam = DetailPeminjaman::with(['peminjaman.member.user', 'exemplar.book'])
+            ->where('status', 'dipinjam')
+            ->whereHas('peminjaman', function ($q) {
+                $q->where('status', 'aktif');
+            })
             ->get();
 
         $selectedPeminjaman = null;
         $estimasiTerlambat = 0;
 
         if ($request->filled('peminjaman_id')) {
-            $selectedPeminjaman = Peminjaman::with(['member.user', 'details.exemplar.book'])
+            $selectedPeminjaman = Peminjaman::with([
+                    'member.user',
+                    'details' => function ($q) {
+                        $q->where('status', 'dipinjam')->with('exemplar.book');
+                    },
+                ])
                 ->where('status', 'aktif')
                 ->find($request->input('peminjaman_id'));
 
@@ -77,6 +98,7 @@ class PengembalianController extends Controller
         return view('pengembalian.create', compact(
             'autoKode',
             'peminjamanAktif',
+            'semuaDetailDipinjam',
             'selectedPeminjaman',
             'estimasiTerlambat'
         ));
@@ -86,134 +108,167 @@ class PengembalianController extends Controller
     {
         $validated = $request->validate([
             'kode_pengembalian' => 'required|string|max:50|unique:pengembalian,kode_pengembalian',
-            'peminjaman_id' => 'required|exists:peminjaman,id|unique:pengembalian,peminjaman_id',
+            'peminjaman_id' => 'required|exists:peminjaman,id',
             'tanggal_kembali' => 'required|date|before_or_equal:today',
             'catatan' => 'nullable|string',
             'tarif_denda_per_hari' => 'nullable|numeric|min:0',
             'items' => 'required|array|min:1',
-            'items.*.detail_peminjaman_id' => 'required|exists:detail_peminjaman,id',
+            'items.*.detail_peminjaman_id' => 'required|distinct|exists:detail_peminjaman,id',
             'items.*.kondisi_kembali' => 'required|in:dikembalikan baik,dikembalikan rusak,dinyatakan hilang',
             'items.*.persen_denda' => 'nullable|numeric|min:0|max:100',
             'items.*.notes' => 'nullable|string',
             'items.*.denda_tambahan' => 'nullable|numeric|min:0',
         ], [
+            'items.required' => 'Pilih minimal satu buku/eksemplar yang akan dikembalikan.',
+            'items.min' => 'Pilih minimal satu buku/eksemplar yang akan dikembalikan.',
+            'items.*.detail_peminjaman_id.distinct' => 'Terdapat eksemplar buku yang dipilih lebih dari satu kali.',
             'tanggal_kembali.required' => 'Tanggal buku dikembalikan wajib diisi.',
             'tanggal_kembali.before_or_equal' => 'Tanggal buku dikembalikan tidak boleh melebihi hari ini.',
         ]);
 
-        $peminjaman = Peminjaman::with('details.exemplar.book')->findOrFail($validated['peminjaman_id']);
-
-        if ($peminjaman->status !== 'aktif') {
-            return back()->with('error', 'Transaksi peminjaman ini sudah selesai diproses.');
-        }
-
-        $tanggalPinjam = Carbon::parse($peminjaman->tanggal_pinjam)->startOfDay();
         $tanggalKembali = Carbon::parse($validated['tanggal_kembali'])->startOfDay();
+        $tarifPerHari = (float) ($validated['tarif_denda_per_hari'] ?? 1000);
 
-        if ($tanggalKembali->lt($tanggalPinjam)) {
-            return back()
-                ->withInput()
-                ->with('error', 'Tanggal buku dikembalikan tidak boleh lebih awal dari tanggal pinjam (' . $tanggalPinjam->format('d/m/Y') . ').');
+        // Kelompokkan item berdasarkan peminjaman_id agar jika petugas menggabungkan buku dari >1 transaksi pinjam, semua diproses rapi
+        $detailIds = collect($validated['items'])->pluck('detail_peminjaman_id')->all();
+        $detailRecords = DetailPeminjaman::with(['peminjaman', 'exemplar.book'])
+            ->whereIn('id', $detailIds)
+            ->get()
+            ->keyBy('id');
+
+        foreach ($validated['items'] as $item) {
+            $det = $detailRecords->get($item['detail_peminjaman_id']);
+            if (!$det || $det->status !== 'dipinjam' || !$det->peminjaman || $det->peminjaman->status !== 'aktif') {
+                return back()->withInput()->with('error', 'Terdapat eksemplar yang tidak valid atau sudah dikembalikan.');
+            }
+
+            $tglPinjam = Carbon::parse($det->peminjaman->tanggal_pinjam)->startOfDay();
+            if ($tanggalKembali->lt($tglPinjam)) {
+                return back()->withInput()->with(
+                    'error',
+                    'Tanggal kembali tidak boleh lebih awal dari tanggal pinjam (' . $tglPinjam->format('d/m/Y') . ') pada ' . $det->peminjaman->kode_peminjaman . '.'
+                );
+            }
         }
 
         try {
-            DB::transaction(function () use ($validated, $peminjaman, $tanggalKembali) {
-                $jatuhTempo = Carbon::parse($peminjaman->tanggal_jatuh_tempo)->startOfDay();
-
-                $terlambatHari = $tanggalKembali->gt($jatuhTempo)
-                    ? $jatuhTempo->diffInDays($tanggalKembali)
-                    : 0;
-
-                $tarifPerHari = (float) ($validated['tarif_denda_per_hari'] ?? 1000);
-
-                $pengembalian = Pengembalian::create([
-                    'kode_pengembalian' => $validated['kode_pengembalian'],
-                    'peminjaman_id' => $peminjaman->id,
-                    'user_id' => Auth::id(),
-                    'waktu_kembali' => Carbon::now()->format('Y-m-d H:i:s'),
-                    'terlambat_hari' => $terlambatHari,
-                    'catatan' => $validated['catatan'] ?? null,
-                ]);
+            DB::transaction(function () use ($validated, $detailRecords, $tanggalKembali, $tarifPerHari) {
+                $groupedByPeminjaman = collect($validated['items'])->groupBy(function ($item) use ($detailRecords) {
+                    return $detailRecords->get($item['detail_peminjaman_id'])->peminjaman_id;
+                });
 
                 $affectedBookIds = [];
 
-                foreach ($validated['items'] as $item) {
-                    $detailPinjam = DetailPeminjaman::with('exemplar.book')->findOrFail($item['detail_peminjaman_id']);
-                    $exemplar = $detailPinjam->exemplar;
-                    $hargaBuku = (float) ($exemplar->book->harga ?? 0);
-                    $kondisi = $item['kondisi_kembali'];
+                foreach ($groupedByPeminjaman as $peminjamanId => $itemsGroup) {
+                    $peminjaman = Peminjaman::lockForUpdate()->findOrFail($peminjamanId);
+                    $jatuhTempo = Carbon::parse($peminjaman->tanggal_jatuh_tempo)->startOfDay();
 
-                    $detailKembali = DetailPengembalian::create([
-                        'pengembalian_id' => $pengembalian->id,
-                        'detail_peminjaman_id' => $detailPinjam->id,
-                        'exemplar_id' => $exemplar->id,
-                        'kondisi_kembali' => $kondisi,
-                        'notes' => $item['notes'] ?? null,
+                    $terlambatHari = $tanggalKembali->gt($jatuhTempo)
+                        ? $jatuhTempo->diffInDays($tanggalKembali)
+                        : 0;
+
+                    $prefix = 'RTN-' . date('Ym') . '-';
+                    $lastReturn = Pengembalian::withTrashed()
+                        ->where('kode_pengembalian', 'like', $prefix . '%')
+                        ->orderByDesc('id')
+                        ->lockForUpdate()
+                        ->first();
+                    $nextNumber = $lastReturn ? ((int) substr($lastReturn->kode_pengembalian, -3)) + 1 : 1;
+                    $kodePengembalian = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+
+                    $waktuKembali = $tanggalKembali->copy()->setTimeFrom(Carbon::now())->format('Y-m-d H:i:s');
+
+                    $pengembalian = Pengembalian::create([
+                        'kode_pengembalian' => $kodePengembalian,
+                        'peminjaman_id' => $peminjaman->id,
+                        'user_id' => Auth::id(),
+                        'waktu_kembali' => $waktuKembali,
+                        'terlambat_hari' => $terlambatHari,
+                        'catatan' => $validated['catatan'] ?? null,
                     ]);
 
-                    if ($kondisi === 'dikembalikan baik') {
-                        $detailPinjam->update(['status' => 'dikembalikan']);
-                        $exemplar->update([
-                            'status' => 'available',
-                            'book_condition' => 'Baik',
-                        ]);
-                    } elseif ($kondisi === 'dikembalikan rusak') {
-                        $detailPinjam->update(['status' => 'rusak']);
-                        $exemplar->update([
-                            'status' => 'maintenance',
-                            'book_condition' => 'Rusak',
-                        ]);
-                    } else {
-                        $detailPinjam->update(['status' => 'hilang']);
-                        $exemplar->update([
-                            'status' => 'lost',
-                            'book_condition' => 'Hilang',
-                        ]);
-                    }
+                    foreach ($itemsGroup as $item) {
+                        $detailPinjam = $detailRecords->get($item['detail_peminjaman_id']);
+                        $exemplar = $detailPinjam->exemplar;
+                        $bookModel = $exemplar->book ?? null;
+                        $hargaBuku = (float) ($bookModel->harga ?? $bookModel->price ?? $exemplar->harga ?? 0);
+                        $kondisi = $item['kondisi_kembali'];
 
-                    // 1. Denda keterlambatan
-                    if ($terlambatHari > 0 && $tarifPerHari > 0) {
-                        Denda::create([
-                            'detail_pengembalian_id' => $detailKembali->id,
-                            'jenis_denda' => 'keterlambatan',
-                            'jumlah_denda' => $terlambatHari * $tarifPerHari,
-                            'jumlah_dibayar' => 0,
-                            'status_pembayaran' => 'belum_dibayar',
+                        $detailKembali = DetailPengembalian::create([
+                            'pengembalian_id' => $pengembalian->id,
+                            'detail_peminjaman_id' => $detailPinjam->id,
+                            'exemplar_id' => $exemplar->id,
+                            'kondisi_kembali' => $kondisi,
+                            'notes' => $item['notes'] ?? null,
                         ]);
-                    }
 
-                    // 2. Hitung denda rusak (berdasarkan persentase) atau hilang (100% harga buku)
-                    $dendaTambahan = 0;
-                    if ($kondisi === 'dinyatakan hilang') {
-                        $dendaTambahan = $hargaBuku > 0
-                            ? $hargaBuku
-                            : (float) ($item['denda_tambahan'] ?? 0);
-                    } elseif ($kondisi === 'dikembalikan rusak') {
-                        $persen = (float) ($item['persen_denda'] ?? 0);
-                        if ($hargaBuku > 0 && $persen > 0) {
-                            $dendaTambahan = round(($hargaBuku * $persen) / 100);
+                        if ($kondisi === 'dikembalikan baik') {
+                            $detailPinjam->update(['status' => 'dikembalikan']);
+                            $exemplar->update([
+                                'status' => 'available',
+                                'book_condition' => 'Baik',
+                            ]);
+                        } elseif ($kondisi === 'dikembalikan rusak') {
+                            $detailPinjam->update(['status' => 'rusak']);
+                            $exemplar->update([
+                                'status' => 'maintenance',
+                                'book_condition' => 'Rusak',
+                            ]);
                         } else {
-                            $dendaTambahan = (float) ($item['denda_tambahan'] ?? 0);
+                            $detailPinjam->update(['status' => 'hilang']);
+                            $exemplar->update([
+                                'status' => 'lost',
+                                'book_condition' => 'Hilang',
+                            ]);
                         }
+
+                        if ($terlambatHari > 0 && $tarifPerHari > 0) {
+                            Denda::create([
+                                'detail_pengembalian_id' => $detailKembali->id,
+                                'jenis_denda' => 'keterlambatan',
+                                'jumlah_denda' => $terlambatHari * $tarifPerHari,
+                                'jumlah_dibayar' => 0,
+                                'status_pembayaran' => 'belum_dibayar',
+                            ]);
+                        }
+
+                        $dendaTambahan = 0;
+                        if ($kondisi === 'dinyatakan hilang') {
+                            $dendaTambahan = $hargaBuku > 0
+                                ? $hargaBuku
+                                : (float) ($item['denda_tambahan'] ?? 0);
+                        } elseif ($kondisi === 'dikembalikan rusak') {
+                            $persen = (float) ($item['persen_denda'] ?? 0);
+                            if ($hargaBuku > 0 && $persen > 0) {
+                                $dendaTambahan = round(($hargaBuku * $persen) / 100);
+                            } else {
+                                $dendaTambahan = (float) ($item['denda_tambahan'] ?? 0);
+                            }
+                        }
+
+                        if ($dendaTambahan > 0 && in_array($kondisi, ['dikembalikan rusak', 'dinyatakan hilang'])) {
+                            Denda::create([
+                                'detail_pengembalian_id' => $detailKembali->id,
+                                'jenis_denda' => $kondisi === 'dikembalikan rusak' ? 'buku_rusak' : 'buku_hilang',
+                                'jumlah_denda' => $dendaTambahan,
+                                'jumlah_dibayar' => 0,
+                                'status_pembayaran' => 'belum_dibayar',
+                            ]);
+                        }
+
+                        $affectedBookIds[] = $exemplar->book_id;
                     }
 
-                    if ($dendaTambahan > 0 && in_array($kondisi, ['dikembalikan rusak', 'dinyatakan hilang'])) {
-                        Denda::create([
-                            'detail_pengembalian_id' => $detailKembali->id,
-                            'jenis_denda' => $kondisi === 'dikembalikan rusak' ? 'buku_rusak' : 'buku_hilang',
-                            'jumlah_denda' => $dendaTambahan,
-                            'jumlah_dibayar' => 0,
-                            'status_pembayaran' => 'belum_dibayar',
+                    $sisaDipinjam = DetailPeminjaman::where('peminjaman_id', $peminjaman->id)
+                        ->where('status', 'dipinjam')
+                        ->count();
+
+                    if ($sisaDipinjam === 0) {
+                        $peminjaman->update([
+                            'status' => 'selesai',
                         ]);
                     }
-
-                    $affectedBookIds[] = $exemplar->book_id;
                 }
-
-                $peminjaman->update([
-                    'tanggal_kembali' => $tanggalKembali->toDateString(),
-                    'status' => 'selesai',
-                ]);
 
                 foreach (array_unique($affectedBookIds) as $bookId) {
                     $this->syncBookStock($bookId);

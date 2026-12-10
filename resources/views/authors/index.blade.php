@@ -360,6 +360,7 @@
                                 ->take(2)
                                 ->implode('');
                             $isDuplicateName = ($nameCounts[mb_strtolower(trim($author->nama_penulis))] ?? 0) > 1;
+                            $labelHapus = $author->label_lengkap ?? $author->nama_penulis;
                         @endphp
                         <tr>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $authors->firstItem() + $index }}</td>
@@ -430,9 +431,10 @@
                                     </button>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-delete d-inline-flex align-items-center justify-content-center gap-1"
                                             title="Hapus Penulis"
-                                            data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
+                                            data-delete-url="{{ route('authors.destroy', $author->id) }}"
                                             data-action="{{ route('authors.destroy', $author->id) }}"
-                                            data-message="Hapus penulis '{{ $author->label_lengkap }}'?">
+                                            data-delete-message="Apakah Anda yakin ingin menghapus penulis '{{ $labelHapus }}'?"
+                                            data-message="Apakah Anda yakin ingin menghapus penulis '{{ $labelHapus }}'?">
                                         <i class="bi bi-trash"></i>
                                         <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
                                     </button>
@@ -492,6 +494,7 @@
             <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content" novalidate>
                 @csrf
                 @method('PUT')
+                <input type="hidden" name="_modal" value="edit_{{ $author->id }}">
                 <div class="modal-header bg-light border-bottom py-3">
                     <h5 class="modal-title fs-6 fw-bold text-dark">
                         <i class="bi bi-pencil-square text-warning me-2"></i>Edit Data Penulis
@@ -505,7 +508,7 @@
                         </label>
                         <input type="text" id="editAuthor{{ $author->id }}" name="nama_penulis"
                                class="form-control {{ $isEditError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
-                               value="{{ $isEditError ? old('nama_penulis') : $author->nama_penulis }}">
+                               value="{{ $isEditError ? old('nama_penulis') : $author->nama_penulis }}" required>
                         @if ($isEditError && $errors->has('nama_penulis'))
                             <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
                         @endif
@@ -558,6 +561,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <form action="{{ route('authors.store') }}" method="POST" class="modal-content" novalidate>
             @csrf
+            <input type="hidden" name="_modal" value="add">
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
                     <i class="bi bi-plus-circle-fill me-2"></i>Tambah Penulis Baru
@@ -572,7 +576,7 @@
                     <input type="text" id="addAuthor" name="nama_penulis"
                            class="form-control {{ $isAddError && $errors->has('nama_penulis') ? 'is-invalid' : '' }}"
                            value="{{ $isAddError ? old('nama_penulis') : '' }}"
-                           placeholder="Contoh: Tere Liye">
+                           placeholder="Contoh: Tere Liye" required>
                     @if ($isAddError && $errors->has('nama_penulis'))
                         <div class="invalid-feedback">{{ $errors->first('nama_penulis') }}</div>
                     @endif
@@ -641,13 +645,13 @@
 
         function setLoading(loading) {
             if (loading) {
-                tableWrapper.classList.add('is-loading');
-                searchIcon.classList.add('d-none');
-                searchSpinner.classList.remove('d-none');
+                if (tableWrapper) tableWrapper.classList.add('is-loading');
+                if (searchIcon) searchIcon.classList.add('d-none');
+                if (searchSpinner) searchSpinner.classList.remove('d-none');
             } else {
-                tableWrapper.classList.remove('is-loading');
-                searchIcon.classList.remove('d-none');
-                searchSpinner.classList.add('d-none');
+                if (tableWrapper) tableWrapper.classList.remove('is-loading');
+                if (searchIcon) searchIcon.classList.remove('d-none');
+                if (searchSpinner) searchSpinner.classList.add('d-none');
             }
         }
 
