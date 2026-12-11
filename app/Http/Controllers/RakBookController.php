@@ -10,6 +10,63 @@ use Illuminate\Validation\Rule;
 
 class RakBookController extends Controller
 {
+    /**
+     * Mengambil inisial dari Nama Rak.
+     * Contoh: "Buku Sastra" -> "BS", "Novel" -> "NO"
+     */
+    private function extractInitials(string $namaRak): string
+    {
+        $words = preg_split('/\s+/', trim($namaRak)) ?: [];
+        $initials = '';
+
+        foreach ($words as $word) {
+            $clean = preg_replace('/[^A-Za-z0-9]/', '', $word);
+            if ($clean !== '') {
+                $initials .= strtoupper(substr($clean, 0, 1));
+            }
+            if (strlen($initials) >= 4) {
+                break;
+            }
+        }
+
+        if (strlen($initials) === 1 && !empty($words)) {
+            $firstClean = preg_replace('/[^A-Za-z0-9]/', '', $words[0]);
+            if (strlen($firstClean) >= 2) {
+                $initials = strtoupper(substr($firstClean, 0, 2));
+            }
+        }
+
+        return $initials !== '' ? $initials : 'RK';
+    }
+
+    /**
+     * Menghasilkan kode rak otomatis berurut: RAK-{INISIAL}{01..}
+     * Hanya menghitung kode rak aktif (tidak terhapus) agar jika rak dihapus bisa dipakai ulang / direstore.
+     */
+    private function generateAutoRakCode(string $namaRak): string
+    {
+        $initials = $this->extractInitials($namaRak);
+        $prefix = 'RAK-' . $initials;
+        $pattern = '/^' . preg_quote($prefix, '/') . '(\d+)$/i';
+
+        $activeCodes = RakBook::where('kode_rak', 'like', $prefix . '%')
+            ->pluck('kode_rak');
+
+        $maxSequence = 0;
+        foreach ($activeCodes as $code) {
+            if (preg_match($pattern, $code, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSequence) {
+                    $maxSequence = $num;
+                }
+            }
+        }
+
+        $nextNumber = str_pad((string) ($maxSequence + 1), 2, '0', STR_PAD_LEFT);
+
+        return $prefix . $nextNumber;
+    }
+
     // Menampilkan daftar rak buku
     public function index(Request $request)
     {
@@ -28,20 +85,30 @@ class RakBookController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Daftar seluruh kode rak aktif untuk kalkulasi pratinjau otomatis di modal Tambah Rak
+        $existingRakCodes = RakBook::pluck('kode_rak')
+            ->map(fn ($code) => strtoupper((string) $code))
+            ->values()
+            ->all();
+
         return View::first([
             'rak_book.index',
             'rak-book.index',
             'rak_books.index',
             'rak-books.index',
             'rak.index',
-        ], compact('raks', 'search'));
+        ], compact('raks', 'search', 'existingRakCodes'));
     }
 
-    // Menyimpan data rak buku baru (atau mengaktifkan ulang jika kode_rak pernah dihapus)
+    // Menyimpan data rak buku baru dengan Kode Rak otomatis dari inisial Nama Rak
     public function store(Request $request)
     {
+        $namaRakInput = trim((string) $request->input('nama_rak', ''));
+        $autoKodeRak = $namaRakInput !== '' ? $this->generateAutoRakCode($namaRakInput) : '';
+
         $request->merge([
-            'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
+            'kode_rak' => $autoKodeRak,
+            'nama_rak' => $namaRakInput,
         ]);
 
         $validator = Validator::make($request->all(), [
@@ -55,7 +122,7 @@ class RakBookController extends Controller
             'lokasi'     => 'nullable|string|max:100',
             'keterangan' => 'nullable|string',
         ], [
-            'kode_rak.required' => 'Kode rak wajib diisi.',
+            'kode_rak.required' => 'Kode rak gagal dibuat otomatis.',
             'kode_rak.unique'   => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
             'nama_rak.required' => 'Nama rak wajib diisi.',
         ]);
@@ -79,14 +146,21 @@ class RakBookController extends Controller
             RakBook::create($validated);
         }
 
-        return redirect()->route('rak.index')->with('success', 'Data rak buku berhasil ditambahkan.');
+        return redirect()
+            ->route('rak.index')
+            ->with('success', "Data rak buku berhasil ditambahkan dengan kode otomatis '{$validated['kode_rak']}'.");
     }
 
     // Memperbarui data rak buku
     public function update(Request $request, RakBook $rak)
     {
+        $rawKode = strtoupper(trim((string) $request->input('kode_rak', '')));
+        if ($rawKode !== '' && !str_starts_with($rawKode, 'RAK-')) {
+            $rawKode = 'RAK-' . preg_replace('/^RAK-?/i', '', $rawKode);
+        }
+
         $request->merge([
-            'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
+            'kode_rak' => $rawKode,
         ]);
 
         $validator = Validator::make($request->all(), [
