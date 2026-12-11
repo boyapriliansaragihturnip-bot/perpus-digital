@@ -157,11 +157,13 @@ class BookController extends Controller
             ]);
         }
 
+        $currentYear = (int) date('Y');
+
         $validated = $request->validate([
             'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
-            'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
+            'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
             'description'      => ['nullable', 'string'],
             'jumlah_halaman'   => ['required', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
@@ -180,7 +182,7 @@ class BookController extends Controller
             'isbn.max'                => 'ISBN maksimal 20 karakter.',
             'publication_year.digits' => 'Tahun terbit harus 4 digit angka.',
             'publication_year.min'    => 'Tahun terbit minimal 1900.',
-            'publication_year.max'    => 'Tahun terbit melebihi batas tahun.',
+            'publication_year.max'    => "Tahun terbit tidak boleh melebihi tahun sekarang ({$currentYear}).",
             'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.integer'  => 'Jumlah halaman harus berupa angka.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
@@ -320,11 +322,13 @@ class BookController extends Controller
             ]);
         }
 
+        $currentYear = (int) date('Y');
+
         $validated = $request->validate([
             'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
-            'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
+            'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
             'description'      => ['nullable', 'string'],
             'jumlah_halaman'   => ['required', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
@@ -343,7 +347,7 @@ class BookController extends Controller
             'isbn.max'                => 'ISBN maksimal 20 karakter.',
             'publication_year.digits' => 'Tahun terbit harus 4 digit angka.',
             'publication_year.min'    => 'Tahun terbit minimal 1900.',
-            'publication_year.max'    => 'Tahun terbit melebihi batas tahun.',
+            'publication_year.max'    => "Tahun terbit tidak boleh melebihi tahun sekarang ({$currentYear}).",
             'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.integer'  => 'Jumlah halaman harus berupa angka.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
