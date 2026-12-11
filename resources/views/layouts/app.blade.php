@@ -530,23 +530,6 @@
             </header>
 
             <main class="content-area {{ $isAnggota ? 'container py-3 py-md-4' : '' }}">
-                {{-- Validasi Error Form Umum (Otomatis disembunyikan jika error berasal dari Modal) --}}
-                @if ($errors->any() && !old('_modal') && !View::hasSection('hide-global-errors'))
-                    <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4 no-print rounded-3 border-0" role="alert">
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="bi bi-exclamation-triangle-fill fs-5 mt-1"></i>
-                            <div class="flex-grow-1">
-                                <div class="fw-bold mb-1">Terdapat kesalahan pada data yang dikirimkan:</div>
-                                <ul class="mb-0 ps-3 small">
-                                    @foreach ($errors->all() as $err)
-                                        <li>{{ $err }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                    </div>
-                @endif
 
                 @yield('content')
             </main>
