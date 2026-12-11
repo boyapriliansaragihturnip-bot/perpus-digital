@@ -40,7 +40,7 @@
         flex-shrink: 0;
     }
 
-    /* Toolbar Kanan Header (Desktop Sejajar 1 Baris, HP Stack Rapi) */
+    /* Toolbar Kanan Header */
     .header-actions-toolbar {
         display: flex;
         align-items: center;
@@ -219,10 +219,40 @@
         color: #0369a1;
         border: 1px solid #bae6fd;
     }
+    .format-url {
+        background-color: #ecfeff;
+        color: #0e7490;
+        border: 1px solid #a5f3fc;
+    }
     .format-other {
         background-color: #eff6ff;
         color: #1d4ed8;
         border: 1px solid #dbeafe;
+    }
+
+    /* Switcher Mode Upload File vs Tautan URL */
+    .source-switcher {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.35rem;
+    }
+    .source-switcher .btn-check + .btn {
+        border: none;
+        border-radius: 0.55rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #475569;
+        padding: 0.48rem 0.75rem;
+        transition: all 0.2s ease;
+    }
+    .source-switcher .btn-check:checked + .btn {
+        background-color: #ffffff;
+        color: var(--lib-secondary);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     /* Modal & Form */
@@ -346,28 +376,35 @@
                     <tr>
                         <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
                         <th>Judul Buku</th>
-                        <th class="d-none d-md-table-cell" style="width: 130px;">Format</th>
-                        <th class="d-none d-md-table-cell" style="width: 130px;">Ukuran</th>
+                        <th class="d-none d-md-table-cell" style="width: 135px;">Jenis / Format</th>
+                        <th class="d-none d-md-table-cell" style="width: 155px;">Ukuran / Sumber</th>
                         <th class="d-none d-lg-table-cell" style="width: 180px;">Tanggal Unggah</th>
-                        <th class="text-end" style="width: 115px;">Aksi</th>
+                        <th class="text-end" style="width: 125px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($berkasList as $index => $berkas)
                         @php
-                            $rawPath = $berkas->lokasi_berkas ?? $berkas->file_path ?? null;
-                            $cleanPath = $rawPath ? preg_replace('#^(public/|storage/)#', '', ltrim($rawPath, '/\\')) : null;
+                            $rawPath = \App\Http\Controllers\BerkasDigitalController::getRawPath($berkas);
+                            $isUrl = \App\Http\Controllers\BerkasDigitalController::isExternalUrl($rawPath);
+                            $cleanPath = (!$isUrl && $rawPath) ? preg_replace('#^(public/|storage/)#', '', ltrim($rawPath, '/\\')) : null;
                             $fileExists = $cleanPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath);
-                            $downloadUrl = $fileExists ? asset('storage/' . $cleanPath) : '#';
+                            $accessUrl = $isUrl ? $rawPath : ($fileExists ? route('berkas-digital.download', $berkas->id) : '#');
 
                             $sizeBytes = (int) ($berkas->file_size ?? $berkas->ukuran_file ?? 0);
-                            $formattedSize = $sizeBytes >= 1048576
-                                ? number_format($sizeBytes / 1048576, 2) . ' MB'
-                                : ($sizeBytes > 0 ? number_format($sizeBytes / 1024, 1) . ' KB' : '-');
+                            $formattedSize = $isUrl
+                                ? 'Tautan URL'
+                                : ($sizeBytes >= 1048576
+                                    ? number_format($sizeBytes / 1048576, 2) . ' MB'
+                                    : ($sizeBytes > 0 ? number_format($sizeBytes / 1024, 1) . ' KB' : '-'));
 
-                            $fmt = strtoupper($berkas->file_format ?? $berkas->format_file ?? 'PDF');
-                            $fmtClass = $fmt === 'PDF' ? 'format-pdf' : ($fmt === 'EPUB' ? 'format-epub' : 'format-other');
-                            $fmtIcon = $fmt === 'PDF' ? 'bi-file-earmark-pdf-fill' : 'bi-file-earmark-text-fill';
+                            $fmt = strtoupper($berkas->file_format ?? $berkas->format_file ?? ($isUrl ? 'URL' : 'FILE'));
+                            $fmtClass = $isUrl
+                                ? 'format-url'
+                                : ($fmt === 'PDF' ? 'format-pdf' : ($fmt === 'EPUB' ? 'format-epub' : 'format-other'));
+                            $fmtIcon = $isUrl
+                                ? 'bi-link-45deg'
+                                : ($fmt === 'PDF' ? 'bi-file-earmark-pdf-fill' : 'bi-file-earmark-text-fill');
                         @endphp
                         <tr>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $berkasList->firstItem() + $index }}</td>
@@ -378,6 +415,13 @@
                                     </a>
                                 @else
                                     <span class="fw-semibold text-muted d-block">-</span>
+                                @endif
+
+                                @if ($isUrl)
+                                    <a href="{{ $rawPath }}" target="_blank" rel="noopener noreferrer"
+                                       class="small text-primary text-decoration-none d-inline-block text-truncate mt-1" style="max-width: 300px;">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i>{{ $rawPath }}
+                                    </a>
                                 @endif
 
                                 {{-- Ringkasan Format, Ukuran & Tanggal khusus tampilan HP (< 768px) --}}
@@ -407,10 +451,13 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex flex-column flex-md-row gap-1">
-                                    @if ($fileExists)
-                                        <a href="{{ $downloadUrl }}" target="_blank" class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1" title="Buka / Unduh E-Book">
-                                            <i class="bi bi-download"></i>
-                                            <span class="d-md-none" style="font-size: 0.75rem;">Unduh</span>
+                                    @if ($isUrl || $fileExists)
+                                        <a href="{{ $accessUrl }}"
+                                           @if ($isUrl) target="_blank" rel="noopener noreferrer" @endif
+                                           class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                           title="{{ $isUrl ? 'Buka Tautan URL E-Book' : 'Unduh E-Book' }}">
+                                            <i class="bi {{ $isUrl ? 'bi-box-arrow-up-right' : 'bi-download' }}"></i>
+                                            <span class="d-md-none" style="font-size: 0.75rem;">{{ $isUrl ? 'Buka' : 'Unduh' }}</span>
                                         </a>
                                     @else
                                         <button type="button" class="btn btn-sm btn-outline-secondary btn-smooth d-inline-flex align-items-center justify-content-center gap-1" disabled title="Berkas fisik tidak ditemukan di penyimpanan">
@@ -438,7 +485,7 @@
                                 </div>
                                 <div class="fw-semibold text-dark">Belum Ada Berkas Digital</div>
                                 <small class="d-block mb-3">
-                                    {{ $search ? 'Tidak ditemukan berkas digital untuk judul "' . $search . '".' : 'Belum ada file E-Book yang diunggah ke sistem perpustakaan.' }}
+                                    {{ $search ? 'Tidak ditemukan berkas digital untuk judul "' . $search . '".' : 'Belum ada file atau tautan E-Book yang ditambahkan ke sistem perpustakaan.' }}
                                 </small>
                                 @if ($search)
                                     <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
@@ -471,9 +518,10 @@
     </div>
 </div>
 
-{{-- Modal Upload Berkas Digital (Validasi Penuh dari Controller) --}}
+{{-- Modal Upload Berkas Digital (Tanpa Dropdown Format + Opsi File Bebas atau URL Eksternal) --}}
 <div class="modal fade modal-formal" id="uploadBerkasModal" tabindex="-1" aria-hidden="true"
-     data-has-error="{{ $errors->hasAny(['book_id', 'file_berkas', 'file_format']) ? '1' : '0' }}">
+     data-has-error="{{ $errors->hasAny(['book_id', 'sumber_type', 'file_berkas', 'url_berkas']) ? '1' : '0' }}"
+     data-open-book="{{ request()->filled('book_id') ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
         <form action="{{ route('berkas-digital.store') }}" method="POST" enctype="multipart/form-data" class="modal-content" id="uploadBerkasForm" novalidate>
             @csrf
@@ -484,6 +532,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 bg-white">
+                {{-- Pilih Koleksi Buku --}}
                 <div class="mb-3">
                     <label for="uploadBookId" class="form-label small fw-semibold text-dark">
                         Pilih Koleksi Buku <span class="text-danger">*</span>
@@ -491,7 +540,9 @@
                     <select id="uploadBookId" name="book_id" class="form-select @error('book_id') is-invalid @enderror">
                         <option value="">-- Pilih Judul Buku --</option>
                         @foreach ($books as $b)
-                            <option value="{{ $b->id }}" {{ old('book_id') == $b->id ? 'selected' : '' }}>{{ $b->title }}</option>
+                            <option value="{{ $b->id }}" {{ (string) old('book_id', $selectedBookId ?? '') === (string) $b->id ? 'selected' : '' }}>
+                                {{ $b->title }}
+                            </option>
                         @endforeach
                     </select>
                     @error('book_id')
@@ -499,44 +550,76 @@
                     @enderror
                 </div>
 
+                {{-- Pilih Metode: Unggah File atau Tautan URL --}}
                 <div class="mb-3">
-                    <label for="fileBerkasInput" class="form-label small fw-semibold text-dark">
-                        Pilih Berkas E-Book <span class="text-danger">*</span>
+                    <label class="form-label small fw-semibold text-dark d-block">
+                        Metode Unggah <span class="text-danger">*</span>
                     </label>
-                    <input type="file" id="fileBerkasInput" name="file_berkas" class="form-control @error('file_berkas') is-invalid @enderror">
-                    <div class="form-text small">Format yang didukung: PDF, EPUB, MOBI, atau TXT (Maksimal 20MB).</div>
-                    @error('file_berkas')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div id="selectedFilePreview" class="file-info-box d-none mb-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-dark fw-semibold text-truncate" style="max-width: 72%;" id="selectedFileName">-</span>
-                        <span class="badge bg-primary" id="selectedFileSize">-</span>
+                    <div class="source-switcher">
+                        <div>
+                            <input type="radio" class="btn-check" name="sumber_type" id="sumberFileRadio" value="file"
+                                   {{ old('sumber_type', 'file') === 'file' ? 'checked' : '' }}>
+                            <label class="btn w-100" for="sumberFileRadio">
+                                <i class="bi bi-file-earmark-arrow-up me-1"></i> Unggah File
+                            </label>
+                        </div>
+                        <div>
+                            <input type="radio" class="btn-check" name="sumber_type" id="sumberUrlRadio" value="url"
+                                   {{ old('sumber_type') === 'url' ? 'checked' : '' }}>
+                            <label class="btn w-100" for="sumberUrlRadio">
+                                <i class="bi bi-link-45deg me-1"></i> Tautan URL
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mb-0">
-                    <label for="fileFormatSelect" class="form-label small fw-semibold text-dark">
-                        Format File <span class="text-danger">*</span>
+                {{-- Panel Upload File (Semua Jenis File Diterima, Format Terdeteksi Otomatis) --}}
+                <div id="panelUploadFile">
+                    <div class="mb-2">
+                        <label for="fileBerkasInput" class="form-label small fw-semibold text-dark">
+                            Pilih Berkas E-Book <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" id="fileBerkasInput" name="file_berkas" class="form-control @error('file_berkas') is-invalid @enderror">
+                        <div class="form-text small">
+                            Bebas jenis file apa saja (format otomatis terdeteksi). Jika ukuran file besar melebihi batas server, silakan pilih tab <strong>Tautan URL</strong>.
+                        </div>
+                        @error('file_berkas')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div id="selectedFilePreview" class="file-info-box d-none mt-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-dark fw-semibold text-truncate" style="max-width: 72%;" id="selectedFileName">-</span>
+                            <span class="badge bg-primary" id="selectedFileSize">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Panel Tautan URL Eksternal --}}
+                <div id="panelUploadUrl" class="d-none">
+                    <label for="urlBerkasInput" class="form-label small fw-semibold text-dark">
+                        Tautan URL Berkas Digital <span class="text-danger">*</span>
                     </label>
-                    <select id="fileFormatSelect" name="file_format" class="form-select @error('file_format') is-invalid @enderror">
-                        <option value="">-- Pilih Format File --</option>
-                        <option value="PDF" {{ old('file_format', 'PDF') == 'PDF' ? 'selected' : '' }}>PDF</option>
-                        <option value="EPUB" {{ old('file_format') == 'EPUB' ? 'selected' : '' }}>EPUB</option>
-                        <option value="MOBI" {{ old('file_format') == 'MOBI' ? 'selected' : '' }}>MOBI</option>
-                        <option value="TXT" {{ old('file_format') == 'TXT' ? 'selected' : '' }}>TXT</option>
-                    </select>
-                    @error('file_format')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-primary"><i class="bi bi-globe2"></i></span>
+                        <input type="url" id="urlBerkasInput" name="url_berkas"
+                               class="form-control @error('url_berkas') is-invalid @enderror"
+                               value="{{ old('url_berkas') }}"
+                               placeholder="https://drive.google.com/file/d/...">
+                        @error('url_berkas')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="form-text small">
+                        Masukkan tautan publik (Google Drive, OneDrive, Dropbox, atau URL dokumen langsung) untuk file berukuran besar.
+                    </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
                 <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
                 <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm" id="uploadSubmitBtn">
-                    <i class="bi bi-upload me-1"></i> Unggah Sekarang
+                    <i class="bi bi-upload me-1"></i> Simpan Berkas
                 </button>
             </div>
         </form>
@@ -576,15 +659,33 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const sumberFileRadio = document.getElementById('sumberFileRadio');
+        const sumberUrlRadio = document.getElementById('sumberUrlRadio');
+        const panelUploadFile = document.getElementById('panelUploadFile');
+        const panelUploadUrl = document.getElementById('panelUploadUrl');
         const fileInput = document.getElementById('fileBerkasInput');
-        const formatSelect = document.getElementById('fileFormatSelect');
         const previewBox = document.getElementById('selectedFilePreview');
         const previewName = document.getElementById('selectedFileName');
         const previewSize = document.getElementById('selectedFileSize');
         const uploadForm = document.getElementById('uploadBerkasForm');
         const uploadBtn = document.getElementById('uploadSubmitBtn');
 
-        // 1. Pratinjau Ukuran & Auto-Deteksi Format File
+        // 1. Toggle Panel Unggah File vs Tautan URL
+        function toggleSourcePanels() {
+            const isUrl = sumberUrlRadio && sumberUrlRadio.checked;
+            if (panelUploadFile && panelUploadUrl) {
+                panelUploadFile.classList.toggle('d-none', isUrl);
+                panelUploadUrl.classList.toggle('d-none', !isUrl);
+            }
+        }
+
+        if (sumberFileRadio && sumberUrlRadio) {
+            sumberFileRadio.addEventListener('change', toggleSourcePanels);
+            sumberUrlRadio.addEventListener('change', toggleSourcePanels);
+            toggleSourcePanels();
+        }
+
+        // 2. Pratinjau Nama & Ukuran File
         if (fileInput) {
             fileInput.addEventListener('change', function () {
                 const file = this.files[0];
@@ -595,33 +696,31 @@
 
                 previewName.textContent = file.name;
                 const sizeMB = file.size / (1024 * 1024);
-                previewSize.textContent = sizeMB >= 1
+                const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'FILE';
+                const sizeText = sizeMB >= 1
                     ? sizeMB.toFixed(2) + ' MB'
                     : (file.size / 1024).toFixed(1) + ' KB';
-                previewBox.classList.remove('d-none');
 
-                const ext = file.name.split('.').pop().toUpperCase();
-                if (['PDF', 'EPUB', 'MOBI', 'TXT'].includes(ext) && formatSelect) {
-                    formatSelect.value = ext;
-                }
+                previewSize.textContent = ext + ' • ' + sizeText;
+                previewBox.classList.remove('d-none');
             });
         }
 
-        // 2. Loading State saat Unggah
+        // 3. Loading State saat Menyimpan
         if (uploadForm && uploadBtn) {
             uploadForm.addEventListener('submit', function () {
                 uploadBtn.disabled = true;
-                uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Mengunggah...';
+                uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
             });
         }
 
-        // 3. Buka kembali modal jika terdapat error validasi dari controller
+        // 4. Buka kembali modal jika terdapat error validasi atau datang dari tombol detail buku (?book_id=...)
         const uploadModalEl = document.getElementById('uploadBerkasModal');
-        if (uploadModalEl && uploadModalEl.getAttribute('data-has-error') === '1') {
+        if (uploadModalEl && (uploadModalEl.getAttribute('data-has-error') === '1' || uploadModalEl.getAttribute('data-open-book') === '1')) {
             new bootstrap.Modal(uploadModalEl).show();
         }
 
-        // 4. Handler Modal Hapus Mandiri (Event Delegation agar tetap aktif setelah Live Search)
+        // 5. Handler Modal Hapus Mandiri (Event Delegation agar tetap aktif setelah Live Search)
         const deleteForm = document.getElementById('deleteBerkasForm');
         const deleteTargetName = document.getElementById('deleteBerkasTargetName');
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
@@ -647,7 +746,7 @@
             });
         }
 
-        // 5. Live Search & AJAX Pagination
+        // 6. Live Search & AJAX Pagination
         const searchForm = document.getElementById('berkasSearchForm');
         const searchInput = document.getElementById('berkasSearchInput');
         const btnClear = document.getElementById('btnClearSearch');

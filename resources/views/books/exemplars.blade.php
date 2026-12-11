@@ -131,6 +131,22 @@
     }
     .btn-smooth:hover { transform: translateY(-1px); }
 
+    /* Field Kode Eksemplar Terkunci Total */
+    .locked-code-wrapper {
+        cursor: not-allowed;
+    }
+    .locked-code-group {
+        pointer-events: none;
+        user-select: none;
+    }
+    .locked-code-group .form-control:disabled {
+        background-color: #f1f5f9;
+        color: var(--lib-primary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 700;
+        opacity: 1;
+    }
+
     .preview-code-box {
         background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
         border: 1px dashed #93c5fd;
@@ -399,11 +415,19 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-dark">Kode Eksemplar <span class="text-danger">*</span></label>
-                        <input type="text" name="copy_code" class="form-control {{ $isEditError && $errors->has('copy_code') ? 'is-invalid' : '' }}"
-                               value="{{ $isEditError ? old('copy_code') : $ex->copy_code }}">
-                        @if ($isEditError && $errors->has('copy_code'))
-                            <div class="invalid-feedback">{{ $errors->first('copy_code') }}</div>
-                        @endif
+                        <input type="hidden" name="copy_code" value="{{ $ex->copy_code }}">
+                        <div class="locked-code-wrapper">
+                            <div class="input-group locked-code-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-lock-fill"></i></span>
+                                <input type="text"
+                                       class="form-control"
+                                       value="{{ $ex->copy_code }}"
+                                       disabled tabindex="-1" aria-disabled="true">
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+                            Kode eksemplar dibuat otomatis oleh sistem dan tidak dapat diubah.
+                        </small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-dark">Lokasi Rak</label>

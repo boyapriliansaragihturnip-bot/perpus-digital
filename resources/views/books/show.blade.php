@@ -647,23 +647,12 @@
                     </div>
                 </div>
 
-                {{-- Sinopsis / Deskripsi --}}
-                <div class="mb-4">
-                    <h6 class="fw-bold text-dark mb-2 d-flex align-items-center gap-2">
-                        <i class="bi bi-blockquote-left text-primary fs-5"></i>
-                        <span>Sinopsis / Ringkasan Buku</span>
-                    </h6>
-                    <div class="synopsis-box">
-                        {{ $book->description ?: 'Belum ada deskripsi atau sinopsis untuk koleksi buku ini.' }}
-                    </div>
-                </div>
-
                 {{-- Berkas Digital / E-Book (Selalu Tampil) --}}
                 <div class="pt-2">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                             <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
-                            <span>Berkas Digital / E-Book ({{ $berkasList->count() }} File)</span>
+                            <span>Berkas Digital / E-Book ({{ $berkasList->count() }} Berkas)</span>
                         </h6>
 
                         @if ($isStaff && Route::has('berkas-digital.index'))
@@ -677,10 +666,23 @@
                     @if ($berkasList->count() > 0)
                         <div class="d-flex flex-wrap gap-2">
                             @foreach ($berkasList as $berkas)
-                                <a href="{{ route('berkas-digital.download', $berkas->id) }}"
+                                @php
+                                    $rawBerkasPath = \App\Http\Controllers\BerkasDigitalController::getRawPath($berkas);
+                                    $isExternalBerkas = \App\Http\Controllers\BerkasDigitalController::isExternalUrl($rawBerkasPath);
+                                    $formatBadge = strtoupper($berkas->file_format ?? $berkas->format_file ?? ($isExternalBerkas ? 'URL' : 'FILE'));
+                                    $labelBerkas = $berkas->judul_berkas
+                                        ?? $berkas->nama_file
+                                        ?? $berkas->file_name
+                                        ?? ($isExternalBerkas ? 'Buka Tautan E-Book (' . $formatBadge . ')' : 'Unduh E-Book (' . $formatBadge . ')');
+                                @endphp
+                                <a href="{{ $isExternalBerkas ? $rawBerkasPath : route('berkas-digital.download', $berkas->id) }}"
+                                   @if ($isExternalBerkas) target="_blank" rel="noopener noreferrer" @endif
                                    class="btn ebook-chip d-inline-flex align-items-center gap-2">
-                                    <i class="bi bi-cloud-arrow-down-fill text-primary"></i>
-                                    <span>{{ $berkas->judul_berkas ?? $berkas->nama_file ?? $berkas->file_name ?? 'Unduh E-Book' }}</span>
+                                    <i class="bi {{ $isExternalBerkas ? 'bi-box-arrow-up-right text-info' : 'bi-cloud-arrow-down-fill text-primary' }}"></i>
+                                    <span>{{ $labelBerkas }}</span>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size: 0.7rem;">
+                                        {{ $formatBadge }}
+                                    </span>
                                 </a>
                             @endforeach
                         </div>

@@ -5,14 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\BerkasDigital;
 use App\Models\Book;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 
 class BerkasDigitalController extends Controller
 {
     public function index(Request $request)
     {
         $search = trim((string) $request->input('search', ''));
+        $selectedBookId = $request->input('book_id');
         $columns = Schema::getColumnListing('berkas_digital');
 
         $berkasList = BerkasDigital::with('book')
@@ -30,6 +31,12 @@ class BerkasDigitalController extends Controller
                     if (in_array('format_file', $columns)) {
                         $q->orWhereRaw('LOWER(COALESCE(format_file, "")) LIKE ?', ["%{$keyword}%"]);
                     }
+                    if (in_array('lokasi_berkas', $columns)) {
+                        $q->orWhereRaw('LOWER(COALESCE(lokasi_berkas, "")) LIKE ?', ["%{$keyword}%"]);
+                    }
+                    if (in_array('file_path', $columns)) {
+                        $q->orWhereRaw('LOWER(COALESCE(file_path, "")) LIKE ?', ["%{$keyword}%"]);
+                    }
                 });
             })
             ->orderByDesc('id')
@@ -38,30 +45,52 @@ class BerkasDigitalController extends Controller
 
         $books = Book::orderBy('title')->get();
 
-        return view('berkas-digital.index', compact('berkasList', 'books', 'search'));
+        return view('berkas-digital.index', compact('berkasList', 'books', 'search', 'selectedBookId'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $sumberType = $request->input('sumber_type', 'file');
+
+        $rules = [
             'book_id'     => ['required', 'integer', 'exists:books,id'],
-            'file_berkas' => ['required', 'file', 'mimes:pdf,epub,mobi,txt', 'max:20480'],
-            'file_format' => ['required', 'string', Rule::in(['PDF', 'EPUB', 'MOBI', 'TXT'])],
-        ], [
+            'sumber_type' => ['required', 'in:file,url'],
+        ];
+
+        if ($sumberType === 'url') {
+            $rules['url_berkas'] = ['required', 'url', 'max:2048'];
+        } else {
+            // Terima file jenis apa saja tanpa pembatasan format ekstensi
+            $rules['file_berkas'] = ['required', 'file', 'max:51200'];
+        }
+
+        $validated = $request->validate($rules, [
             'book_id.required'     => 'Koleksi buku wajib dipilih.',
             'book_id.exists'       => 'Koleksi buku yang dipilih tidak ditemukan.',
-            'file_berkas.required' => 'Berkas e-book wajib dipilih untuk diunggah.',
+            'file_berkas.required' => 'Berkas digital wajib dipilih untuk diunggah.',
             'file_berkas.file'     => 'Berkas yang diunggah tidak valid.',
-            'file_berkas.mimes'    => 'Format berkas harus berupa PDF, EPUB, MOBI, atau TXT.',
-            'file_berkas.max'      => 'Ukuran berkas maksimal adalah 20 MB.',
-            'file_format.required' => 'Format file wajib dipilih.',
-            'file_format.in'       => 'Format file yang dipilih tidak valid (harus PDF, EPUB, MOBI, atau TXT).',
+            'file_berkas.max'      => 'Ukuran file melebihi batas maksimal server (50 MB). Gunakan opsi Tautan URL untuk file berukuran besar.',
+            'url_berkas.required'  => 'Tautan URL berkas digital wajib diisi.',
+            'url_berkas.url'       => 'Format tautan URL tidak valid (pastikan diawali http:// atau https://).',
         ]);
 
-        $file = $request->file('file_berkas');
-        $ukuranByte = $file->getSize();
-        $ekstensi = strtoupper($validated['file_format']);
-        $path = $file->store('berkas-digital', 'public');
+        if ($sumberType === 'url') {
+            $path = trim($validated['url_berkas']);
+            $ukuranByte = 0;
+
+            $urlPath = parse_url($path, PHP_URL_PATH) ?: '';
+            $detectedExt = strtoupper(pathinfo($urlPath, PATHINFO_EXTENSION));
+            if ($detectedExt === '' && preg_match('/-(pdf|epub|mobi|txt)(?:$|[\/?#])/i', $path, $m)) {
+                $detectedExt = strtoupper($m[1]);
+            }
+            $rawFormat = $detectedExt !== '' ? substr($detectedExt, 0, 15) : 'URL';
+        } else {
+            $file = $request->file('file_berkas');
+            $ukuranByte = $file->getSize();
+            $detectedExt = strtoupper($file->getClientOriginalExtension());
+            $rawFormat = $detectedExt !== '' ? substr($detectedExt, 0, 15) : 'FILE';
+            $path = $file->store('berkas-digital', 'public');
+        }
 
         $columns = Schema::getColumnListing('berkas_digital');
         $data = ['book_id' => $validated['book_id']];
@@ -76,10 +105,10 @@ class BerkasDigitalController extends Controller
             $data['path_file'] = $path;
         }
         if (in_array('file_format', $columns)) {
-            $data['file_format'] = $ekstensi;
+            $data['file_format'] = self::resolveSafeFormatValue('file_format', $rawFormat);
         }
         if (in_array('format_file', $columns)) {
-            $data['format_file'] = $ekstensi;
+            $data['format_file'] = self::resolveSafeFormatValue('format_file', $rawFormat);
         }
         if (in_array('file_size', $columns)) {
             $data['file_size'] = $ukuranByte;
@@ -98,11 +127,62 @@ class BerkasDigitalController extends Controller
 
         return redirect()
             ->route('berkas-digital.index')
-            ->with('success', 'Berkas digital berhasil diunggah.');
+            ->with('success', $sumberType === 'url'
+                ? 'Tautan URL berkas digital berhasil ditambahkan.'
+                : 'Berkas digital berhasil diunggah.');
+    }
+
+    /**
+     * Menyesuaikan nilai format dengan tipe kolom di MySQL (misal ENUM('PDF','EPUB','MOBI','TXT'))
+     * agar tidak terjadi error SQLSTATE[01000] Data truncated.
+     */
+    private static function resolveSafeFormatValue(string $columnName, string $desiredFormat): string
+    {
+        try {
+            $colInfo = DB::selectOne(
+                "SELECT COLUMN_TYPE, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH
+                 FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'berkas_digital' AND COLUMN_NAME = ?",
+                [$columnName]
+            );
+
+            if ($colInfo) {
+                $dataType = strtolower((string) ($colInfo->DATA_TYPE ?? ''));
+                $columnType = (string) ($colInfo->COLUMN_TYPE ?? '');
+
+                if ($dataType === 'enum' && preg_match_all("/'([^']+)'/", $columnType, $matches)) {
+                    $allowed = $matches[1];
+                    foreach ($allowed as $opt) {
+                        if (strcasecmp($opt, $desiredFormat) === 0) {
+                            return $opt;
+                        }
+                    }
+                    return $allowed[0] ?? 'PDF';
+                }
+
+                $maxLen = (int) ($colInfo->CHARACTER_MAXIMUM_LENGTH ?? 0);
+                if ($maxLen > 0) {
+                    return substr($desiredFormat, 0, $maxLen);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback jika query metadata gagal
+        }
+
+        return in_array(strtoupper($desiredFormat), ['PDF', 'EPUB', 'MOBI', 'TXT'], true)
+            ? strtoupper($desiredFormat)
+            : 'PDF';
     }
 
     public function download(BerkasDigital $berkas)
     {
+        $rawPath = self::getRawPath($berkas);
+
+        // Jika berupa URL eksternal, langsung arahkan ke URL tersebut
+        if ($rawPath && self::isExternalUrl($rawPath)) {
+            return redirect()->away($rawPath);
+        }
+
         $fullPath = self::resolvePhysicalPath($berkas);
 
         if (!$fullPath || !is_file($fullPath)) {
@@ -117,7 +197,7 @@ class BerkasDigitalController extends Controller
         return response()->download($fullPath, "{$judul}.{$ext}");
     }
 
-    public static function resolvePhysicalPath(BerkasDigital $berkas): ?string
+    public static function getRawPath(BerkasDigital $berkas): ?string
     {
         $attrs = $berkas->getAttributes();
         $rawPath = $attrs['lokasi_berkas']
@@ -130,14 +210,26 @@ class BerkasDigitalController extends Controller
 
         if (!$rawPath) {
             foreach ($attrs as $val) {
-                if (is_string($val) && preg_match('/\.(pdf|epub|mobi|docx?|txt)$/i', $val)) {
+                if (is_string($val) && (self::isExternalUrl($val) || str_contains($val, 'berkas-digital/'))) {
                     $rawPath = $val;
                     break;
                 }
             }
         }
 
-        if (!$rawPath) {
+        return $rawPath ?: null;
+    }
+
+    public static function isExternalUrl(?string $path): bool
+    {
+        return is_string($path) && (bool) preg_match('#^https?://#i', trim($path));
+    }
+
+    public static function resolvePhysicalPath(BerkasDigital $berkas): ?string
+    {
+        $rawPath = self::getRawPath($berkas);
+
+        if (!$rawPath || self::isExternalUrl($rawPath)) {
             return null;
         }
 
