@@ -2,32 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Member;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
     /**
-     * Menampilkan halaman profil Admin / Petugas
+     * Menampilkan halaman profil (Admin, Petugas, maupun Anggota)
      */
     public function edit(Request $request)
     {
+        $user = $request->user();
+        $member = ($user->role->name_role ?? '') === 'anggota'
+            ? Member::where('user_id', $user->id)->first()
+            : null;
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
+            'member' => $member,
         ]);
     }
 
     /**
-     * Memperbarui informasi nama dan alamat email
+     * Memperbarui informasi profil akun (dan biodata anggota jika role anggota)
      */
     public function update(Request $request)
     {
         $user = $request->user();
+        $isAnggota = ($user->role->name_role ?? '') === 'anggota';
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+        $rules = [
+            'nama_lengkap' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',
@@ -36,24 +45,41 @@ class ProfileController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
-        ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
+        ];
+
+        if ($isAnggota) {
+            $rules['no_telepon'] = ['nullable', 'string', 'max:20'];
+            $rules['alamat'] = ['nullable', 'string', 'max:500'];
+        }
+
+        $validated = $request->validate($rules, [
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email ini sudah digunakan oleh akun lain.',
         ]);
 
-        // Jika email berubah dan model menggunakan verifikasi email, reset email_verified_at
         if ($user->email !== $validated['email'] && array_key_exists('email_verified_at', $user->getAttributes())) {
             $user->email_verified_at = null;
         }
 
-        $user->fill($validated);
+        $user->nama_lengkap = $validated['nama_lengkap'];
+        if (Schema::hasColumn('users', 'name')) {
+            $user->name = $validated['nama_lengkap'];
+        }
+        $user->email = $validated['email'];
         $user->save();
+
+        if ($isAnggota) {
+            Member::where('user_id', $user->id)->update([
+                'no_telepon' => $validated['no_telepon'] ?? null,
+                'alamat' => $validated['alamat'] ?? null,
+            ]);
+        }
 
         return redirect()
             ->route('profile.edit')
-            ->with('success', 'Informasi profil (nama & email) berhasil diperbarui.');
+            ->with('success', 'Informasi profil berhasil diperbarui.');
     }
 
     /**

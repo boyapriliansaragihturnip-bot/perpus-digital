@@ -2,6 +2,7 @@
 
 @section('title', 'Profil Saya')
 @section('page-title', 'Pengaturan Profil Akun')
+@section('page-icon', 'bi-person-gear')
 
 @push('styles')
 <style>
@@ -76,6 +77,25 @@
         color: #15803d;
         border: 1px solid #bbf7d0;
     }
+    .role-anggota {
+        background-color: rgba(82, 92, 235, 0.12);
+        color: #525CEB;
+        border: 1px solid rgba(82, 92, 235, 0.28);
+    }
+
+    .member-card-chip {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background-color: #f1f5f9;
+        color: #0B192C;
+        border: 1px solid #cbd5e1;
+        padding: 0.3rem 0.8rem;
+        border-radius: 2rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
 
     /* Form Controls */
     .form-label {
@@ -129,7 +149,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -149,13 +168,28 @@
 @section('content')
 @php
     $currentUser = $user ?? Auth::user();
-    $roleName = strtoupper($currentUser->role->name_role ?? 'PETUGAS');
+    $roleRaw = strtolower(trim((string) ($currentUser->role->name_role ?? 'PETUGAS')));
+    $roleName = strtoupper($roleRaw);
+    $isAnggota = $roleRaw === 'anggota';
+    $memberData = $member ?? ($isAnggota ? \App\Models\Member::where('user_id', $currentUser->id)->first() : null);
+
     $displayName = $currentUser->nama_lengkap ?? $currentUser->name ?? 'Pengguna';
     $initials = collect(explode(' ', trim($displayName)))
         ->filter()
         ->take(2)
         ->map(fn($w) => strtoupper(mb_substr($w, 0, 1)))
         ->implode('');
+
+    $badgeClass = match ($roleName) {
+        'ADMIN'   => 'role-admin',
+        'ANGGOTA' => 'role-anggota',
+        default   => 'role-petugas',
+    };
+    $badgeIcon = match ($roleName) {
+        'ADMIN'   => 'bi-shield-lock-fill',
+        'ANGGOTA' => 'bi-person-vcard-fill',
+        default   => 'bi-person-badge-fill',
+    };
 @endphp
 
 <div class="row g-4">
@@ -170,10 +204,19 @@
                 <h5 class="fw-bold text-dark mb-1">{{ $displayName }}</h5>
                 <p class="text-muted small mb-3">{{ $currentUser->email }}</p>
 
-                <span class="role-badge {{ $roleName === 'ADMIN' ? 'role-admin' : 'role-petugas' }}">
-                    <i class="bi {{ $roleName === 'ADMIN' ? 'bi-shield-lock-fill' : 'bi-person-badge-fill' }}"></i>
-                    {{ $roleName }}
-                </span>
+                <div class="d-flex flex-column align-items-center gap-2">
+                    <span class="role-badge {{ $badgeClass }}">
+                        <i class="bi {{ $badgeIcon }}"></i>
+                        {{ $roleName }}
+                    </span>
+
+                    @if ($isAnggota && $memberData)
+                        <span class="member-card-chip">
+                            <i class="bi bi-credit-card-2-front text-primary"></i>
+                            {{ $memberData->no_kartu_anggota }}
+                        </span>
+                    @endif
+                </div>
 
                 <hr class="my-4 text-muted opacity-25">
 
@@ -184,6 +227,22 @@
                             <i class="bi bi-check-circle-fill me-1"></i> Aktif
                         </span>
                     </div>
+
+                    @if ($isAnggota && $memberData)
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Kuota Peminjaman</span>
+                            <span class="fw-semibold text-dark">
+                                Maks. {{ $memberData->maksimal_peminjaman ?? 3 }} Buku
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">No. Telepon</span>
+                            <span class="fw-semibold text-dark">
+                                {{ $memberData->no_telepon ?: '-' }}
+                            </span>
+                        </div>
+                    @endif
+
                     <div class="d-flex justify-content-between py-2 border-bottom">
                         <span class="text-muted">Bergabung Sejak</span>
                         <span class="fw-semibold text-dark">
@@ -201,9 +260,9 @@
         </div>
     </div>
 
-    {{-- Kolom Kanan: Form Update Informasi Profil & Form Ganti Password (Gaya Breeze) --}}
+    {{-- Kolom Kanan: Form Update Informasi Profil & Form Ganti Password --}}
     <div class="col-lg-8">
-        {{-- Bagian 1: Informasi Profil (Nama & Email) --}}
+        {{-- Bagian 1: Informasi Profil --}}
         <div class="formal-card mb-4 animate-section" style="animation-delay: 0.05s;">
             <div class="formal-card-header d-flex align-items-center gap-3">
                 <span class="icon-box bg-primary bg-opacity-10 text-primary">
@@ -211,7 +270,9 @@
                 </span>
                 <div>
                     <h6 class="mb-0 fw-bold text-dark">Informasi Profil</h6>
-                    <small class="text-muted">Perbarui nama lengkap dan alamat email akun Anda</small>
+                    <small class="text-muted">
+                        {{ $isAnggota ? 'Perbarui nama lengkap, kontak, dan alamat keanggotaan Anda' : 'Perbarui nama lengkap dan alamat email akun Anda' }}
+                    </small>
                 </div>
             </div>
 
@@ -246,6 +307,41 @@
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
                         </div>
+
+                        @if ($isAnggota && $memberData)
+                            <div class="col-md-6">
+                                <label for="no_telepon" class="form-label">Nomor Telepon / WhatsApp</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                    <input type="text" id="no_telepon" name="no_telepon"
+                                           class="form-control @error('no_telepon') is-invalid @enderror"
+                                           value="{{ old('no_telepon', $memberData->no_telepon) }}"
+                                           placeholder="Contoh: 081234567890">
+                                </div>
+                                @error('no_telepon')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Nomor Kartu Anggota</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-credit-card-2-front"></i></span>
+                                    <input type="text" class="form-control bg-light font-monospace fw-bold"
+                                           value="{{ $memberData->no_kartu_anggota }}" disabled>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="alamat" class="form-label">Alamat Lengkap</label>
+                                <textarea id="alamat" name="alamat" rows="2"
+                                          class="form-control @error('alamat') is-invalid @enderror"
+                                          placeholder="Masukkan alamat tempat tinggal Anda...">{{ old('alamat', $memberData->alamat) }}</textarea>
+                                @error('alamat')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @endif
                     </div>
 
                     <div class="mt-4 pt-3 border-top d-flex justify-content-end">

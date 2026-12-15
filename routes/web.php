@@ -94,11 +94,6 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         ->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-            // Profil Akun Admin & Petugas (Ubah Nama, Email & Password)
-            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-            Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-            Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
-
             // Master Data
             Route::resource('authors', AuthorController::class)->except(['create', 'show', 'edit']);
             Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
@@ -161,6 +156,11 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         ->prefix('{role}')
         ->where(['role' => 'admin|petugas|anggota'])
         ->group(function () {
+            // Profil Akun (Admin, Petugas & Anggota)
+            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+            Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
             Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show');
             Route::get('/berkas-digital/{berkas}/download', [BerkasDigitalController::class, 'download'])->name('berkas-digital.download');
             Route::get('/peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');

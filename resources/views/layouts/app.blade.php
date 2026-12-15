@@ -226,7 +226,7 @@
             border-radius: 0.6rem;
         }
 
-        /* Tombol Profil Admin & Petugas di Navbar Atas */
+        /* Tombol Profil di Navbar Atas */
         .staff-profile-link {
             padding: 0.3rem 0.6rem;
             border-radius: 0.7rem;
@@ -466,7 +466,8 @@
                             <div class="ms-md-auto d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 gap-md-3 pt-2 pt-md-0 border-top border-md-0"
                                  style="border-color: #e2e8f0 !important;">
 
-                                <div class="d-flex d-md-none align-items-center gap-2 p-2 rounded-3 bg-light border">
+                                {{-- Kartu Akun Mobile --}}
+                                <a href="{{ route('profile.edit') }}" class="d-flex d-md-none align-items-center gap-2 p-2 rounded-3 bg-light border text-decoration-none">
                                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
                                          style="width: 34px; height: 34px; font-size: 0.82rem; background: linear-gradient(135deg, #0B192C, #1E3E62);">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
@@ -478,8 +479,9 @@
                                             {{ $role }}
                                         </span>
                                     </div>
-                                </div>
+                                </a>
 
+                                {{-- 3 Tombol Navigasi Terpisah: Katalog, Pinjaman Saya, Profil --}}
                                 <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-1 bg-light p-1 rounded-3 border"
                                      style="border-color: #e2e8f0 !important;">
                                     <a href="{{ route('anggota.katalog') }}"
@@ -490,13 +492,21 @@
                                     <a href="{{ route('anggota.dashboard') }}"
                                        class="btn btn-sm px-3 py-2 py-md-1 fw-semibold text-start text-md-center {{ $isPinjamanActive ? 'btn-primary shadow-sm' : 'btn-light text-secondary border-0 bg-transparent' }}"
                                        style="border-radius: 0.5rem; transition: all 0.25s ease;">
-                                        <i class="bi bi-speedometer2 me-1"></i> Pinjaman Saya
+                                        <i class="bi bi-journal-bookmark-fill me-1"></i> Pinjaman Saya
+                                    </a>
+                                    <a href="{{ route('profile.edit') }}"
+                                       class="btn btn-sm px-3 py-2 py-md-1 fw-semibold text-start text-md-center {{ $isProfileActive ? 'btn-primary shadow-sm' : 'btn-light text-secondary border-0 bg-transparent' }}"
+                                       style="border-radius: 0.5rem; transition: all 0.25s ease;">
+                                        <i class="bi bi-person-gear me-1"></i> Profil
                                     </a>
                                 </div>
 
                                 <div class="vr d-none d-md-block opacity-25" style="height: 24px;"></div>
 
-                                <div class="d-none d-md-flex align-items-center gap-2">
+                                {{-- Info Akun Desktop --}}
+                                <a href="{{ route('profile.edit') }}"
+                                   class="staff-profile-link d-none d-md-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
+                                   title="Pengaturan Profil Akun">
                                     <div class="text-end lh-sm">
                                         <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
                                         <span class="badge text-uppercase mt-1"
@@ -508,10 +518,11 @@
                                          style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2); flex-shrink: 0;">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                                     </div>
-                                </div>
+                                </a>
 
                                 <div class="vr d-none d-md-block opacity-25" style="height: 24px;"></div>
 
+                                {{-- Tombol Logout Anggota --}}
                                 <form action="{{ route('logout') }}" method="POST" class="m-0" id="logoutFormAnggota">
                                     @csrf
                                     <button type="button"
@@ -530,7 +541,6 @@
             </header>
 
             <main class="content-area {{ $isAnggota ? 'container py-3 py-md-4' : '' }}">
-
                 @yield('content')
             </main>
 
@@ -575,7 +585,6 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // 1. Notifikasi Sukses / Error dari Session
             const successMessage = document.body.getAttribute('data-success');
             const errorMessage = document.body.getAttribute('data-error');
 
@@ -605,7 +614,6 @@
                 });
             }
 
-            // 2. Toggle Sidebar Mobile
             const sidebar = document.querySelector('.sidebar');
             const sidebarBackdrop = document.getElementById('sidebarBackdrop');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
@@ -626,7 +634,6 @@
                 sidebarBackdrop.addEventListener('click', closeSidebar);
             }
 
-            // 3. Global Modal Konfirmasi Hapus
             const globalDeleteModalEl = document.getElementById('globalDeleteModal');
             const globalDeleteForm = document.getElementById('globalDeleteForm');
             const globalDeleteMessage = document.getElementById('globalDeleteMessage');
@@ -698,7 +705,6 @@
                 }, true);
             }
 
-            // 4. Konfirmasi Logout menggunakan SweetAlert2
             document.querySelectorAll('.btn-logout-swal').forEach(function (btn) {
                 btn.addEventListener('click', function (e) {
                     e.preventDefault();
@@ -725,7 +731,6 @@
                 });
             });
 
-            // 5. Konfirmasi Hapus Langsung via SweetAlert2 (.form-delete-swal)
             document.addEventListener('submit', function (e) {
                 const form = e.target;
                 if (!form || !form.classList.contains('form-delete-swal')) return;
@@ -762,7 +767,6 @@
                 });
             }, true);
 
-            // 6. Proteksi Global Anti-Spam Klik (Double Submit Prevention) untuk Semua Form
             document.addEventListener('submit', function (e) {
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
@@ -800,7 +804,6 @@
                 });
             }, true);
 
-            // Reset tombol jika pengguna kembali menggunakan tombol Back browser (bfcache)
             window.addEventListener('pageshow', function (event) {
                 if (event.persisted) {
                     document.querySelectorAll('form[data-submitting="true"]').forEach(function (form) {

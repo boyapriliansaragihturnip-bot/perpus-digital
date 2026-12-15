@@ -10,17 +10,23 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 
 class AuthController extends Controller
 {
     // Helper redirect berdasarkan role
     private function redirectByRole($user)
     {
-        $roleName = $user->role->name_role ?? '';
+        $roleName = strtolower(trim((string) ($user->role->name_role ?? '')));
+
         if ($roleName === 'anggota') {
             return redirect()->route('anggota.katalog');
         }
-        return redirect()->route('dashboard');
+
+        $staffRole = in_array($roleName, ['admin', 'petugas'], true) ? $roleName : 'petugas';
+        URL::defaults(['role' => $staffRole]);
+
+        return redirect()->route('dashboard', ['role' => $staffRole]);
     }
 
     // Helper membersihkan sesi jika login ditolak (role salah / akun nonaktif)
@@ -56,7 +62,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $useRemember)) {
             $user = Auth::user();
-            $roleName = $user->role->name_role ?? '';
+            $roleName = strtolower(trim((string) ($user->role->name_role ?? '')));
 
             // Tolak Admin/Petugas di portal login Anggota
             if ($roleName !== 'anggota') {
@@ -104,10 +110,10 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
-            $roleName = $user->role->name_role ?? '';
+            $roleName = strtolower(trim((string) ($user->role->name_role ?? '')));
 
             // Pastikan hanya Admin atau Petugas terdaftar yang bisa masuk
-            if (!in_array($roleName, ['admin', 'petugas'])) {
+            if (!in_array($roleName, ['admin', 'petugas'], true)) {
                 $this->forceLogout($request);
                 return back()->withErrors([
                     'email' => 'Akses ditolak! Halaman ini hanya untuk Admin dan Petugas terdaftar.',
@@ -122,7 +128,11 @@ class AuthController extends Controller
             }
 
             $request->session()->regenerate();
-            return redirect()->route('dashboard')->with('success', 'Login berhasil sebagai ' . strtoupper($roleName) . '.');
+            URL::defaults(['role' => $roleName]);
+
+            return redirect()
+                ->route('dashboard', ['role' => $roleName])
+                ->with('success', 'Login berhasil sebagai ' . strtoupper($roleName) . '.');
         }
 
         return back()->withErrors([
@@ -176,7 +186,7 @@ class AuthController extends Controller
                     ->first();
 
                 $nextNumber = $lastMember ? ((int) substr($lastMember->no_kartu_anggota, -3)) + 1 : 1;
-                $noKartu = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+                $noKartu = $prefix . str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
 
                 Member::create([
                     'user_id' => $newUser->id,
@@ -204,14 +214,14 @@ class AuthController extends Controller
     // Proses Logout (Hapus sesi & arahkan kembali sesuai asal portal)
     public function logout(Request $request)
     {
-        $roleName = Auth::check() ? (Auth::user()->role->name_role ?? 'anggota') : 'anggota';
+        $roleName = Auth::check() ? strtolower(trim((string) (Auth::user()->role->name_role ?? 'anggota'))) : 'anggota';
 
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        if (in_array($roleName, ['admin', 'petugas'])) {
+        if (in_array($roleName, ['admin', 'petugas'], true)) {
             return redirect()->route('staff.login')
                 ->with('success', 'Anda telah keluar dari Portal Staf.');
         }

@@ -20,68 +20,87 @@ class AnggotaPortalController extends Controller
     // Halaman Utama Setelah Login Anggota: Etalase Katalog Peminjaman Buku
     public function katalog(Request $request)
     {
-        $search = trim((string) $request->input('search'));
-        $categoryId = $request->input('category_id');
+        $search = trim((string)$request->input('search'));
+        $categoryId =$request->input('category_id');
 
-        $books = Book::with(['publisher', 'authors', 'categories', 'berkasDigital', 'exemplars' => function ($q) {
-                $q->where('status', 'available')->with('rak');
+        $books = Book::with(['publisher', 'authors', 'categories', 'berkasDigital', 'exemplars' => function ($q) {$q->where('status', 'available')->with('rak');
             }])
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('title', 'like', "%{$search}%")
+            ->when($search !== '', function ($query) use ($search) {$query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "\%{$search}%")
                       ->orWhere('isbn', 'like', "%{$search}%")
-                      ->orWhereHas('authors', fn($aq) => $aq->where('nama_penulis', 'like', "%{$search}%"));
+                      ->orWhereHas('authors', fn($aq) => $aq->where('nama_penulis', 'like', "\%{$search}%"));
                 });
             })
-            ->when(!empty($categoryId), function ($query) use ($categoryId) {
-                $query->whereHas('categories', function ($q) use ($categoryId) {
-                    $q->where('categories.id', $categoryId);
+            ->when(!empty($categoryId), function ($query) use ($categoryId) {$query->whereHas('categories', function ($q) use ($categoryId) {
+                    $q->where('categories.id',$categoryId);
                 });
             })
             ->latest()
             ->paginate(9)
             ->withQueryString();
 
-        $categories = Category::orderBy('nama_kategori')->get();
-        $member = Member::where('user_id', Auth::id())->first();
+        $categories = Category::orderBy('nama_kategori')->get();$member = Member::where('user_id', Auth::id())->first();
 
         $sedangDipinjam = 0;
-        if ($member) {
-            $sedangDipinjam = DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
-                $q->where('member_id', $member->id)->where('status', 'aktif');
+        if ($member) {$sedangDipinjam = DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
+                $q->where('member_id',$member->id)->where('status', 'aktif');
             })->where('status', 'dipinjam')->count();
         }
 
         return view('anggota.katalog', compact('books', 'categories', 'search', 'categoryId', 'member', 'sedangDipinjam'));
     }
 
-    // Halaman Dashboard Anggota: Sidebar Profil, Riwayat Peminjaman, & Ganti Password
-    public function dashboard()
+    // Halaman Pinjaman Saya (Khusus Daftar & Riwayat Peminjaman Anggota)
+    public function dashboard(Request $request)
     {
         $user = Auth::user();
-        $member = Member::where('user_id', $user->id)->first();
+        $member = Member::where('user_id',$user->id)->first();
+        $search = trim((string)$request->input('search', ''));
+        $statusFilter = trim((string)$request->input('status', ''));
 
-        $riwayatPeminjaman = $member
+        $riwayatPeminjaman =$member
             ? Peminjaman::with(['details.exemplar.book', 'pengembalian.details.denda'])
                 ->where('member_id', $member->id)
+                ->when($search !== '', function ($q) use ($search) {$q->where(function ($sub) use ($search) {
+                        $sub->where('kode_peminjaman', 'like', "\%{$search}%")
+                            ->orWhereHas('details.exemplar.book', function ($bq) use ($search) {
+                                $bq->where('title', 'like', "\%{$search}%");
+                            })
+                            ->orWhereHas('details.exemplar', function ($eq) use ($search) {
+                                $eq->where('copy_code', 'like', "\%{$search}%");
+                            });
+                    });
+                })
+                ->when($statusFilter !== '', function ($q) use ($statusFilter) {
+                    $q->where('status',$statusFilter);
+                })
                 ->latest()
-                ->paginate(8)
+                ->paginate(10)
+                ->withQueryString()
             : collect();
 
-        $sedangDipinjam = $member
+        $sedangDipinjam =$member
             ? DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
-                $q->where('member_id', $member->id)->where('status', 'aktif');
+                $q->where('member_id',$member->id)->where('status', 'aktif');
             })->where('status', 'dipinjam')->count()
             : 0;
 
-        $totalTransaksi = $member
+        $totalTransaksi =$member
             ? Peminjaman::where('member_id', $member->id)->count()
             : 0;
 
-        return view('anggota.dashboard', compact('user', 'member', 'riwayatPeminjaman', 'sedangDipinjam', 'totalTransaksi'));
+        return view('anggota.dashboard', compact(
+            'user',
+            'member',
+            'riwayatPeminjaman',
+            'sedangDipinjam',
+            'totalTransaksi',
+            'search',
+            'statusFilter'
+        ));
     }
 
-    // Proses Anggota Ganti Password dari Halaman Dashboard
+    // Proses Anggota Ganti Password (kompatibilitas jika dipanggil dari route lama)
     public function updatePassword(Request $request)
     {
         $request->validate([
@@ -94,27 +113,21 @@ class AnggotaPortalController extends Controller
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
         ]);
 
-        /** @var \App\Models\User $user */
-        $user = User::findOrFail(Auth::id());
+        /** @var \App\Models\User $user */$user = User::findOrFail(Auth::id());
 
-        if (!Hash::check($request->current_password, $user->password)) {
-            return back()
-                ->withErrors(['current_password' => 'Password saat ini yang Anda masukkan salah.'])
-                ->with('active_tab', 'password');
+        if (!Hash::check($request->current_password,$user->password)) {
+            return back()->withErrors(['current_password' => 'Password saat ini yang Anda masukkan salah.']);
         }
 
-        $user->password = Hash::make($request->password);
-        $user->save();
+        $user->password = Hash::make($request->password);$user->save();
 
-        return back()
-            ->with('success', 'Password akun Anda berhasil diperbarui!')
-            ->with('active_tab', 'password');
+        return back()->with('success', 'Password akun Anda berhasil diperbarui!');
     }
 
     // Proses Anggota Meminjam Buku dari Kartu Katalog
-    public function pinjam(Request $request, Book $book)
+    public function pinjam(Request $request, Book$book)
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'tanggal_pinjam' => ['required', 'date', 'after_or_equal:today'],
             'tanggal_jatuh_tempo' => ['required', 'date', 'after:tanggal_pinjam'],
             'exemplar_id' => ['nullable', 'exists:exemplar_book,id'],
@@ -137,28 +150,27 @@ class AnggotaPortalController extends Controller
         }
 
         $sedangDipinjam = DetailPeminjaman::whereHas('peminjaman', function ($q) use ($member) {
-            $q->where('member_id', $member->id)->where('status', 'aktif');
+            $q->where('member_id',$member->id)->where('status', 'aktif');
         })->where('status', 'dipinjam')->count();
 
-        if ($sedangDipinjam >= $member->maksimal_peminjaman) {
+        if ($sedangDipinjam >=$member->maksimal_peminjaman) {
             return back()->with('error', "Kuota pinjam Anda penuh ({$sedangDipinjam}/{$member->maksimal_peminjaman} buku). Kembalikan buku sebelumnya terlebih dahulu.");
         }
 
-        $exemplarQuery = ExemplarBook::where('book_id', $book->id)
+        $exemplarQuery = ExemplarBook::where('book_id',$book->id)
             ->where('status', 'available');
 
         if (!empty($validated['exemplar_id'])) {
-            $exemplarQuery->where('id', $validated['exemplar_id']);
+            $exemplarQuery->where('id',$validated['exemplar_id']);
         }
-        $exemplar = $exemplarQuery->first();
+        $exemplar =$exemplarQuery->first();
 
         if (!$exemplar) {
             return back()->with('error', 'Maaf, unit eksemplar buku ini sudah tidak tersedia (sedang dipinjam).');
         }
 
         try {
-            DB::transaction(function () use ($member, $book, $exemplar, $validated) {
-                $prefix = 'TRX-' . date('Ym') . '-';
+            DB::transaction(function () use ($member, $book,$exemplar, $validated) {$prefix = 'TRX-' . date('Ym') . '-';
                 $lastTrx = Peminjaman::withTrashed()
                     ->where('kode_peminjaman', 'like', $prefix . '%')
                     ->orderByDesc('id')
@@ -166,8 +178,7 @@ class AnggotaPortalController extends Controller
                 $nextNum = $lastTrx ? ((int) substr($lastTrx->kode_peminjaman, -3)) + 1 : 1;
                 $kodePeminjaman = $prefix . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
 
-                $petugasSistemId = User::whereHas('role', function ($q) {
-                    $q->whereIn('name_role', ['admin', 'petugas']);
+                $petugasSistemId = User::whereHas('role', function ($q) {$q->whereIn('name_role', ['admin', 'petugas']);
                 })->value('id') ?? Auth::id();
 
                 $peminjaman = Peminjaman::create([
@@ -185,15 +196,13 @@ class AnggotaPortalController extends Controller
                     'status' => 'dipinjam',
                 ]);
 
-                // Ubah status unit eksemplar menjadi borrowed (1 unit = 1 fisik buku)
                 $exemplar->update(['status' => 'borrowed']);
 
                 $this->syncBookStock($book->id);
             });
 
             return redirect()->route('anggota.dashboard')
-                ->with('success', "Berhasil meminjam buku \"{$book->title}\" (Kode: {$exemplar->copy_code})! Harap kembalikan sebelum " . $tglKembali->format('d/m/Y') . " agar tidak terkena denda.")
-                ->with('active_tab', 'riwayat');
+                ->with('success', "Berhasil meminjam buku \"{$book->title}\" (Kode: {$exemplar->copy_code})! Harap kembalikan sebelum " . $tglKembali->format('d/m/Y') . " agar tidak terkena denda.");
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal memproses peminjaman: ' . $e->getMessage());
         }
@@ -203,11 +212,11 @@ class AnggotaPortalController extends Controller
     {
         $book = Book::find($bookId);
         if ($book) {
-            $total = ExemplarBook::where('book_id', $bookId)
+            $total = ExemplarBook::where('book_id',$bookId)
                 ->where('status', '!=', 'lost')
                 ->count();
 
-            $tersedia = ExemplarBook::where('book_id', $bookId)
+            $tersedia = ExemplarBook::where('book_id',$bookId)
                 ->where('status', 'available')
                 ->count();
 
