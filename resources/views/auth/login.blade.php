@@ -410,7 +410,7 @@
                         </div>
                     </div>
 
-                    <!-- Remember Me -->
+                    <!-- Remember Me & Lupa Password -->
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" name="remember" id="remember">
@@ -418,6 +418,9 @@
                                 Ingat sesi saya
                             </label>
                         </div>
+                        <a href="{{ route('password.request') }}" class="small fw-semibold text-primary text-decoration-none">
+                            Lupa Password?
+                        </a>
                     </div>
 
                     <!-- Submit Button -->

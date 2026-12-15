@@ -6,8 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - Sistem Informasi Perpustakaan</title>
 
-    {{-- Favicon / Ikon Tab Browser untuk Setiap Halaman --}}
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230B192C'/%3E%3Cstop offset='100%25' stop-color='%23525CEB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 19a4 4 0 0 1 4-4h9v34h-9a4 4 0 0 0-4 4V19zm28 0a4 4 0 0 0-4-4h-9v34h9a4 4 0 0 1 4 4V19z' fill='%23ffffff'/%3E%3C/svg%3E">
+    {{-- Favicon / Ikon Tab Browser menggunakan Logo Sendiri --}}
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}">
 
     {{-- Google Fonts: Plus Jakarta Sans untuk kesan formal & modern --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -267,7 +268,7 @@
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             border-top: 1px solid #e2e8f0;
-            padding: 0.85rem 1.75rem;
+            padding: 0.75rem 1.75rem;
             color: #64748b;
             font-size: 0.82rem;
             box-shadow: 0 -2px 10px -2px rgba(11, 25, 44, 0.04);
@@ -303,7 +304,7 @@
                 text-align: center;
             }
             .main-wrapper {
-                padding-bottom: 66px;
+                padding-bottom: 72px;
             }
         }
 
@@ -353,6 +354,7 @@
         request()->routeIs('berkas-digital.*')     => 'bi-file-earmark-pdf-fill',
         request()->routeIs('laporan.*')            => 'bi-file-earmark-bar-graph-fill',
         request()->routeIs('profile.*')            => 'bi-person-gear',
+        request()->routeIs('about.web')            => 'bi-info-circle-fill',
         request()->routeIs('anggota.katalog')      => 'bi-shop',
         request()->routeIs('anggota.dashboard')    => 'bi-journal-bookmark-fill',
         default                                    => 'bi-journal-richtext',
@@ -390,9 +392,11 @@
                             </div>
                         @else
                             <a href="{{ route('anggota.katalog') }}" class="text-decoration-none d-flex align-items-center gap-2 text-dark fw-bold">
-                                <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                                     style="width: 34px; height: 34px; background: linear-gradient(135deg, #1E3E62, #525CEB); box-shadow: 0 3px 8px rgba(82, 92, 235, 0.25);">
-                                    <i class="bi bi-book-half text-white fs-6"></i>
+                                <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 overflow-hidden bg-white border"
+                                     style="width: 36px; height: 36px; box-shadow: 0 3px 8px rgba(11, 25, 44, 0.12);">
+                                    <img src="{{ asset('images/logo.png') }}"
+                                         alt="Logo E-Perpustakaan"
+                                         style="width: 100%; height: 100%; object-fit: cover;">
                                 </div>
                                 <span class="text-nowrap" style="font-size: 1.02rem; letter-spacing: -0.2px; color: #0B192C;">E-Perpustakaan</span>
                             </a>
@@ -546,7 +550,15 @@
 
             <footer class="app-footer d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
                 <span>&copy; {{ date('Y') }} <strong>Sistem Informasi Perpustakaan</strong>. Hak Cipta Dilindungi.</span>
-                <span class="text-muted">Layanan Digital &amp; Manajemen Koleksi</span>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted d-none d-sm-inline">Layanan Digital &amp; Manajemen Koleksi</span>
+                    <a href="{{ route('about.web') }}"
+                       class="btn btn-sm {{ request()->routeIs('about.web') ? 'btn-primary' : 'btn-outline-primary' }} px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                       style="border-radius: 2rem; font-size: 0.78rem;">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Tentang Web</span>
+                    </a>
+                </div>
             </footer>
         </div>
     </div>

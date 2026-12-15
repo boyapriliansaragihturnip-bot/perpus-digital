@@ -16,19 +16,24 @@ class User extends Authenticatable
         'role_id',
         'nama_lengkap',
         'email',
+        'email_verified_at',
         'password',
+        'otp_code',
+        'otp_expires_at',
         'status',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'otp_code',
     ];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'otp_expires_at' => 'datetime',
         ];
     }
 

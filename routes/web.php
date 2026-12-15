@@ -36,6 +36,9 @@ Route::get('/', function () {
         route('login'),
         route('register'),
         route('staff.login'),
+        route('otp.verify.form'),
+        route('password.request'),
+        route('password.reset.form'),
     ];
 
     if ($previous && !in_array($previous, $ignoredUrls, true)) {
@@ -57,13 +60,25 @@ Route::get('/auth/check-session', function () {
 })->name('auth.check-session')->middleware('prevent-back');
 
 // =========================================================================
-// 2. ROUTE AUTENTIKASI & REGISTRASI (BELUM LOGIN / GUEST)
+// 2. ROUTE AUTENTIKASI, REGISTRASI, OTP & LUPA PASSWORD (BELUM LOGIN / GUEST)
 // =========================================================================
 Route::middleware(['guest', 'prevent-back'])->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.process');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.process');
+
+    // Verifikasi Kode OTP Email Pendaftaran Anggota
+    Route::get('/verify-otp', [AuthController::class, 'showVerifyOtp'])->name('otp.verify.form');
+    Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])->name('otp.verify.process');
+    Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('otp.resend');
+
+    // Lupa Password & Reset Password via Kode OTP Email Anggota
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetOtp'])->name('password.email');
+    Route::get('/reset-password', [AuthController::class, 'showResetPassword'])->name('password.reset.form');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update.otp');
+    Route::post('/reset-password/resend-otp', [AuthController::class, 'resendResetOtp'])->name('password.resend.otp');
 
     Route::get('/staff/login', [AuthController::class, 'showStaffLogin'])->name('staff.login');
     Route::post('/staff/login', [AuthController::class, 'staffLogin'])->name('staff.login.process');
@@ -75,10 +90,16 @@ Route::middleware(['guest', 'prevent-back'])->group(function () {
 Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    // Halaman Tentang Web & Profil Pengembang (Dapat diakses Anggota, Petugas & Admin)
+    Route::view('/tentang-web', 'about')->name('about.web');
+
     // =========================================================================
     // PORTAL KHUSUS ANGGOTA (URL: /anggota/...)
     // =========================================================================
     Route::middleware('role:anggota')->prefix('anggota')->name('anggota.')->group(function () {
+        // Pengaman jika tombol kembali mengarah ke /anggota/books
+        Route::get('/books', fn () => redirect()->route('anggota.katalog'));
+
         Route::get('/katalog', [AnggotaPortalController::class, 'katalog'])->name('katalog');
         Route::get('/dashboard', [AnggotaPortalController::class, 'dashboard'])->name('dashboard');
         Route::post('/pinjam/{book}', [AnggotaPortalController::class, 'pinjam'])->name('pinjam');
