@@ -45,7 +45,23 @@ class BerkasDigitalController extends Controller
 
         $books = Book::orderBy('title')->get();
 
-        return view('berkas-digital.index', compact('berkasList', 'books', 'search', 'selectedBookId'));
+        // Peta identitas unik 3 digit per buku (ISBN 3 angka terakhir, atau 3 digit acak unik jika tanpa ISBN)
+        $bookIdentifierMap = [];
+        foreach ($books as $itemBook) {
+            $isbnDigits = preg_replace('/\D/', '', (string) ($itemBook->isbn ?? ''));
+            $suffix3 = ExemplarBookController::resolveBookSuffix3($itemBook);
+            $bookIdentifierMap[$itemBook->id] = $isbnDigits !== ''
+                ? 'ISBN ...' . $suffix3
+                : 'KODE #' . $suffix3;
+        }
+
+        return view('berkas-digital.index', compact(
+            'berkasList',
+            'books',
+            'search',
+            'selectedBookId',
+            'bookIdentifierMap'
+        ));
     }
 
     public function store(Request $request)
@@ -132,10 +148,6 @@ class BerkasDigitalController extends Controller
                 : 'Berkas digital berhasil diunggah.');
     }
 
-    /**
-     * Menyesuaikan nilai format dengan tipe kolom di MySQL (misal ENUM('PDF','EPUB','MOBI','TXT'))
-     * agar tidak terjadi error SQLSTATE[01000] Data truncated.
-     */
     private static function resolveSafeFormatValue(string $columnName, string $desiredFormat): string
     {
         try {
@@ -178,7 +190,6 @@ class BerkasDigitalController extends Controller
     {
         $rawPath = self::getRawPath($berkas);
 
-        // Jika berupa URL eksternal, langsung arahkan ke URL tersebut
         if ($rawPath && self::isExternalUrl($rawPath)) {
             return redirect()->away($rawPath);
         }

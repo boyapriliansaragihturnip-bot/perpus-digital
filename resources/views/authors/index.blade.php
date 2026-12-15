@@ -250,7 +250,7 @@
         transition: var(--smooth-transition);
         font-weight: 500;
     }
-    .btn-smooth:hover {
+    .btn-smooth:hover:not(:disabled) {
         transform: translateY(-1px);
     }
 
@@ -491,7 +491,7 @@
     <div class="modal fade modal-formal auto-open-modal" id="editAuthorModal{{ $author->id }}" tabindex="-1" aria-hidden="true"
          data-auto-open="{{ $isEditError ? '1' : '0' }}">
         <div class="modal-dialog modal-dialog-centered">
-            <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content" novalidate>
+            <form action="{{ route('authors.update', $author->id) }}" method="POST" class="modal-content author-submit-form" novalidate>
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="_modal" value="edit_{{ $author->id }}">
@@ -531,10 +531,11 @@
                         <label for="editAuthorPhone{{ $author->id }}" class="form-label small fw-semibold text-dark">
                             No. Telepon <span class="text-muted fw-normal">(Opsional)</span>
                         </label>
-                        <input type="text" id="editAuthorPhone{{ $author->id }}" name="no_telepon"
-                               class="form-control {{ $isEditError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
+                        <input type="tel" id="editAuthorPhone{{ $author->id }}" name="no_telepon"
+                               inputmode="tel" pattern="[0-9\-]*" maxlength="20"
+                               class="form-control phone-only-input {{ $isEditError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
                                value="{{ $isEditError ? old('no_telepon') : $author->no_telepon }}"
-                               placeholder="Contoh: 081234567890">
+                               placeholder="Contoh: 081234567890" autocomplete="off">
                         @if ($isEditError && $errors->has('no_telepon'))
                             <div class="invalid-feedback">{{ $errors->first('no_telepon') }}</div>
                         @endif
@@ -542,7 +543,7 @@
                 </div>
                 <div class="modal-footer bg-light border-top-0 px-4 py-3">
                     <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
+                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold btn-submit-author">
                         <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
                     </button>
                 </div>
@@ -559,7 +560,7 @@
 <div class="modal fade modal-formal auto-open-modal" id="addAuthorModal" tabindex="-1" aria-hidden="true"
      data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('authors.store') }}" method="POST" class="modal-content" novalidate>
+        <form action="{{ route('authors.store') }}" method="POST" class="modal-content author-submit-form" novalidate>
             @csrf
             <input type="hidden" name="_modal" value="add">
             <div class="modal-header bg-primary text-white py-3">
@@ -599,10 +600,11 @@
                     <label for="addAuthorPhone" class="form-label small fw-semibold text-dark">
                         No. Telepon <span class="text-muted fw-normal">(Opsional)</span>
                     </label>
-                    <input type="text" id="addAuthorPhone" name="no_telepon"
-                           class="form-control {{ $isAddError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
+                    <input type="tel" id="addAuthorPhone" name="no_telepon"
+                           inputmode="tel" pattern="[0-9\-]*" maxlength="20"
+                           class="form-control phone-only-input {{ $isAddError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
                            value="{{ $isAddError ? old('no_telepon') : '' }}"
-                           placeholder="Contoh: 081234567890">
+                           placeholder="Contoh: 081234567890" autocomplete="off">
                     @if ($isAddError && $errors->has('no_telepon'))
                         <div class="invalid-feedback">{{ $errors->first('no_telepon') }}</div>
                     @endif
@@ -613,7 +615,7 @@
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
                 <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm">
+                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm btn-submit-author">
                     <i class="bi bi-check2-circle me-1"></i> Simpan
                 </button>
             </div>
@@ -631,6 +633,74 @@
             }
         });
 
+        // 1. Filter No. Telepon: Hanya Angka (0-9) dan Strip (-) pada Modal Create & Edit
+        const PHONE_SELECTOR = '.phone-only-input, input[name="no_telepon"]';
+
+        function cleanPhone(value) {
+            return String(value || '').replace(/[^0-9-]/g, '');
+        }
+
+        document.querySelectorAll(PHONE_SELECTOR).forEach(function (input) {
+            input.value = cleanPhone(input.value);
+        });
+
+        document.addEventListener('keydown', function (e) {
+            const target = e.target;
+            if (!target || !target.matches(PHONE_SELECTOR)) return;
+
+            if (
+                e.ctrlKey || e.metaKey || e.altKey ||
+                ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+            ) {
+                return;
+            }
+
+            if (!/^[0-9-]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('beforeinput', function (e) {
+            const target = e.target;
+            if (!target || !target.matches(PHONE_SELECTOR)) return;
+
+            if (e.data && /[^0-9-]/.test(e.data)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('input', function (e) {
+            const target = e.target;
+            if (!target || !target.matches(PHONE_SELECTOR)) return;
+
+            const cleaned = cleanPhone(target.value);
+            if (target.value !== cleaned) {
+                target.value = cleaned;
+            }
+        });
+
+        // 2. Anti-Spam Submit ("Menyimpan...") pada Modal Create & Edit Penulis
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.author-submit-form');
+            if (!form) return;
+
+            form.querySelectorAll(PHONE_SELECTOR).forEach(function (input) {
+                input.value = cleanPhone(input.value);
+            });
+
+            const submitBtn = form.querySelector('.btn-submit-author');
+            if (submitBtn) {
+                if (submitBtn.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                submitBtn.dataset.submitting = '1';
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Menyimpan...';
+            }
+        });
+
+        // 3. Live Search & AJAX Pagination
         const searchForm = document.getElementById('authorSearchForm');
         const searchInput = document.getElementById('authorSearchInput');
         const btnClear = document.getElementById('btnClearSearch');

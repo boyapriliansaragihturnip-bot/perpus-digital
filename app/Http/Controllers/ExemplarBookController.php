@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\ExemplarBook;
-use App\Models\RakBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -13,41 +12,106 @@ use Illuminate\Validation\Rule;
 class ExemplarBookController extends Controller
 {
     /**
-     * Helper: Membuat awalan kode otomatis dari inisial kapital judul buku + 3 angka akhir ISBN
-     * Contoh: "Laskar Pelangi" (ISBN 978-602-291-662-8) -> "LP-662"
+     * Ekstrak inisial judul buku (memisahkan spasi, titik, strip agar "Komik Conan Vol.1" -> "KCV1")
      */
-    private function buildBookCodePrefix(Book $book): string
+    public static function extractTitleInitials(string $title): string
     {
-        $cleanTitle = preg_replace('/[^a-zA-Z0-9\s]/', ' ', (string) $book->title);
-        $words = preg_split('/\s+/', trim($cleanTitle), -1, PREG_SPLIT_NO_EMPTY);
+        $cleanTitle = preg_replace('/[^a-zA-Z0-9\s\.\-\_\/]/', ' ',$title);
+        $parts = preg_split('/[\s\.\-\_\/]+/', trim((string)$cleanTitle), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         $initials = '';
-        if (count($words) > 1) {
-            foreach ($words as $word) {
-                $initials .= strtoupper(mb_substr($word, 0, 1));
+        if (count($parts) > 1) {
+            foreach ($parts as$part) {
+                $initials .= strtoupper(mb_substr($part, 0, 1));
+                if (strlen($initials) >= 6) {
+                    break;
+                }
             }
-        } elseif (count($words) === 1) {
-            $initials = strtoupper(mb_substr($words[0], 0, 2));
-        } else {
-            $initials = 'BK';
+        } elseif (count($parts) === 1) {$initials = strtoupper(mb_substr($parts[0], 0, 2)); } else {$initials = 'BK';
         }
 
-        $isbnDigits = preg_replace('/\D/', '', (string) $book->isbn);
-        if (strlen($isbnDigits) >= 3) {
-            $suffix = substr($isbnDigits, -3);
-        } elseif (strlen($isbnDigits) > 0) {
-            $suffix = str_pad($isbnDigits, 3, '0', STR_PAD_LEFT);
-        } else {
-            $suffix = str_pad((string) $book->id, 3, '0', STR_PAD_LEFT);
+        return $initials !== '' ?$initials : 'BK';
+    }
+
+    /**
+     * Mengambil 3 angka terakhir ISBN jika ada; jika kosong, menghasilkan 3 digit acak unik
+     * yang belum dipakai buku lain (atau memakai kembali 3 digit dari eksemplar buku ini jika sudah ada).
+     */
+    public static function resolveBookSuffix3(Book $book): string
+    {
+        $isbnDigits = preg_replace('/\D/', '', (string) ($book->isbn ?? ''));
+        if ($isbnDigits !== '') {
+            return strlen($isbnDigits) >= 3
+                ? substr($isbnDigits, -3) : str_pad($isbnDigits, 3, '0', STR_PAD_LEFT);
         }
 
-        return $initials . '-' . $suffix;
+        // Cek apakah buku ini sudah pernah memiliki eksemplar sebelumnya
+        $existingCopyCode = ExemplarBook::withTrashed()
+            ->where('book_id', $book->id)
+            ->orderBy('id')
+            ->value('copy_code');
+
+        if ($existingCopyCode && preg_match('/^[A-Z0-9]+-(\d{3})-\d+$/i', trim((string) $existingCopyCode),$m)) {
+            return $m[1];
+        }
+
+        // Cek apakah sudah disimpan di session untuk buku ini agar pratinjau & submit selalu sama
+        $sessionKey = 'book_random_suffix_' .$book->id;
+        if (session()->has($sessionKey)) {
+            return (string) session()->get($sessionKey);
+        }
+
+        // Kumpulkan semua 3 digit yang sudah terpakai (ISBN buku lain & copy_code yang ada)
+        $usedFromIsbn = Book::withTrashed()
+            ->whereNotNull('isbn')
+            ->pluck('isbn')
+            ->map(function ($isbn) {
+                $d = preg_replace('/\D/', '', (string)$isbn);
+                return $d !== '' ? substr(str_pad($d, 3, '0', STR_PAD_LEFT), -3) : null;
+            })
+            ->filter()
+            ->all();
+
+        $usedFromCopies = ExemplarBook::withTrashed()
+            ->pluck('copy_code')
+            ->map(function ($code) {
+                return preg_match('/^[A-Z0-9]+-(\d{3})-\d+$/i', trim((string) $code), $m) ?$m[1] : null;
+            })
+            ->filter()
+            ->all();
+
+        $forbidden = array_unique(array_merge($usedFromIsbn,$usedFromCopies));
+
+        for ($i = 0; $i < 300; $i++) {$candidate = str_pad((string) random_int(100, 999), 3, '0', STR_PAD_LEFT);
+            if (!in_array($candidate,$forbidden, true)) {
+                session()->put($sessionKey,$candidate);
+                return $candidate;
+            }
+        }
+
+        $fallback = str_pad((string) (($book->id * 73) % 900 + 100), 3, '0', STR_PAD_LEFT);
+        session()->put($sessionKey,$fallback);
+
+        return $fallback;
+    }
+
+    /**
+     * Helper: Membuat awalan kode otomatis: {INISIAL_JUDUL}-{3_DIGIT_ISBN_ATAU_ACAK}
+     */
+    public static function buildBookCodePrefix(Book $book, ?string $customSuffix3 = null): string
+    {
+        $initials = self::extractTitleInitials((string)$book->title);
+        $suffix = ($customSuffix3 !== null && preg_match('/^\d{3}$/',$customSuffix3))
+            ? $customSuffix3
+            : self::resolveBookSuffix3($book);
+
+        return $initials . '-' .$suffix;
     }
 
     /**
      * Helper: Mengambil nomor urut tertinggi yang sudah ada untuk prefix tertentu (termasuk soft-deleted)
      */
-    private function getMaxSequenceForPrefix(string $prefix, ?int $ignoreExemplarId = null): int
+    public static function getMaxSequenceForPrefix(string $prefix, ?int $ignoreExemplarId = null): int
     {
         $query = ExemplarBook::withTrashed()
             ->where('copy_code', 'like', $prefix . '-%');
@@ -56,14 +120,14 @@ class ExemplarBookController extends Controller
             $query->where('id', '!=', $ignoreExemplarId);
         }
 
-        $existingPrefixCodes = $query->pluck('copy_code');
+        $existingPrefixCodes =$query->pluck('copy_code');
 
         $maxNumber = 0;
-        foreach ($existingPrefixCodes as $code) {
-            if (preg_match('/^' . preg_quote($prefix, '/') . '-(\d+)$/i', trim($code), $matches)) {
-                $num = (int) $matches[1];
-                if ($num > $maxNumber) {
-                    $maxNumber = $num;
+        foreach ($existingPrefixCodes as$code) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '-(\d+)$/i', trim((string) $code),$matches)) {
+                $num = (int)$matches[1];
+                if ($num >$maxNumber) {
+                    $maxNumber =$num;
                 }
             }
         }
@@ -79,8 +143,8 @@ class ExemplarBookController extends Controller
     // Bulk Insert Unit Eksemplar Fisik (Kunci Prefix Otomatis & Lanjut dari Nomor Terakhir)
     public function store(Request $request)
     {
-        if (!$request->has('jumlah_eksemplar') && $request->has('jumlah_unit')) {
-            $request->merge(['jumlah_eksemplar' => $request->input('jumlah_unit')]);
+        if (!$request->has('jumlah_eksemplar') &&$request->has('jumlah_unit')) {
+            $request->merge(['jumlah_eksemplar' =>$request->input('jumlah_unit')]);
         }
 
         $validator = Validator::make($request->all(), [
@@ -89,6 +153,7 @@ class ExemplarBookController extends Controller
             'jumlah_eksemplar' => ['required', 'integer', 'min:1', 'max:100'],
             'book_condition'   => ['required', Rule::in(ExemplarBook::CONDITIONS)],
             'status'           => ['nullable', Rule::in(ExemplarBook::STATUSES)],
+            'preview_suffix'   => ['nullable', 'digits:3'],
         ], [
             'book_id.required'          => 'Judul buku wajib dipilih.',
             'book_id.exists'            => 'Judul buku yang dipilih tidak valid atau sudah dihapus.',
@@ -108,29 +173,25 @@ class ExemplarBookController extends Controller
                 ->withInput(array_merge($request->all(), ['_modal' => 'add']));
         }
 
-        $validated = $validator->validated();
+        $validated =$validator->validated();
         $book = Book::findOrFail($validated['book_id']);
 
-        $defaultStatus = $validated['status'] ?? 'available';
-        $statusFinal = ($validated['book_condition'] === 'Hilang') ? 'lost' : $defaultStatus;
+        $defaultStatus = $validated['status'] ?? 'available';$statusFinal = ($validated['book_condition'] === 'Hilang') ? 'lost' :$defaultStatus;
 
-        $prefix = $this->buildBookCodePrefix($book);
-        $jumlah = (int) $validated['jumlah_eksemplar'];
-        $start = $this->getMaxSequenceForPrefix($prefix) + 1;
+        $prefix = self::buildBookCodePrefix($book,$validated['preview_suffix'] ?? null);
+        $jumlah = (int)$validated['jumlah_eksemplar'];
+        $start = self::getMaxSequenceForPrefix($prefix) + 1;
 
         $codesToInsert = [];
-        for ($i = 0; $i < $jumlah; $i++) {
-            $num = $start + $i;
+        for ($i = 0; $i <$jumlah; $i++) {$num = $start +$i;
             $codesToInsert[] = $prefix . '-' . str_pad((string) $num, 3, '0', STR_PAD_LEFT);
         }
 
         try {
-            DB::transaction(function () use ($validated, $codesToInsert, $statusFinal) {
-                $now = now();
-                $rows = [];
+            DB::transaction(function () use ($validated, $codesToInsert,$statusFinal) {
+                $now = now();$rows = [];
 
-                foreach ($codesToInsert as $code) {
-                    $rows[] = [
+                foreach ($codesToInsert as $code) {$rows[] = [
                         'book_id'        => $validated['book_id'],
                         'rak_id'         => $validated['rak_id'] ?: null,
                         'copy_code'      => $code,
@@ -147,7 +208,7 @@ class ExemplarBookController extends Controller
 
             $kodeAwal = reset($codesToInsert);
             $kodeAkhir = end($codesToInsert);
-            $pesan = $jumlah === 1
+            $pesan =$jumlah === 1
                 ? "1 unit eksemplar ({$kodeAwal}) berhasil ditambahkan."
                 : "{$jumlah} unit eksemplar ({$kodeAwal} s/d {$kodeAkhir}) berhasil ditambahkan sekaligus.";
 
@@ -160,7 +221,7 @@ class ExemplarBookController extends Controller
         }
     }
 
-    public function update(Request $request, ExemplarBook $exemplar)
+    public function update(Request $request, ExemplarBook$exemplar)
     {
         $validator = Validator::make($request->all(), [
             'book_id'        => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
@@ -189,29 +250,25 @@ class ExemplarBookController extends Controller
         if ($validator->fails()) {
             return back()
                 ->withErrors($validator)
-                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $exemplar->id]));
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' .$exemplar->id]));
         }
 
-        $validated = $validator->validated();
-        $oldBookId = $exemplar->book_id;
+        $validated =$validator->validated();
+        $oldBookId =$exemplar->book_id;
 
         $validated['copy_code'] = strtoupper(trim($validated['copy_code']));
 
-        if ($validated['book_condition'] === 'Hilang') {
-            $validated['status'] = 'lost';
+        if ($validated['book_condition'] === 'Hilang') {$validated['status'] = 'lost';
         }
 
-        if ((int) $oldBookId !== (int) $validated['book_id']) {
-            $newBook = Book::findOrFail($validated['book_id']);
-            $newPrefix = $this->buildBookCodePrefix($newBook);
-            $nextNum = $this->getMaxSequenceForPrefix($newPrefix, $exemplar->id) + 1;
+        if ((int) $oldBookId !== (int) $validated['book_id']) {$newBook = Book::findOrFail($validated['book_id']);$newPrefix = self::buildBookCodePrefix($newBook);$nextNum = self::getMaxSequenceForPrefix($newPrefix,$exemplar->id) + 1;
             $validated['copy_code'] = $newPrefix . '-' . str_pad((string) $nextNum, 3, '0', STR_PAD_LEFT);
         }
 
         $exemplar->update($validated);
 
         $this->syncBookStock($oldBookId);
-        if ((int) $oldBookId !== (int) $exemplar->book_id) {
+        if ((int) $oldBookId !== (int)$exemplar->book_id) {
             $this->syncBookStock($exemplar->book_id);
         }
 
@@ -221,7 +278,7 @@ class ExemplarBookController extends Controller
 
     public function destroy(ExemplarBook $exemplar)
     {
-        $bookId = $exemplar->book_id;
+        $bookId =$exemplar->book_id;
         $exemplar->delete();
         $this->syncBookStock($bookId);
 
@@ -233,11 +290,11 @@ class ExemplarBookController extends Controller
     {
         $book = Book::find($bookId);
         if ($book) {
-            $total = ExemplarBook::where('book_id', $bookId)
+            $total = ExemplarBook::where('book_id',$bookId)
                 ->where('status', '!=', 'lost')
                 ->count();
 
-            $tersedia = ExemplarBook::where('book_id', $bookId)
+            $tersedia = ExemplarBook::where('book_id',$bookId)
                 ->where('status', 'available')
                 ->count();
 

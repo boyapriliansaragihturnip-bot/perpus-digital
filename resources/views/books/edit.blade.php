@@ -1,10 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Informasi Buku - ' . $book->title)
-@section('page-title', 'Edit Informasi Buku')
+@section('title', 'Edit Koleksi Buku')
+@section('page-title', 'Edit Koleksi Buku')
 @section('page-icon', 'bi-pencil-square')
 
 @push('styles')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <style>
     :root {
         --lib-primary: #1e3a8a;
@@ -55,6 +57,46 @@
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
+    /* Penyesuaian Select2 agar serasi & sejajar dengan form-control */
+    .select2-container--bootstrap-5 .select2-selection {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.65rem !important;
+        min-height: 41.5px !important;
+        padding: 0.42rem 0.85rem !important;
+        font-size: 0.92rem !important;
+        display: flex !important;
+        align-items: center !important;
+        transition: var(--smooth-transition);
+    }
+
+    .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+    .select2-container--bootstrap-5.select2-container--open .select2-selection {
+        border-color: var(--lib-secondary) !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+    }
+
+    .select2-container--bootstrap-5 .select2-dropdown {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.75rem !important;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+        overflow: hidden;
+    }
+
+    .select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
+        border-radius: 0.5rem !important;
+        border-color: #cbd5e1 !important;
+        padding: 0.45rem 0.75rem !important;
+        font-size: 0.88rem !important;
+    }
+
+    .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+        background-color: var(--lib-secondary) !important;
+    }
+
+    .is-invalid + .select2-container--bootstrap-5 .select2-selection {
+        border-color: #dc3545 !important;
+    }
+
     /* Interactive Dropzone */
     .cover-dropzone {
         border: 2px dashed #cbd5e1;
@@ -82,6 +124,7 @@
         border-radius: 0.65rem;
         box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
         object-fit: cover;
+        display: block;
     }
 
     /* Pill Multi-Select Penulis & Kategori */
@@ -169,38 +212,41 @@
 @section('content')
 @php
     $currentYear = (int) date('Y');
-
-    $rawCover = $book->cover_image ?? null;
-    $existingCoverUrl = null;
-    if ($rawCover) {
-        if (preg_match('#^https?://#i', $rawCover)) {
-            $existingCoverUrl = $rawCover;
-        } elseif (str_starts_with(ltrim($rawCover, '/\\'), 'uploads/')) {
-            $existingCoverUrl = asset(ltrim($rawCover, '/\\'));
-        } else {
-            $existingCoverUrl = asset('storage/' . preg_replace('#^(public/|storage/)#', '', ltrim($rawCover, '/\\')));
-        }
-    }
-
     $selectedAuthors = collect(old('author_ids', $book->authors->pluck('id')->all()))
         ->map(fn ($id) => (string) $id)
         ->all();
-
     $selectedCategories = collect(old('category_ids', $book->categories->pluck('id')->all()))
         ->map(fn ($id) => (string) $id)
         ->all();
+
+    // Deteksi otomatis nama kolom sampul buku di database & bangun URL publik yang valid
+    $rawCover = $book->cover_image
+        ?? $book->cover
+        ?? $book->cover_path
+        ?? $book->gambar
+        ?? null;
+
+    $coverUrl = '';
+    if (!empty($rawCover)) {
+        $cleanPath = ltrim(str_replace('\\', '/', (string) $rawCover), '/');
+        if (\Illuminate\Support\Str::startsWith($cleanPath, ['http://', 'https://'])) {
+            $coverUrl = $cleanPath;
+        } elseif (\Illuminate\Support\Str::startsWith($cleanPath, 'storage/')) {
+            $coverUrl = asset($cleanPath);
+        } elseif (\Illuminate\Support\Str::startsWith($cleanPath, 'public/')) {
+            $coverUrl = asset('storage/' . \Illuminate\Support\Str::after($cleanPath, 'public/'));
+        } else {
+            $coverUrl = asset('storage/' . $cleanPath);
+        }
+    }
+    $hasCover = $coverUrl !== '';
 @endphp
 
 {{-- Bar Navigasi Atas --}}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="{{ route('books.show', $book->id) }}" class="btn btn-outline-secondary btn-sm btn-smooth px-3 py-2 bg-white shadow-sm">
-            <i class="bi bi-arrow-left me-1"></i> Kembali ke Detail Buku
-        </a>
-        <a href="{{ route('books.exemplars', $book->id) }}" class="btn btn-outline-primary btn-sm btn-smooth px-3 py-2 bg-white shadow-sm">
-            <i class="bi bi-upc-scan me-1"></i> Kelola Eksemplar
-        </a>
-    </div>
+    <a href="{{ route('books.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-3 py-2 bg-white shadow-sm">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Data Buku
+    </a>
 </div>
 
 @if (session('error'))
@@ -218,7 +264,7 @@
         <div class="col-lg-4">
             <div class="form-card mb-4">
                 <div class="form-card-header d-flex align-items-center gap-3">
-                    <span class="icon-box bg-warning bg-opacity-10 text-warning">
+                    <span class="icon-box bg-primary bg-opacity-10 text-primary">
                         <i class="bi bi-image"></i>
                     </span>
                     <div>
@@ -231,23 +277,22 @@
                            class="d-none" accept="image/jpeg,image/png,image/jpg,image/webp">
 
                     <div class="cover-dropzone" id="dropzone">
-                        <div id="uploadPlaceholder" class="{{ $existingCoverUrl ? 'd-none' : '' }}">
+                        <div id="uploadPlaceholder" class="{{ $hasCover ? 'd-none' : '' }}">
                             <div class="bg-primary bg-opacity-10 text-primary d-inline-flex p-3 rounded-circle mb-2">
                                 <i class="bi bi-cloud-arrow-up-fill fs-3"></i>
                             </div>
-                            <div class="fw-semibold text-dark small mb-1">Klik atau seret gambar sampul baru ke sini</div>
+                            <div class="fw-semibold text-dark small mb-1">Klik atau seret gambar sampul ke sini</div>
                             <small class="text-muted d-block" style="font-size: 0.76rem;">Rasio vertikal 2:3 disarankan</small>
                         </div>
 
-                        <img src="{{ $existingCoverUrl ?? '' }}" alt="Sampul {{ $book->title }}"
-                             id="coverPreview"
-                             class="cover-preview-img {{ $existingCoverUrl ? 'd-block' : 'd-none' }}"
-                             onerror="this.classList.add('d-none'); document.getElementById('uploadPlaceholder').classList.remove('d-none');">
+                        <img src="{{ $coverUrl }}" alt="Sampul {{ $book->title }}" id="coverPreview"
+                             class="cover-preview-img {{ $hasCover ? '' : 'd-none' }}"
+                             onerror="this.classList.add('d-none'); document.getElementById('uploadPlaceholder').classList.remove('d-none'); const btn = document.getElementById('changeCoverBtn'); if(btn) btn.classList.add('d-none');">
                     </div>
 
                     <div class="text-center mt-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary {{ $existingCoverUrl ? '' : 'd-none' }} px-3" id="changeCoverBtn">
-                            <i class="bi bi-arrow-repeat me-1"></i> Ganti Sampul
+                        <button type="button" class="btn btn-sm btn-outline-primary {{ $hasCover ? '' : 'd-none' }} px-3" id="changeCoverBtn">
+                            <i class="bi bi-arrow-repeat me-1"></i> Ganti Gambar Sampul
                         </button>
                     </div>
 
@@ -277,7 +322,7 @@
                         <div class="input-group">
                             <input type="number" name="jumlah_halaman" id="jumlah_halaman"
                                    class="form-control @error('jumlah_halaman') is-invalid @enderror"
-                                   value="{{ old('jumlah_halaman', $book->jumlah_halaman) }}" min="1" required>
+                                   value="{{ old('jumlah_halaman', $book->jumlah_halaman) }}" min="1" placeholder="Contoh: 240" required>
                             <span class="input-group-text bg-light text-muted small">Halaman</span>
                             @error('jumlah_halaman')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -289,7 +334,7 @@
                         <label for="bahasa" class="form-label small fw-semibold text-dark">
                             Bahasa <span class="text-danger">*</span>
                         </label>
-                        @php $selectedBahasa = old('bahasa', $book->bahasa ?: 'Indonesia'); @endphp
+                        @php $selectedBahasa = old('bahasa', $book->bahasa ?? 'Indonesia'); @endphp
                         <select name="bahasa" id="bahasa" class="form-select @error('bahasa') is-invalid @enderror" required>
                             <option value="Indonesia" {{ $selectedBahasa === 'Indonesia' ? 'selected' : '' }}>Indonesia</option>
                             <option value="Inggris" {{ $selectedBahasa === 'Inggris' ? 'selected' : '' }}>Inggris</option>
@@ -304,8 +349,7 @@
                         <label for="edisi" class="form-label small fw-semibold text-dark">Edisi / Cetakan</label>
                         <input type="text" name="edisi" id="edisi"
                                class="form-control @error('edisi') is-invalid @enderror"
-                               value="{{ old('edisi', $book->edisi) }}" maxlength="50"
-                               placeholder="Contoh: Cetakan ke-1 / Edisi Revisi">
+                               value="{{ old('edisi', $book->edisi) }}" maxlength="50" placeholder="Contoh: Cetakan ke-1 / Edisi Revisi">
                         @error('edisi')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -315,12 +359,13 @@
                         <label for="hargaDisplay" class="form-label small fw-semibold text-dark">
                             Harga Buku (Acuan Ganti Rugi) <span class="text-danger">*</span>
                         </label>
+                        @php $rawHarga = old('harga', $book->harga !== null ? (int) $book->harga : ''); @endphp
                         <div class="input-group">
                             <span class="input-group-text bg-light fw-semibold text-dark">Rp</span>
                             <input type="text" id="hargaDisplay" inputmode="numeric"
                                    class="form-control @error('harga') is-invalid @enderror"
-                                   value="{{ old('harga', $book->harga) }}" placeholder="Contoh: 85.000" required>
-                            <input type="hidden" name="harga" id="hargaInput" value="{{ old('harga', $book->harga) }}">
+                                   value="{{ $rawHarga }}" placeholder="Contoh: 85.000" required>
+                            <input type="hidden" name="harga" id="hargaInput" value="{{ $rawHarga }}">
                             @error('harga')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -338,8 +383,8 @@
                         <i class="bi bi-journal-bookmark-fill"></i>
                     </span>
                     <div>
-                        <h6 class="fw-bold text-dark mb-0">Perbarui Informasi Bibliografi Buku</h6>
-                        <small class="text-muted">Sesuaikan judul, ISBN, penerbit, tahun terbit (maksimal {{ $currentYear }}), penulis, dan kategori</small>
+                        <h6 class="fw-bold text-dark mb-0">Informasi Bibliografi Buku</h6>
+                        <small class="text-muted">Perbarui judul, ISBN, penerbit, tahun terbit (maksimal {{ $currentYear }}), penulis, dan kategori</small>
                     </div>
                 </div>
 
@@ -363,10 +408,11 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label for="isbn" class="form-label small fw-semibold text-dark">Nomor ISBN</label>
-                            <input type="text" name="isbn" id="isbn"
-                                   class="form-control @error('isbn') is-invalid @enderror"
+                            <input type="tel" name="isbn" id="isbn"
+                                   inputmode="tel" pattern="[0-9\-]*"
+                                   class="form-control isbn-only-input @error('isbn') is-invalid @enderror"
                                    value="{{ old('isbn', $book->isbn) }}" maxlength="20"
-                                   placeholder="Contoh: 978-602-03-1234-5">
+                                   placeholder="Contoh: 978-602-03-1234-5" autocomplete="off">
                             @error('isbn')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -376,21 +422,18 @@
                             <label for="publisher_id" class="form-label small fw-semibold text-dark">
                                 Penerbit <span class="text-danger">*</span>
                             </label>
-                            <input type="text" id="searchPublisher" class="form-control form-control-sm mb-1 bg-light"
-                                   placeholder="Ketik untuk mencari penerbit..." autocomplete="off">
-                            @php $selectedPublisher = old('publisher_id', $book->publisher_id); @endphp
                             <select name="publisher_id" id="publisher_id"
-                                    class="form-select @error('publisher_id') is-invalid @enderror" required>
+                                    class="form-select select2-publisher @error('publisher_id') is-invalid @enderror" required>
                                 <option value="">-- Pilih Penerbit --</option>
                                 @foreach ($publishers as $publisher)
                                     <option value="{{ $publisher->id }}"
-                                        {{ (string) $selectedPublisher === (string) $publisher->id ? 'selected' : '' }}>
+                                        {{ (string) old('publisher_id', $book->publisher_id) === (string) $publisher->id ? 'selected' : '' }}>
                                         {{ $publisher->nama_penerbit }}
                                     </option>
                                 @endforeach
                             </select>
                             @error('publisher_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -487,9 +530,9 @@
                     </div>
 
                     <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
-                        <a href="{{ route('books.show', $book->id) }}" class="btn btn-outline-secondary btn-smooth px-4">Batal</a>
+                        <a href="{{ route('books.index') }}" class="btn btn-outline-secondary btn-smooth px-4">Batal</a>
                         <button type="submit" class="btn btn-primary btn-smooth px-4 shadow-sm" id="submitBtn">
-                            <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan Buku
+                            <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
                         </button>
                     </div>
                 </div>
@@ -500,8 +543,74 @@
 @endsection
 
 @push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // 0. Inisialisasi Select2 untuk Penerbit (langsung cari & pilih dalam satu dropdown)
+    if (window.jQuery && $.fn.select2) {
+        $('#publisher_id').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: '-- Pilih atau cari penerbit --',
+            allowClear: true,
+            language: {
+                noResults: function () {
+                    return 'Penerbit tidak ditemukan';
+                },
+                searching: function () {
+                    return 'Mencari penerbit...';
+                }
+            }
+        });
+
+        // Otomatis fokus ke kotak pencarian saat dropdown Select2 dibuka
+        $('#publisher_id').on('select2:open', function () {
+            setTimeout(function () {
+                const searchField = document.querySelector('.select2-container--open .select2-search__field');
+                if (searchField) searchField.focus();
+            }, 10);
+        });
+    }
+
+    // 0B. Filter Nomor ISBN: Hanya Angka (0-9) dan Strip (-)
+    const isbnInput = document.getElementById('isbn') || document.querySelector('input[name="isbn"]');
+    function cleanIsbnValue(value) {
+        return String(value || '').replace(/[^0-9-]/g, '');
+    }
+
+    if (isbnInput) {
+        isbnInput.setAttribute('type', 'tel');
+        isbnInput.setAttribute('inputmode', 'tel');
+        isbnInput.setAttribute('pattern', '[0-9\\-]*');
+        isbnInput.value = cleanIsbnValue(isbnInput.value);
+
+        isbnInput.addEventListener('keydown', function (e) {
+            if (
+                e.ctrlKey || e.metaKey || e.altKey ||
+                ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+            ) {
+                return;
+            }
+            if (!/^[0-9-]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        isbnInput.addEventListener('beforeinput', function (e) {
+            if (e.data && /[^0-9-]/.test(e.data)) {
+                e.preventDefault();
+            }
+        });
+
+        isbnInput.addEventListener('input', function () {
+            const cleaned = cleanIsbnValue(this.value);
+            if (this.value !== cleaned) {
+                this.value = cleaned;
+            }
+        });
+    }
+
     // 1. Live Character Counter untuk Judul
     const titleInput = document.getElementById('titleInput');
     const titleCounter = document.getElementById('titleCounter');
@@ -526,25 +635,7 @@ document.addEventListener('DOMContentLoaded', function () {
         syncHarga();
     }
 
-    // 3. Live Search Otomatis untuk Penerbit (langsung tersaring saat diketik)
-    const searchPublisher = document.getElementById('searchPublisher');
-    const publisherSelect = document.getElementById('publisher_id');
-    if (searchPublisher && publisherSelect) {
-        const allPublisherOptions = Array.from(publisherSelect.options);
-        searchPublisher.addEventListener('input', function () {
-            const keyword = this.value.trim().toLowerCase();
-            const currentVal = publisherSelect.value;
-
-            publisherSelect.innerHTML = '';
-            allPublisherOptions.forEach(opt => {
-                if (opt.value === '' || opt.value === currentVal || opt.text.toLowerCase().includes(keyword)) {
-                    publisherSelect.appendChild(opt);
-                }
-            });
-        });
-    }
-
-    // 4. Live Search Otomatis untuk Penulis & Kategori
+    // 3. Live Search Otomatis untuk Penulis & Kategori
     function setupPillFilter(searchInputId, containerId) {
         const searchInput = document.getElementById(searchInputId);
         const container = document.getElementById(containerId);
@@ -577,7 +668,7 @@ document.addEventListener('DOMContentLoaded', function () {
     setupPillFilter('searchAuthor', 'authorContainer');
     setupPillFilter('searchCategory', 'categoryContainer');
 
-    // 5. Hitung Otomatis Jumlah Penulis & Kategori yang Dipilih
+    // 4. Hitung Otomatis Jumlah Penulis & Kategori yang Dipilih
     function updateSelectionBadges() {
         const authorCount = document.querySelectorAll('.author-check:checked').length;
         const categoryCount = document.querySelectorAll('.category-check:checked').length;
@@ -594,7 +685,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     updateSelectionBadges();
 
-    // 6. Interactive Drag & Drop Cover Preview
+    // 5. Interactive Drag & Drop Cover Preview
     const dropzone = document.getElementById('dropzone');
     const coverInput = document.getElementById('coverInput');
     const coverPreview = document.getElementById('coverPreview');
@@ -665,10 +756,13 @@ document.addEventListener('DOMContentLoaded', function () {
         reader.readAsDataURL(file);
     }
 
-    // 7. Validasi Pilihan Penulis/Kategori & Loading State
+    // 6. Validasi Pilihan Penulis/Kategori & Loading State
     const editBookForm = document.getElementById('editBookForm');
     const submitBtn = document.getElementById('submitBtn');
     editBookForm.addEventListener('submit', function (e) {
+        if (isbnInput) {
+            isbnInput.value = cleanIsbnValue(isbnInput.value);
+        }
         syncHarga();
         const checkedAuthors = document.querySelectorAll('input[name="author_ids[]"]:checked').length;
         const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked').length;
@@ -679,6 +773,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (submitBtn.dataset.submitting === '1') {
+            e.preventDefault();
+            return;
+        }
+        submitBtn.dataset.submitting = '1';
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan Perubahan...';
     });

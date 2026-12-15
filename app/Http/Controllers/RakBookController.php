@@ -12,7 +12,7 @@ class RakBookController extends Controller
 {
     /**
      * Mengambil inisial dari Nama Rak.
-     * Contoh: "Buku Sastra" -> "BS", "Novel" -> "NO"
+     * Contoh: "dapat ze" -> "DZ", "Buku Sastra" -> "BS", "Novel" -> "NO"
      */
     private function extractInitials(string $namaRak): string
     {
@@ -40,21 +40,23 @@ class RakBookController extends Controller
     }
 
     /**
-     * Menghasilkan kode rak otomatis berurut: RAK-{INISIAL}{01..}
-     * Hanya menghitung kode rak aktif (tidak terhapus) agar jika rak dihapus bisa dipakai ulang / direstore.
+     * Menghasilkan kode rak otomatis berurut: RAK-{INISIAL}-{01..}
+     * Contoh: RAK-DZ-01, RAK-DZ-02
      */
-    private function generateAutoRakCode(string $namaRak): string
+    private function generateAutoRakCode(string $namaRak, ?int $ignoreId = null): string
     {
         $initials = $this->extractInitials($namaRak);
-        $prefix = 'RAK-' . $initials;
+        $prefix = 'RAK-' . $initials . '-';
         $pattern = '/^' . preg_quote($prefix, '/') . '(\d+)$/i';
 
-        $activeCodes = RakBook::where('kode_rak', 'like', $prefix . '%')
+        $existingCodes = RakBook::withTrashed()
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->where('kode_rak', 'like', $prefix . '%')
             ->pluck('kode_rak');
 
         $maxSequence = 0;
-        foreach ($activeCodes as $code) {
-            if (preg_match($pattern, $code, $matches)) {
+        foreach ($existingCodes as $code) {
+            if (preg_match($pattern, (string) $code, $matches)) {
                 $num = (int) $matches[1];
                 if ($num > $maxSequence) {
                     $maxSequence = $num;
@@ -65,6 +67,21 @@ class RakBookController extends Controller
         $nextNumber = str_pad((string) ($maxSequence + 1), 2, '0', STR_PAD_LEFT);
 
         return $prefix . $nextNumber;
+    }
+
+    /**
+     * Mengambil instance RakBook secara aman baik dari route ber-prefix {role}
+     * maupun tanpa prefix {role}.
+     */
+    private function resolveRakModel(RakBook|string $first, RakBook|string|null $second = null): RakBook
+    {
+        $target = $second ?? $first;
+
+        if ($target instanceof RakBook) {
+            return $target;
+        }
+
+        return RakBook::findOrFail($target);
     }
 
     // Menampilkan daftar rak buku
@@ -85,8 +102,9 @@ class RakBookController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Daftar seluruh kode rak aktif untuk kalkulasi pratinjau otomatis di modal Tambah Rak
-        $existingRakCodes = RakBook::pluck('kode_rak')
+        // Daftar seluruh kode rak untuk kalkulasi pratinjau otomatis di modal
+        $existingRakCodes = RakBook::withTrashed()
+            ->pluck('kode_rak')
             ->map(fn ($code) => strtoupper((string) $code))
             ->values()
             ->all();
@@ -100,7 +118,7 @@ class RakBookController extends Controller
         ], compact('raks', 'search', 'existingRakCodes'));
     }
 
-    // Menyimpan data rak buku baru dengan Kode Rak otomatis dari inisial Nama Rak
+    // Menyimpan data rak buku baru dengan Kode Rak otomatis (RAK-{INISIAL}-{01})
     public function store(Request $request)
     {
         $namaRakInput = trim((string) $request->input('nama_rak', ''));
@@ -151,60 +169,53 @@ class RakBookController extends Controller
             ->with('success', "Data rak buku berhasil ditambahkan dengan kode otomatis '{$validated['kode_rak']}'.");
     }
 
-    // Memperbarui data rak buku
-    public function update(Request $request, RakBook $rak)
+    // Memperbarui data rak buku & menyesuaikan kode_rak otomatis jika inisial nama rak berubah
+    public function update(Request $request, RakBook|string $roleOrRak, RakBook|string|null $rak = null)
     {
-        $rawKode = strtoupper(trim((string) $request->input('kode_rak', '')));
-        if ($rawKode !== '' && !str_starts_with($rawKode, 'RAK-')) {
-            $rawKode = 'RAK-' . preg_replace('/^RAK-?/i', '', $rawKode);
-        }
-
-        $request->merge([
-            'kode_rak' => $rawKode,
-        ]);
+        $rakModel = $this->resolveRakModel($roleOrRak, $rak);
 
         $validator = Validator::make($request->all(), [
-            'kode_rak' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('rak_book', 'kode_rak')->ignore($rak->id)->whereNull('deleted_at'),
-            ],
             'nama_rak'   => 'required|string|max:100',
             'lokasi'     => 'nullable|string|max:100',
             'keterangan' => 'nullable|string',
         ], [
-            'kode_rak.required' => 'Kode rak wajib diisi.',
-            'kode_rak.unique'   => 'Kode rak sudah digunakan oleh rak aktif lainnya.',
             'nama_rak.required' => 'Nama rak wajib diisi.',
         ]);
 
         if ($validator->fails()) {
             return back()
                 ->withErrors($validator)
-                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $rak->id]));
+                ->withInput(array_merge($request->all(), ['_modal' => 'edit_' . $rakModel->id]));
         }
 
         $validated = $validator->validated();
+        $validated['nama_rak'] = trim($validated['nama_rak']);
 
-        RakBook::onlyTrashed()
-            ->where('kode_rak', $validated['kode_rak'])
-            ->where('id', '!=', $rak->id)
-            ->forceDelete();
+        // Cek apakah inisial prefix berubah (misal RAK-DG- -> RAK-DZ-)
+        $newPrefix = 'RAK-' . $this->extractInitials($validated['nama_rak']) . '-';
+        $currentCode = strtoupper((string) $rakModel->kode_rak);
 
-        $rak->update($validated);
+        if (!str_starts_with($currentCode, $newPrefix)) {
+            $validated['kode_rak'] = $this->generateAutoRakCode($validated['nama_rak'], $rakModel->id);
+        }
 
-        return redirect()->route('rak.index')->with('success', 'Data rak buku berhasil diperbarui.');
+        $rakModel->update($validated);
+
+        return redirect()
+            ->route('rak.index')
+            ->with('success', "Data rak buku berhasil diperbarui ({$rakModel->kode_rak}).");
     }
 
     // Menghapus rak buku (Soft Delete)
-    public function destroy(RakBook $rak)
+    public function destroy(RakBook|string $roleOrRak, RakBook|string|null $rak = null)
     {
-        if ($rak->exemplars()->exists()) {
-            return back()->with('error', "Rak '{$rak->kode_rak}' tidak dapat dihapus karena masih memiliki eksemplar buku di dalamnya.");
+        $rakModel = $this->resolveRakModel($roleOrRak, $rak);
+
+        if ($rakModel->exemplars()->exists()) {
+            return back()->with('error', "Rak '{$rakModel->kode_rak}' tidak dapat dihapus karena masih memiliki eksemplar buku di dalamnya.");
         }
 
-        $rak->delete();
+        $rakModel->delete();
 
         return redirect()->route('rak.index')->with('success', 'Data rak buku berhasil dihapus.');
     }

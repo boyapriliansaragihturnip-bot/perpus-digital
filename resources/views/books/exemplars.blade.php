@@ -12,11 +12,11 @@
         --lib-surface: #ffffff;
         --lib-bg-subtle: #f8fafc;
         --lib-border: #e2e8f0;
-        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        --smooth-transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
     .detail-card {
-        border: 1px solid rgba(226, 232, 240, 0.9);
+        border: 1px solid rgba(226, 232, 240, 0.95);
         border-radius: 1.15rem;
         background: var(--lib-surface);
         box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
@@ -26,13 +26,13 @@
     .section-card-header {
         background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         border-bottom: 1px solid var(--lib-border);
-        padding: 1.05rem 1.35rem;
+        padding: 1.1rem 1.35rem;
     }
 
     .icon-box {
-        width: 38px;
-        height: 38px;
-        border-radius: 0.7rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 0.75rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -40,11 +40,208 @@
         flex-shrink: 0;
     }
 
+    .btn-ui {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        height: 38px;
+        padding: 0 1rem;
+        border-radius: 0.7rem;
+        font-size: 0.835rem;
+        font-weight: 600;
+        letter-spacing: 0.1px;
+        transition: var(--smooth-transition);
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+    }
+
+    .btn-ui i {
+        font-size: 0.95rem;
+        line-height: 1;
+    }
+
+    .btn-ui:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    .btn-ui:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .btn-ui-sm {
+        height: 34px;
+        padding: 0 0.85rem;
+        border-radius: 0.6rem;
+        font-size: 0.8rem;
+    }
+
+    .btn-ui-back {
+        background-color: #ffffff;
+        color: #334155;
+        border-color: #cbd5e1;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .btn-ui-back:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        border-color: #94a3b8;
+        box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.07);
+    }
+
+    .btn-ui-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        border-color: #1d4ed8;
+        box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.32);
+    }
+    .btn-ui-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        color: #ffffff;
+        box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.42);
+    }
+
+    .btn-ui-soft {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+    .btn-ui-soft:hover {
+        background-color: #2563eb;
+        color: #ffffff;
+        border-color: #2563eb;
+    }
+
+    .action-dock {
+        display: inline-flex;
+        align-items: center;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.75rem;
+        padding: 3px;
+        gap: 3px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .action-dock .dock-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        height: 32px;
+        padding: 0 0.85rem;
+        border-radius: 0.55rem;
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: #334155;
+        background: transparent;
+        border: none;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: var(--smooth-transition);
+        cursor: pointer;
+    }
+
+    .action-dock .dock-btn i {
+        font-size: 0.9rem;
+    }
+
+    .action-dock .dock-btn:hover {
+        background-color: #f1f5f9;
+        color: #0f172a;
+    }
+
+    .action-dock .dock-btn-info:hover {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .action-dock .dock-btn-edit:hover {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    .action-dock .dock-btn-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    .action-dock .dock-btn-primary:hover {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        color: #ffffff;
+    }
+
+    .action-dock .dock-sep {
+        width: 1px;
+        height: 18px;
+        background-color: #e2e8f0;
+    }
+
+    .table-action-dock {
+        display: inline-flex;
+        align-items: center;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.6rem;
+        padding: 2px;
+        gap: 2px;
+    }
+
+    .table-action-dock .tbl-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        font-size: 0.88rem;
+        transition: var(--smooth-transition);
+        cursor: pointer;
+    }
+
+    .table-action-dock .tbl-btn-edit {
+        color: #b45309;
+    }
+    .table-action-dock .tbl-btn-edit:hover {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    .table-action-dock .tbl-btn-delete {
+        color: #dc2626;
+    }
+    .table-action-dock .tbl-btn-delete:hover {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .filter-control-sm {
+        height: 34px;
+        border-radius: 0.6rem;
+        border-color: #cbd5e1;
+        font-size: 0.82rem;
+        transition: var(--smooth-transition);
+    }
+    .filter-control-sm:focus {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .toolbar-divider {
+        width: 1px;
+        height: 22px;
+        background-color: #cbd5e1;
+    }
+
     .cover-mini {
         width: 90px;
         height: 126px;
         object-fit: cover;
-        border-radius: 0.6rem;
+        border-radius: 0.65rem;
         border: 1px solid #cbd5e1;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
     }
@@ -52,7 +249,7 @@
     .cover-mini-placeholder {
         width: 90px;
         height: 126px;
-        border-radius: 0.6rem;
+        border-radius: 0.65rem;
         background-color: #f8fafc;
         border: 1.5px dashed #cbd5e1;
         display: flex;
@@ -100,6 +297,7 @@
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
+        white-space: nowrap;
     }
     .status-available { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
     .status-borrowed { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
@@ -124,14 +322,6 @@
     }
     .table-formal tbody tr:hover { background-color: #f8fafc; }
 
-    .btn-smooth {
-        border-radius: 0.65rem;
-        transition: var(--smooth-transition);
-        font-weight: 600;
-    }
-    .btn-smooth:hover { transform: translateY(-1px); }
-
-    /* Field Kode Eksemplar Terkunci Total */
     .locked-code-wrapper {
         cursor: not-allowed;
     }
@@ -164,6 +354,21 @@
         border-radius: 0.4rem;
         display: inline-block;
     }
+
+    @media (max-width: 575.98px) {
+        .top-action-bar,
+        .btn-ui-back,
+        .action-dock {
+            width: 100%;
+        }
+        .action-dock {
+            justify-content: space-between;
+        }
+        .action-dock .dock-btn {
+            flex: 1 1 auto;
+            padding: 0 0.5rem;
+        }
+    }
 </style>
 @endpush
 
@@ -180,26 +385,36 @@
             $coverUrl = asset('storage/' . preg_replace('#^(public/|storage/)#', '', ltrim($rawCover, '/\\')));
         }
     }
+
+    // Hitung prefix akurat: Inisial Judul (termasuk angka setelah titik seperti Vol.1 -> KCV1)
+    // + 3 angka terakhir ISBN (atau 3 digit acak unik jika ISBN kosong)
+    $resolvedSuffix3 = old('preview_suffix') ?: \App\Http\Controllers\ExemplarBookController::resolveBookSuffix3($book);
+    $resolvedPrefix  = \App\Http\Controllers\ExemplarBookController::buildBookCodePrefix($book, $resolvedSuffix3);
+    $resolvedLastNum = \App\Http\Controllers\ExemplarBookController::getMaxSequenceForPrefix($resolvedPrefix);
 @endphp
 
-{{-- Bar Navigasi Atas --}}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="{{ route('books.index') }}" class="btn btn-outline-secondary btn-sm btn-smooth px-3 py-2 bg-white">
-            <i class="bi bi-arrow-left me-1"></i> Kembali ke Data Buku
-        </a>
-        <a href="{{ route('books.show', $book->id) }}" class="btn btn-outline-primary btn-sm btn-smooth px-3 py-2 bg-white">
-            <i class="bi bi-eye me-1"></i> Detail Buku
-        </a>
-    </div>
+{{-- Bar Navigasi & Aksi Atas --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 top-action-bar">
+    <a href="{{ route('books.index') }}" class="btn-ui btn-ui-back">
+        <i class="bi bi-arrow-left"></i>
+        <span>Kembali ke Data Buku</span>
+    </a>
 
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="{{ route('books.edit', $book->id) }}" class="btn btn-outline-warning text-dark btn-sm btn-smooth px-3 py-2 bg-white">
-            <i class="bi bi-pencil-square me-1"></i> Edit Data Buku
+    <div class="action-dock" role="group" aria-label="Aksi Manajemen Eksemplar">
+        <a href="{{ route('books.show', $book->id) }}" class="dock-btn dock-btn-info">
+            <i class="bi bi-eye"></i>
+            <span>Detail Buku</span>
         </a>
-        <button type="button" class="btn btn-primary btn-sm btn-smooth px-3 py-2 shadow-sm"
+        <span class="dock-sep"></span>
+        <a href="{{ route('books.edit', $book->id) }}" class="dock-btn dock-btn-edit">
+            <i class="bi bi-pencil-square"></i>
+            <span>Edit Buku</span>
+        </a>
+        <span class="dock-sep"></span>
+        <button type="button" class="dock-btn dock-btn-primary"
                 data-bs-toggle="modal" data-bs-target="#addExemplarModal">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Unit Eksemplar
+            <i class="bi bi-plus-lg"></i>
+            <span>Tambah Unit</span>
         </button>
     </div>
 </div>
@@ -268,8 +483,8 @@
 
 {{-- Kartu Manajemen Unit Eksemplar Fisik --}}
 <div id="section-eksemplar" class="detail-card">
-    <div class="section-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="d-flex align-items-center gap-2">
+    <div class="section-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-primary bg-opacity-10 text-primary">
                 <i class="bi bi-upc-scan"></i>
             </span>
@@ -280,27 +495,34 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <form action="{{ route('books.exemplars', $book->id) }}#section-eksemplar" method="GET" class="d-flex flex-wrap gap-1">
-                <input type="text" name="search" class="form-control form-control-sm" style="width: 155px; border-radius: 0.55rem;"
+            <form action="{{ route('books.exemplars', $book->id) }}#section-eksemplar" method="GET" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="text" name="search" class="form-control form-control-sm filter-control-sm" style="width: 165px;"
                        placeholder="Cari kode..." value="{{ $searchExemplar }}">
-                <select name="status" class="form-select form-select-sm" style="width: 140px; border-radius: 0.55rem;">
+                <select name="status" class="form-select form-select-sm filter-control-sm" style="width: 145px;">
                     <option value="">Semua Status</option>
                     <option value="available" {{ $statusExemplar === 'available' ? 'selected' : '' }}>Tersedia</option>
                     <option value="borrowed" {{ $statusExemplar === 'borrowed' ? 'selected' : '' }}>Dipinjam</option>
                     <option value="maintenance" {{ $statusExemplar === 'maintenance' ? 'selected' : '' }}>Perawatan</option>
                     <option value="lost" {{ $statusExemplar === 'lost' ? 'selected' : '' }}>Hilang</option>
                 </select>
-                <button type="submit" class="btn btn-outline-primary btn-sm btn-smooth px-2 bg-white">Filter</button>
+                <button type="submit" class="btn-ui btn-ui-sm btn-ui-soft">
+                    <i class="bi bi-funnel"></i>
+                    <span>Filter</span>
+                </button>
                 @if ($searchExemplar || $statusExemplar)
-                    <a href="{{ route('books.exemplars', $book->id) }}#section-eksemplar" class="btn btn-outline-secondary btn-sm btn-smooth px-2 bg-white" title="Reset Filter">
+                    <a href="{{ route('books.exemplars', $book->id) }}#section-eksemplar"
+                       class="btn-ui btn-ui-sm btn-ui-back px-2" title="Reset Filter">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 @endif
             </form>
 
-            <button type="button" class="btn btn-primary btn-sm btn-smooth px-3 shadow-sm"
+            <span class="toolbar-divider d-none d-md-inline-block"></span>
+
+            <button type="button" class="btn-ui btn-ui-sm btn-ui-primary"
                     data-bs-toggle="modal" data-bs-target="#addExemplarModal">
-                <i class="bi bi-plus-lg me-1"></i> Tambah Unit
+                <i class="bi bi-plus-lg"></i>
+                <span>Tambah Unit</span>
             </button>
         </div>
     </div>
@@ -314,7 +536,7 @@
                     <th>Lokasi Rak</th>
                     <th>Kondisi Fisik</th>
                     <th>Status</th>
-                    <th class="text-end" style="width: 115px;">Aksi</th>
+                    <th class="text-end" style="width: 110px;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -353,13 +575,13 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-smooth"
+                            <div class="table-action-dock" role="group" aria-label="Aksi Unit Eksemplar">
+                                <button type="button" class="tbl-btn tbl-btn-edit"
                                         title="Edit Unit Eksemplar"
                                         data-bs-toggle="modal" data-bs-target="#editExemplarModal{{ $ex->id }}">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-delete"
+                                <button type="button" class="tbl-btn tbl-btn-delete btn-delete"
                                         title="Hapus Unit Eksemplar"
                                         data-bs-toggle="modal" data-bs-target="#globalDeleteModal"
                                         data-action="{{ route('exemplars.destroy', $ex->id) }}"
@@ -377,9 +599,10 @@
                             </div>
                             <div class="fw-semibold text-dark">Belum Ada Unit Eksemplar</div>
                             <small class="d-block mb-3">Silakan tambahkan unit eksemplar fisik agar buku ini tersedia untuk dipinjam.</small>
-                            <button type="button" class="btn btn-primary btn-sm btn-smooth px-3"
+                            <button type="button" class="btn-ui btn-ui-sm btn-ui-primary"
                                     data-bs-toggle="modal" data-bs-target="#addExemplarModal">
-                                <i class="bi bi-plus-lg me-1"></i> Tambah Unit Eksemplar
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Tambah Unit Eksemplar</span>
                             </button>
                         </td>
                     </tr>
@@ -404,7 +627,7 @@
     <div class="modal fade auto-open-modal" id="editExemplarModal{{ $ex->id }}" tabindex="-1" aria-hidden="true"
          data-auto-open="{{ $isEditError ? '1' : '0' }}">
         <div class="modal-dialog modal-dialog-centered">
-            <form action="{{ route('exemplars.update', $ex->id) }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" novalidate>
+            <form action="{{ route('exemplars.update', $ex->id) }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden exemplar-submit-form" novalidate>
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="book_id" value="{{ $book->id }}">
@@ -461,9 +684,12 @@
                         </select>
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-top-0 px-4 py-3">
-                    <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">Simpan Perubahan</button>
+                <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                    <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn-ui btn-ui-primary btn-submit-exemplar">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Simpan Perubahan</span>
+                    </button>
                 </div>
             </form>
         </div>
@@ -475,9 +701,10 @@
 <div class="modal fade auto-open-modal" id="addExemplarModal" tabindex="-1" aria-hidden="true"
      data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('exemplars.store') }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" novalidate>
+        <form action="{{ route('exemplars.store') }}" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden exemplar-submit-form" novalidate>
             @csrf
             <input type="hidden" name="book_id" value="{{ $book->id }}">
+            <input type="hidden" name="preview_suffix" value="{{ $resolvedSuffix3 }}">
             <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
                 <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-upc-scan me-2"></i>Tambah Unit Eksemplar Buku</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -488,7 +715,7 @@
                         <label class="form-label small fw-semibold text-dark">Jumlah Eksemplar <span class="text-danger">*</span></label>
                         <input type="number" name="jumlah_eksemplar" id="jumlahEksemplarInput"
                                class="form-control {{ $isAddError && $errors->has('jumlah_eksemplar') ? 'is-invalid' : '' }}"
-                               value="{{ $isAddError ? old('jumlah_eksemplar', 1) : 1 }}" placeholder="Contoh: 5">
+                               value="{{ $isAddError ? old('jumlah_eksemplar', 1) : 1 }}" min="1" max="100" placeholder="Contoh: 5">
                         @if ($isAddError && $errors->has('jumlah_eksemplar'))
                             <div class="invalid-feedback">{{ $errors->first('jumlah_eksemplar') }}</div>
                         @endif
@@ -517,8 +744,8 @@
                 </div>
 
                 <div class="preview-code-box" id="codePreviewContainer"
-                     data-prefix="{{ $bookCodeMeta['prefix'] ?? 'BK-001' }}"
-                     data-last-number="{{ $bookCodeMeta['last_number'] ?? 0 }}">
+                     data-prefix="{{ $resolvedPrefix }}"
+                     data-last-number="{{ $resolvedLastNum }}">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-primary"><i class="bi bi-magic me-1"></i> Pratinjau Kode Otomatis</span>
                         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Auto-Generate</span>
@@ -526,9 +753,12 @@
                     <div class="d-flex flex-wrap gap-1 mt-2" id="codePreviewList"></div>
                 </div>
             </div>
-            <div class="modal-footer bg-light border-top-0 px-4 py-3">
-                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">Simpan Unit Eksemplar</button>
+            <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn-ui btn-ui-primary btn-submit-exemplar">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Simpan Unit Eksemplar</span>
+                </button>
             </div>
         </form>
     </div>
@@ -575,6 +805,23 @@
             qtyInput.addEventListener('input', renderCodePreview);
             renderCodePreview();
         }
+
+        // Anti-Spam Submit pada Modal Tambah & Edit Eksemplar
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.exemplar-submit-form');
+            if (!form) return;
+
+            const submitBtn = form.querySelector('.btn-submit-exemplar');
+            if (submitBtn) {
+                if (submitBtn.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                submitBtn.dataset.submitting = '1';
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Menyimpan...</span>';
+            }
+        });
     });
 </script>
 @endpush

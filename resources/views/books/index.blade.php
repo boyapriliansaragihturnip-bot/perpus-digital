@@ -227,16 +227,10 @@
         border-bottom: none;
     }
 
-    /* Link Judul Buku yang Interaktif */
-    .book-title-link {
+    /* Teks Judul Buku Statis (Non-Link) */
+    .book-title-text {
         color: #0f172a;
         font-weight: 700;
-        text-decoration: none;
-        transition: color 0.2s ease;
-    }
-    .book-title-link:hover {
-        color: var(--lib-secondary);
-        text-decoration: underline;
     }
 
     /* Thumbnail Sampul Buku */
@@ -247,10 +241,7 @@
         border-radius: 0.45rem;
         border: 1px solid #e2e8f0;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-        transition: transform 0.25s ease;
-    }
-    .table-formal tbody tr:hover .book-thumb {
-        transform: scale(1.04);
+        display: block;
     }
     .book-thumb-placeholder {
         width: 48px;
@@ -447,24 +438,22 @@
                         @endphp
                         <tr>
                             <td>
-                                <a href="{{ route('books.show', $book->id) }}" class="text-decoration-none" title="Lihat Detail Buku">
-                                    @if ($coverUrl)
-                                        <img src="{{ $coverUrl }}" alt="Cover {{ $book->title }}" class="book-thumb"
-                                             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
-                                        <div class="book-thumb-placeholder d-none">
-                                            <i class="bi bi-book fs-5"></i>
-                                        </div>
-                                    @else
-                                        <div class="book-thumb-placeholder">
-                                            <i class="bi bi-book fs-5"></i>
-                                        </div>
-                                    @endif
-                                </a>
+                                @if ($coverUrl)
+                                    <img src="{{ $coverUrl }}" alt="Cover {{ $book->title }}" class="book-thumb"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                                    <div class="book-thumb-placeholder d-none">
+                                        <i class="bi bi-book fs-5"></i>
+                                    </div>
+                                @else
+                                    <div class="book-thumb-placeholder">
+                                        <i class="bi bi-book fs-5"></i>
+                                    </div>
+                                @endif
                             </td>
                             <td>
-                                <a href="{{ route('books.show', $book->id) }}" class="book-title-link d-inline-flex align-items-center gap-1 mb-1" title="Lihat Detail Buku">
-                                    <span>{{ $book->title }}</span>
-                                </a>
+                                <div class="book-title-text mb-1">
+                                    {{ $book->title }}
+                                </div>
                                 <div class="small text-muted d-none d-sm-flex flex-wrap align-items-center gap-2">
                                     @if ($book->isbn)
                                         <span class="isbn-mono">ISBN: {{ $book->isbn }}</span>

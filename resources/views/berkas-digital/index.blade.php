@@ -2,8 +2,11 @@
 
 @section('title', 'Manajemen Berkas Digital')
 @section('page-title', 'Manajemen Berkas Digital (E-Book)')
+@section('page-icon', 'bi-file-earmark-pdf-fill')
 
 @push('styles')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <style>
     :root {
         --lib-primary: #1e3a8a;
@@ -11,20 +14,19 @@
         --lib-surface: #ffffff;
         --lib-bg-subtle: #f8fafc;
         --lib-border: #e2e8f0;
-        --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        --smooth-transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Kartu Utama Formal */
-    .formal-card {
-        border: 1px solid var(--lib-border);
-        border-radius: 1rem;
+    .berkas-card {
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        border-radius: 1.15rem;
         background: var(--lib-surface);
-        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
         overflow: hidden;
     }
 
-    .formal-card-header {
-        background-color: #f8fafc;
+    .berkas-card-header {
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         border-bottom: 1px solid var(--lib-border);
         padding: 1.15rem 1.35rem;
     }
@@ -32,15 +34,14 @@
     .icon-box {
         width: 40px;
         height: 40px;
-        border-radius: 0.65rem;
+        border-radius: 0.75rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.1rem;
+        font-size: 1.15rem;
         flex-shrink: 0;
     }
 
-    /* Toolbar Kanan Header */
     .header-actions-toolbar {
         display: flex;
         align-items: center;
@@ -52,11 +53,10 @@
         align-items: center;
     }
 
-    /* Kotak Live Search Modern & Menyatu Utuh */
     .live-search-box {
         display: flex;
         align-items: center;
-        width: 260px;
+        width: 265px;
         height: 36px;
         background-color: #ffffff;
         border: 1px solid #cbd5e1;
@@ -80,7 +80,7 @@
         align-items: center;
         justify-content: center;
         color: #64748b;
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         flex-shrink: 0;
         transition: color 0.2s ease;
     }
@@ -96,7 +96,7 @@
         outline: none !important;
         box-shadow: none !important;
         background: transparent;
-        font-size: 0.86rem;
+        font-size: 0.84rem;
         color: #1e293b;
         padding: 0;
     }
@@ -106,8 +106,8 @@
     }
 
     .live-search-box .btn-clear-search {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
         border: none;
         border-radius: 50%;
         background-color: #f1f5f9;
@@ -115,7 +115,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         padding: 0;
         flex-shrink: 0;
         cursor: pointer;
@@ -127,19 +127,59 @@
         color: #0f172a;
     }
 
-    .header-divider {
-        width: 1px;
-        height: 24px;
-        background-color: #cbd5e1;
-        margin: 0 0.15rem;
-    }
-
-    .btn-upload-berkas {
+    .btn-ui {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        height: 36px;
+        padding: 0 1rem;
+        border-radius: 0.65rem;
+        font-size: 0.83rem;
+        font-weight: 600;
+        transition: var(--smooth-transition);
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
         white-space: nowrap;
-        padding: 0.45rem 1rem;
     }
 
-    /* Indikator Loading Live Search */
+    .btn-ui:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    .btn-ui-back {
+        background-color: #ffffff;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+    .btn-ui-back:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        border-color: #94a3b8;
+    }
+
+    .btn-ui-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        border-color: #1d4ed8;
+        box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.32);
+    }
+    .btn-ui-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        color: #ffffff;
+    }
+
+    .btn-ui-soft {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+    .btn-ui-soft:hover {
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+
     #berkasTableWrapper {
         transition: opacity 0.2s ease;
     }
@@ -148,45 +188,21 @@
         pointer-events: none;
     }
 
-    @media (max-width: 991.98px) {
-        .header-actions-toolbar {
-            width: 100%;
-            flex-wrap: wrap;
-        }
-        .berkas-search-form {
-            flex: 1 1 260px;
-        }
-        .live-search-box {
-            width: 100%;
-        }
-        .header-divider {
-            display: none;
-        }
-    }
-
-    @media (max-width: 575.98px) {
-        .berkas-search-form,
-        .btn-upload-berkas {
-            width: 100%;
-        }
-    }
-
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
-        font-size: 0.78rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
-        letter-spacing: 0.45px;
+        letter-spacing: 0.5px;
         font-weight: 700;
-        padding: 0.9rem 1.25rem;
+        padding: 0.85rem 1.25rem;
         border-bottom: 1px solid var(--lib-border);
     }
     .table-formal tbody td {
-        padding: 0.95rem 1.25rem;
+        padding: 0.9rem 1.25rem;
         border-bottom: 1px solid #f1f5f9;
         color: #1e293b;
-        font-size: 0.9rem;
+        font-size: 0.89rem;
     }
     .table-formal tbody tr {
         transition: background-color 0.2s ease;
@@ -198,11 +214,24 @@
         border-bottom: none;
     }
 
-    /* Pill Format File */
+    .isbn-tail-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background-color: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        padding: 0.14rem 0.5rem;
+        border-radius: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
     .format-pill {
-        padding: 0.3rem 0.7rem;
+        padding: 0.28rem 0.68rem;
         border-radius: 0.5rem;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 700;
         letter-spacing: 0.3px;
         display: inline-flex;
@@ -230,7 +259,47 @@
         border: 1px solid #dbeafe;
     }
 
-    /* Switcher Mode Upload File vs Tautan URL */
+    .table-action-dock {
+        display: inline-flex;
+        align-items: center;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.6rem;
+        padding: 2px;
+        gap: 2px;
+    }
+
+    .table-action-dock .tbl-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        font-size: 0.9rem;
+        transition: var(--smooth-transition);
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .table-action-dock .tbl-btn-open {
+        color: #2563eb;
+    }
+    .table-action-dock .tbl-btn-open:hover {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .table-action-dock .tbl-btn-delete {
+        color: #dc2626;
+    }
+    .table-action-dock .tbl-btn-delete:hover {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
     .source-switcher {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -255,78 +324,95 @@
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
-    /* Modal & Form */
-    .modal-formal .modal-content {
-        border: none;
-        border-radius: 1rem;
-        box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12);
-        overflow: hidden;
-    }
-    .modal-formal .form-control, .modal-formal .form-select {
-        border-color: #cbd5e1;
-        border-radius: 0.6rem;
+    .file-dropzone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 0.85rem;
+        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 1.25rem 1rem;
+        text-align: center;
+        cursor: pointer;
         transition: var(--smooth-transition);
     }
-    .modal-formal .form-control:focus, .modal-formal .form-select:focus {
+    .file-dropzone:hover,
+    .file-dropzone.dragover {
         border-color: var(--lib-secondary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        background: #eff6ff;
     }
 
     .file-info-box {
         background-color: #f8fafc;
-        border: 1px dashed #cbd5e1;
+        border: 1px solid #cbd5e1;
         border-radius: 0.65rem;
         padding: 0.65rem 0.9rem;
         font-size: 0.82rem;
     }
 
-    /* Tombol Smooth */
-    .btn-smooth {
-        border-radius: 0.6rem;
-        transition: var(--smooth-transition);
-        font-weight: 500;
+    .select2-container--bootstrap-5 .select2-selection {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.65rem !important;
+        min-height: 40px !important;
+        padding: 0.38rem 0.8rem !important;
+        font-size: 0.88rem !important;
+        display: flex !important;
+        align-items: center !important;
     }
-    .btn-smooth:hover {
-        transform: translateY(-1px);
+    .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+    .select2-container--bootstrap-5.select2-container--open .select2-selection {
+        border-color: var(--lib-secondary) !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+    }
+    .select2-container--bootstrap-5 .select2-dropdown {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.75rem !important;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16) !important;
+        z-index: 1065;
+    }
+    .is-invalid + .select2-container--bootstrap-5 .select2-selection {
+        border-color: #dc3545 !important;
     }
 
-    /* Animasi Masuk */
-    @keyframes fadeSlideUp {
-        from {
-            opacity: 0;
-            transform: translateY(12px);
+    @media (max-width: 991.98px) {
+        .header-actions-toolbar {
+            width: 100%;
+            flex-wrap: wrap;
         }
-        to {
-            opacity: 1;
-            transform: translateY(0);
+        .berkas-search-form {
+            flex: 1 1 260px;
         }
-    }
-    .animate-section {
-        animation: fadeSlideUp 0.4s ease forwards;
+        .live-search-box {
+            width: 100%;
+        }
     }
 
-    /* Penyesuaian khusus layar HP (< 768px) */
-    @media (max-width: 767.98px) {
-        .formal-card-header {
-            padding: 1rem;
-        }
-        .table-formal thead th,
-        .table-formal tbody td {
-            padding: 0.75rem 0.75rem;
-        }
-        .format-pill-sm {
-            padding: 0.15rem 0.45rem;
-            font-size: 0.68rem;
-            border-radius: 0.35rem;
+    @media (max-width: 575.98px) {
+        .berkas-search-form,
+        .btn-upload-berkas {
+            width: 100%;
         }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="formal-card animate-section">
+@php
+    // Helper fallback jika $bookIdentifierMap belum dikirim dari controller
+    $resolveBookTag = function ($book) use ($bookIdentifierMap) {
+        if (!$book) {
+            return null;
+        }
+        if (isset($bookIdentifierMap[$book->id])) {
+            return $bookIdentifierMap[$book->id];
+        }
+        $isbnDigits = preg_replace('/\D/', '', (string) ($book->isbn ?? ''));
+        $suffix3 = \App\Http\Controllers\ExemplarBookController::resolveBookSuffix3($book);
+
+        return $isbnDigits !== '' ? 'ISBN ...' . $suffix3 : 'KODE #' . $suffix3;
+    };
+@endphp
+
+<div class="berkas-card">
     {{-- Header Kartu & Live Search --}}
-    <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="berkas-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-danger bg-opacity-10 text-danger">
                 <i class="bi bi-file-earmark-pdf-fill"></i>
@@ -348,7 +434,7 @@
                     </span>
                     <input type="text" name="search" id="berkasSearchInput"
                            class="search-field"
-                           placeholder="Ketik judul buku..."
+                           placeholder="Cari judul buku / ISBN..."
                            value="{{ $search }}"
                            autocomplete="off">
                     <button type="button" id="btnClearSearch"
@@ -359,27 +445,26 @@
                 </div>
             </form>
 
-            <span class="header-divider"></span>
-
-            <button type="button" class="btn btn-primary btn-sm btn-smooth btn-upload-berkas fw-semibold shadow-sm"
+            <button type="button" class="btn-ui btn-ui-primary btn-upload-berkas"
                     data-bs-toggle="modal" data-bs-target="#uploadBerkasModal">
-                <i class="bi bi-cloud-upload-fill me-1"></i> Unggah Berkas Digital
+                <i class="bi bi-cloud-upload-fill"></i>
+                <span>Unggah Berkas Digital</span>
             </button>
         </div>
     </div>
 
-    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian) --}}
+    {{-- Kontainer Tabel & Pagination --}}
     <div id="berkasTableWrapper">
         <div class="table-responsive">
             <table class="table table-formal align-middle mb-0">
                 <thead>
                     <tr>
-                        <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
-                        <th>Judul Buku</th>
+                        <th class="d-none d-sm-table-cell" style="width: 60px;">No</th>
+                        <th>Judul Buku &amp; Kode Identitas</th>
                         <th class="d-none d-md-table-cell" style="width: 135px;">Jenis / Format</th>
-                        <th class="d-none d-md-table-cell" style="width: 155px;">Ukuran / Sumber</th>
-                        <th class="d-none d-lg-table-cell" style="width: 180px;">Tanggal Unggah</th>
-                        <th class="text-end" style="width: 125px;">Aksi</th>
+                        <th class="d-none d-md-table-cell" style="width: 145px;">Ukuran / Sumber</th>
+                        <th class="d-none d-lg-table-cell" style="width: 175px;">Tanggal Unggah</th>
+                        <th class="text-end" style="width: 110px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -405,36 +490,41 @@
                             $fmtIcon = $isUrl
                                 ? 'bi-link-45deg'
                                 : ($fmt === 'PDF' ? 'bi-file-earmark-pdf-fill' : 'bi-file-earmark-text-fill');
+
+                            $bookTagLabel = $resolveBookTag($berkas->book);
                         @endphp
                         <tr>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $berkasList->firstItem() + $index }}</td>
                             <td>
                                 @if ($berkas->book)
-                                    <a href="{{ route('books.show', $berkas->book->id) }}" class="fw-semibold text-dark text-decoration-none d-block">
-                                        {{ $berkas->book->title }}
-                                    </a>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <a href="{{ route('books.show', $berkas->book->id) }}" class="fw-semibold text-dark text-decoration-none">
+                                            {{ $berkas->book->title }}
+                                        </a>
+                                        <span class="isbn-tail-badge" title="{{ $berkas->book->isbn ? '3 Angka Terakhir ISBN: ' . $berkas->book->isbn : 'Kode Acak Unik Buku' }}">
+                                            <i class="bi bi-upc-scan text-primary"></i>
+                                            {{ $bookTagLabel }}
+                                        </span>
+                                    </div>
                                 @else
                                     <span class="fw-semibold text-muted d-block">-</span>
                                 @endif
 
                                 @if ($isUrl)
                                     <a href="{{ $rawPath }}" target="_blank" rel="noopener noreferrer"
-                                       class="small text-primary text-decoration-none d-inline-block text-truncate mt-1" style="max-width: 300px;">
+                                       class="small text-primary text-decoration-none d-inline-block text-truncate mt-1" style="max-width: 340px;">
                                         <i class="bi bi-box-arrow-up-right me-1"></i>{{ $rawPath }}
                                     </a>
                                 @endif
 
-                                {{-- Ringkasan Format, Ukuran & Tanggal khusus tampilan HP (< 768px) --}}
+                                {{-- Ringkasan Mobile --}}
                                 <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-md-none">
-                                    <span class="format-pill format-pill-sm {{ $fmtClass }}">
+                                    <span class="format-pill {{ $fmtClass }}">
                                         <i class="bi {{ $fmtIcon }}"></i> {{ $fmt }}
                                     </span>
                                     @if ($formattedSize !== '-')
                                         <small class="text-secondary fw-medium" style="font-size: 0.75rem;">{{ $formattedSize }}</small>
                                     @endif
-                                    <small class="text-muted" style="font-size: 0.72rem;">
-                                        &bull; {{ $berkas->created_at ? $berkas->created_at->format('d M Y') : '-' }}
-                                    </small>
                                 </div>
                             </td>
                             <td class="d-none d-md-table-cell">
@@ -450,29 +540,26 @@
                                 {{ $berkas->created_at ? $berkas->created_at->format('d M Y, H:i') : '-' }}
                             </td>
                             <td class="text-end">
-                                <div class="d-inline-flex flex-column flex-md-row gap-1">
+                                <div class="table-action-dock">
                                     @if ($isUrl || $fileExists)
                                         <a href="{{ $accessUrl }}"
                                            @if ($isUrl) target="_blank" rel="noopener noreferrer" @endif
-                                           class="btn btn-sm btn-outline-primary btn-smooth d-inline-flex align-items-center justify-content-center gap-1"
+                                           class="tbl-btn tbl-btn-open"
                                            title="{{ $isUrl ? 'Buka Tautan URL E-Book' : 'Unduh E-Book' }}">
                                             <i class="bi {{ $isUrl ? 'bi-box-arrow-up-right' : 'bi-download' }}"></i>
-                                            <span class="d-md-none" style="font-size: 0.75rem;">{{ $isUrl ? 'Buka' : 'Unduh' }}</span>
                                         </a>
                                     @else
-                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-smooth d-inline-flex align-items-center justify-content-center gap-1" disabled title="Berkas fisik tidak ditemukan di penyimpanan">
+                                        <button type="button" class="tbl-btn text-muted" disabled title="Berkas fisik tidak ditemukan di penyimpanan">
                                             <i class="bi bi-exclamation-circle"></i>
-                                            <span class="d-md-none" style="font-size: 0.75rem;">Hilang</span>
                                         </button>
                                     @endif
 
-                                    <button type="button" class="btn btn-sm btn-outline-danger btn-smooth btn-trigger-delete d-inline-flex align-items-center justify-content-center gap-1"
+                                    <button type="button" class="tbl-btn tbl-btn-delete btn-trigger-delete"
                                             title="Hapus Berkas Digital"
                                             data-bs-toggle="modal" data-bs-target="#deleteBerkasModal"
                                             data-action="{{ route('berkas-digital.destroy', $berkas->id) }}"
-                                            data-title="{{ $berkas->book->title ?? $fmt }}">
+                                            data-title="{{ $berkas->book ? ($berkas->book->title . ' (' . $bookTagLabel . ')') : $fmt }}">
                                         <i class="bi bi-trash"></i>
-                                        <span class="d-md-none" style="font-size: 0.75rem;">Hapus</span>
                                     </button>
                                 </div>
                             </td>
@@ -485,16 +572,18 @@
                                 </div>
                                 <div class="fw-semibold text-dark">Belum Ada Berkas Digital</div>
                                 <small class="d-block mb-3">
-                                    {{ $search ? 'Tidak ditemukan berkas digital untuk judul "' . $search . '".' : 'Belum ada file atau tautan E-Book yang ditambahkan ke sistem perpustakaan.' }}
+                                    {{ $search ? 'Tidak ditemukan berkas digital untuk pencarian "' . $search . '".' : 'Belum ada file atau tautan E-Book yang ditambahkan ke sistem perpustakaan.' }}
                                 </small>
                                 @if ($search)
-                                    <button type="button" class="btn btn-outline-primary btn-sm btn-smooth px-3 btn-reset-live">
-                                        Tampilkan Semua
+                                    <button type="button" class="btn-ui btn-ui-soft btn-reset-live">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        <span>Tampilkan Semua</span>
                                     </button>
                                 @else
-                                    <button type="button" class="btn btn-primary btn-sm btn-smooth px-3"
+                                    <button type="button" class="btn-ui btn-ui-primary"
                                             data-bs-toggle="modal" data-bs-target="#uploadBerkasModal">
-                                        <i class="bi bi-cloud-upload-fill me-1"></i> Unggah Berkas Digital
+                                        <i class="bi bi-cloud-upload-fill"></i>
+                                        <span>Unggah Berkas Digital</span>
                                     </button>
                                 @endif
                             </td>
@@ -518,39 +607,50 @@
     </div>
 </div>
 
-{{-- Modal Upload Berkas Digital (Tanpa Dropdown Format + Opsi File Bebas atau URL Eksternal) --}}
-<div class="modal fade modal-formal" id="uploadBerkasModal" tabindex="-1" aria-hidden="true"
+{{-- =========================================================================
+     MODAL UNGGAH BERKAS DIGITAL
+     ========================================================================= --}}
+<div class="modal fade" id="uploadBerkasModal" tabindex="-1" aria-hidden="true"
      data-has-error="{{ $errors->hasAny(['book_id', 'sumber_type', 'file_berkas', 'url_berkas']) ? '1' : '0' }}"
      data-open-book="{{ request()->filled('book_id') ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('berkas-digital.store') }}" method="POST" enctype="multipart/form-data" class="modal-content" id="uploadBerkasForm" novalidate>
+        <form action="{{ route('berkas-digital.store') }}" method="POST" enctype="multipart/form-data"
+              class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" id="uploadBerkasForm" novalidate>
             @csrf
-            <div class="modal-header bg-primary text-white py-3">
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);">
                 <h5 class="modal-title fs-6 fw-bold">
                     <i class="bi bi-cloud-upload-fill me-2"></i>Unggah Berkas Digital (E-Book)
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+
             <div class="modal-body p-4 bg-white">
-                {{-- Pilih Koleksi Buku --}}
                 <div class="mb-3">
                     <label for="uploadBookId" class="form-label small fw-semibold text-dark">
                         Pilih Koleksi Buku <span class="text-danger">*</span>
                     </label>
-                    <select id="uploadBookId" name="book_id" class="form-select @error('book_id') is-invalid @enderror">
+                    <select id="uploadBookId" name="book_id"
+                            class="form-select select2-book-isbn @error('book_id') is-invalid @enderror">
                         <option value="">-- Pilih Judul Buku --</option>
                         @foreach ($books as $b)
-                            <option value="{{ $b->id }}" {{ (string) old('book_id', $selectedBookId ?? '') === (string) $b->id ? 'selected' : '' }}>
-                                {{ $b->title }}
+                            @php
+                                $tagLabel = $resolveBookTag($b);
+                            @endphp
+                            <option value="{{ $b->id }}"
+                                    data-isbn-tail="{{ $tagLabel }}"
+                                    {{ (string) old('book_id', $selectedBookId ?? '') === (string) $b->id ? 'selected' : '' }}>
+                                {{ $b->title }} ({{ $tagLabel }})
                             </option>
                         @endforeach
                     </select>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">
+                        Buku dibedakan dengan <strong>3 angka terakhir ISBN</strong> (atau <strong>3 digit kode acak unik</strong> jika tanpa ISBN).
+                    </small>
                     @error('book_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
 
-                {{-- Pilih Metode: Unggah File atau Tautan URL --}}
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-dark d-block">
                         Metode Unggah <span class="text-danger">*</span>
@@ -573,30 +673,39 @@
                     </div>
                 </div>
 
-                {{-- Panel Upload File (Semua Jenis File Diterima, Format Terdeteksi Otomatis) --}}
                 <div id="panelUploadFile">
-                    <div class="mb-2">
-                        <label for="fileBerkasInput" class="form-label small fw-semibold text-dark">
-                            Pilih Berkas E-Book <span class="text-danger">*</span>
-                        </label>
-                        <input type="file" id="fileBerkasInput" name="file_berkas" class="form-control @error('file_berkas') is-invalid @enderror">
-                        <div class="form-text small">
-                            Bebas jenis file apa saja (format otomatis terdeteksi). Jika ukuran file besar melebihi batas server, silakan pilih tab <strong>Tautan URL</strong>.
+                    <label for="fileBerkasInput" class="form-label small fw-semibold text-dark">
+                        Pilih Berkas E-Book <span class="text-danger">*</span>
+                    </label>
+
+                    <input type="file" id="fileBerkasInput" name="file_berkas"
+                           class="d-none @error('file_berkas') is-invalid @enderror">
+
+                    <div class="file-dropzone" id="berkasDropzone">
+                        <div class="bg-primary bg-opacity-10 text-primary d-inline-flex p-2 rounded-circle mb-2">
+                            <i class="bi bi-cloud-arrow-up-fill fs-4"></i>
                         </div>
-                        @error('file_berkas')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                        <div class="fw-semibold text-dark small mb-1">Klik atau seret berkas E-Book ke sini</div>
+                        <small class="text-muted d-block" style="font-size: 0.75rem;">
+                            Mendukung PDF, EPUB, atau format dokumen lainnya (format terdeteksi otomatis)
+                        </small>
                     </div>
 
+                    @error('file_berkas')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+
                     <div id="selectedFilePreview" class="file-info-box d-none mt-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="text-dark fw-semibold text-truncate" style="max-width: 72%;" id="selectedFileName">-</span>
-                            <span class="badge bg-primary" id="selectedFileSize">-</span>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <i class="bi bi-file-earmark-check-fill text-primary fs-5"></i>
+                                <span class="text-dark fw-semibold text-truncate" id="selectedFileName">-</span>
+                            </div>
+                            <span class="badge bg-primary flex-shrink-0" id="selectedFileSize">-</span>
                         </div>
                     </div>
                 </div>
 
-                {{-- Panel Tautan URL Eksternal --}}
                 <div id="panelUploadUrl" class="d-none">
                     <label for="urlBerkasInput" class="form-label small fw-semibold text-dark">
                         Tautan URL Berkas Digital <span class="text-danger">*</span>
@@ -616,20 +725,24 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-light border-top-0 px-4 py-3">
-                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm" id="uploadSubmitBtn">
-                    <i class="bi bi-upload me-1"></i> Simpan Berkas
+
+            <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn-ui btn-ui-primary" id="uploadSubmitBtn">
+                    <i class="bi bi-upload"></i>
+                    <span>Simpan Berkas</span>
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-{{-- Modal Konfirmasi Hapus Mandiri (Anti-404 dengan Method DELETE) --}}
-<div class="modal fade modal-formal" id="deleteBerkasModal" tabindex="-1" aria-hidden="true">
+{{-- =========================================================================
+     MODAL KONFIRMASI HAPUS BERKAS DIGITAL
+     ========================================================================= --}}
+<div class="modal fade" id="deleteBerkasModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <form id="deleteBerkasForm" method="POST" class="modal-content">
+        <form id="deleteBerkasForm" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             @csrf
             @method('DELETE')
             <div class="modal-header bg-danger text-white py-3">
@@ -639,16 +752,14 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 text-center bg-white">
-                <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex p-3 mb-3">
-                    <i class="bi bi-trash3-fill fs-3"></i>
-                </div>
-                <p class="mb-1 fw-semibold text-dark">Hapus berkas digital ini?</p>
-                <p class="small text-muted mb-0" id="deleteBerkasTargetName">-</p>
+                <p class="text-muted small mb-2">Apakah Anda yakin ingin menghapus berkas digital berikut?</p>
+                <div class="p-2 bg-light rounded-3 border fw-bold text-dark small" id="deleteBerkasTargetName">-</div>
             </div>
             <div class="modal-footer bg-light border-top-0 justify-content-center gap-2 py-3">
-                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-danger btn-smooth px-3 fw-semibold" id="confirmDeleteBtn">
-                    Ya, Hapus
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger px-3 fw-semibold"
+                        style="height: 36px; border-radius: 0.65rem; font-size: 0.83rem;" id="confirmDeleteBtn">
+                    <i class="bi bi-trash me-1"></i> Ya, Hapus
                 </button>
             </div>
         </form>
@@ -657,20 +768,64 @@
 @endsection
 
 @push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        if (window.jQuery && $.fn.select2) {
+            function formatBookOption(state) {
+                if (!state.id) {
+                    return state.text;
+                }
+                const $el = $(state.element);
+                const isbnTail = $el.data('isbn-tail') || 'KODE #000';
+                const rawTitle = state.text.replace(/\s*\((ISBN \.\.\.\d+|KODE #\d+|Tanpa ISBN)\)\s*$/i, '');
+
+                return $(
+                    '<div class="d-flex justify-content-between align-items-center gap-2 py-1">' +
+                        '<span class="text-truncate fw-medium">' + $('<div>').text(rawTitle).html() + '</span>' +
+                        '<span class="badge bg-light text-dark border font-monospace flex-shrink-0" style="font-size: 0.72rem;">' +
+                            $('<div>').text(isbnTail).html() +
+                        '</span>' +
+                    '</div>'
+                );
+            }
+
+            $('#uploadBookId').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                dropdownParent: $('#uploadBerkasModal'),
+                placeholder: '-- Pilih atau cari judul buku / kode --',
+                allowClear: true,
+                templateResult: formatBookOption,
+                templateSelection: formatBookOption,
+                language: {
+                    noResults: function () {
+                        return 'Judul buku atau kode tidak ditemukan';
+                    }
+                }
+            });
+
+            $('#uploadBookId').on('select2:open', function () {
+                setTimeout(function () {
+                    const searchField = document.querySelector('.select2-container--open .select2-search__field');
+                    if (searchField) searchField.focus();
+                }, 10);
+            });
+        }
+
         const sumberFileRadio = document.getElementById('sumberFileRadio');
         const sumberUrlRadio = document.getElementById('sumberUrlRadio');
         const panelUploadFile = document.getElementById('panelUploadFile');
         const panelUploadUrl = document.getElementById('panelUploadUrl');
         const fileInput = document.getElementById('fileBerkasInput');
+        const berkasDropzone = document.getElementById('berkasDropzone');
         const previewBox = document.getElementById('selectedFilePreview');
         const previewName = document.getElementById('selectedFileName');
         const previewSize = document.getElementById('selectedFileSize');
         const uploadForm = document.getElementById('uploadBerkasForm');
         const uploadBtn = document.getElementById('uploadSubmitBtn');
 
-        // 1. Toggle Panel Unggah File vs Tautan URL
         function toggleSourcePanels() {
             const isUrl = sumberUrlRadio && sumberUrlRadio.checked;
             if (panelUploadFile && panelUploadUrl) {
@@ -685,28 +840,58 @@
             toggleSourcePanels();
         }
 
-        // 2. Pratinjau Nama & Ukuran File
-        if (fileInput) {
-            fileInput.addEventListener('change', function () {
-                const file = this.files[0];
-                if (!file) {
-                    previewBox.classList.add('d-none');
-                    return;
+        function updateFilePreview(file) {
+            if (!file) {
+                previewBox.classList.add('d-none');
+                return;
+            }
+            previewName.textContent = file.name;
+            const sizeMB = file.size / (1024 * 1024);
+            const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'FILE';
+            const sizeText = sizeMB >= 1
+                ? sizeMB.toFixed(2) + ' MB'
+                : (file.size / 1024).toFixed(1) + ' KB';
+
+            previewSize.textContent = ext + ' • ' + sizeText;
+            previewBox.classList.remove('d-none');
+        }
+
+        if (berkasDropzone && fileInput) {
+            berkasDropzone.addEventListener('click', () => fileInput.click());
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                berkasDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    berkasDropzone.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evt => {
+                berkasDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    berkasDropzone.classList.remove('dragover');
+                });
+            });
+
+            berkasDropzone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                    const file = e.dataTransfer.files[0];
+                    try {
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        fileInput.files = dt.files;
+                    } catch (err) {
+                        fileInput.files = e.dataTransfer.files;
+                    }
+                    updateFilePreview(file);
                 }
+            });
 
-                previewName.textContent = file.name;
-                const sizeMB = file.size / (1024 * 1024);
-                const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'FILE';
-                const sizeText = sizeMB >= 1
-                    ? sizeMB.toFixed(2) + ' MB'
-                    : (file.size / 1024).toFixed(1) + ' KB';
-
-                previewSize.textContent = ext + ' • ' + sizeText;
-                previewBox.classList.remove('d-none');
+            fileInput.addEventListener('change', function () {
+                updateFilePreview(this.files[0]);
             });
         }
 
-        // 3. Loading State saat Menyimpan
         if (uploadForm && uploadBtn) {
             uploadForm.addEventListener('submit', function () {
                 uploadBtn.disabled = true;
@@ -714,13 +899,11 @@
             });
         }
 
-        // 4. Buka kembali modal jika terdapat error validasi atau datang dari tombol detail buku (?book_id=...)
         const uploadModalEl = document.getElementById('uploadBerkasModal');
         if (uploadModalEl && (uploadModalEl.getAttribute('data-has-error') === '1' || uploadModalEl.getAttribute('data-open-book') === '1')) {
             new bootstrap.Modal(uploadModalEl).show();
         }
 
-        // 5. Handler Modal Hapus Mandiri (Event Delegation agar tetap aktif setelah Live Search)
         const deleteForm = document.getElementById('deleteBerkasForm');
         const deleteTargetName = document.getElementById('deleteBerkasTargetName');
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
@@ -734,7 +917,7 @@
                     deleteForm.setAttribute('action', actionUrl);
                 }
                 if (deleteTargetName) {
-                    deleteTargetName.textContent = '"' + title + '" akan dihapus permanen.';
+                    deleteTargetName.textContent = title || '-';
                 }
             }
         });
@@ -746,7 +929,6 @@
             });
         }
 
-        // 6. Live Search & AJAX Pagination
         const searchForm = document.getElementById('berkasSearchForm');
         const searchInput = document.getElementById('berkasSearchInput');
         const btnClear = document.getElementById('btnClearSearch');

@@ -5,6 +5,8 @@
 @section('page-icon', 'bi-journal-plus')
 
 @push('styles')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <style>
     :root {
         --lib-primary: #1e3a8a;
@@ -55,6 +57,46 @@
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
+    /* Penyesuaian Select2 agar serasi & sejajar dengan form-control */
+    .select2-container--bootstrap-5 .select2-selection {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.65rem !important;
+        min-height: 41.5px !important;
+        padding: 0.42rem 0.85rem !important;
+        font-size: 0.92rem !important;
+        display: flex !important;
+        align-items: center !important;
+        transition: var(--smooth-transition);
+    }
+
+    .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+    .select2-container--bootstrap-5.select2-container--open .select2-selection {
+        border-color: var(--lib-secondary) !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+    }
+
+    .select2-container--bootstrap-5 .select2-dropdown {
+        border-color: #cbd5e1 !important;
+        border-radius: 0.75rem !important;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+        overflow: hidden;
+    }
+
+    .select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
+        border-radius: 0.5rem !important;
+        border-color: #cbd5e1 !important;
+        padding: 0.45rem 0.75rem !important;
+        font-size: 0.88rem !important;
+    }
+
+    .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+        background-color: var(--lib-secondary) !important;
+    }
+
+    .is-invalid + .select2-container--bootstrap-5 .select2-selection {
+        border-color: #dc3545 !important;
+    }
+
     /* Interactive Dropzone */
     .cover-dropzone {
         border: 2px dashed #cbd5e1;
@@ -91,10 +133,12 @@
         border-radius: 0.75rem;
         background: #ffffff;
         overflow: hidden;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .pill-select-box.is-invalid {
         border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
     }
 
     .pill-search-input {
@@ -335,10 +379,11 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label for="isbn" class="form-label small fw-semibold text-dark">Nomor ISBN</label>
-                            <input type="text" name="isbn" id="isbn"
-                                   class="form-control @error('isbn') is-invalid @enderror"
+                            <input type="tel" name="isbn" id="isbn"
+                                   inputmode="tel" pattern="[0-9\-]*"
+                                   class="form-control isbn-only-input @error('isbn') is-invalid @enderror"
                                    value="{{ old('isbn') }}" maxlength="20"
-                                   placeholder="Contoh: 978-602-03-1234-5">
+                                   placeholder="Contoh: 978-602-03-1234-5" autocomplete="off">
                             @error('isbn')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -348,10 +393,8 @@
                             <label for="publisher_id" class="form-label small fw-semibold text-dark">
                                 Penerbit <span class="text-danger">*</span>
                             </label>
-                            <input type="text" id="searchPublisher" class="form-control form-control-sm mb-1 bg-light"
-                                   placeholder="Ketik untuk mencari penerbit..." autocomplete="off">
                             <select name="publisher_id" id="publisher_id"
-                                    class="form-select @error('publisher_id') is-invalid @enderror" required>
+                                    class="form-select select2-publisher @error('publisher_id') is-invalid @enderror" required>
                                 <option value="">-- Pilih Penerbit --</option>
                                 @foreach ($publishers as $publisher)
                                     <option value="{{ $publisher->id }}"
@@ -361,7 +404,7 @@
                                 @endforeach
                             </select>
                             @error('publisher_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -381,7 +424,7 @@
                     </div>
 
                     {{-- Penulis & Kategori dengan Pill Filter --}}
-                    <div class="row g-3 mb-3">
+                    <div class="row g-3 mb-3" id="authorCategorySection">
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="form-label small fw-semibold text-dark mb-0">
@@ -391,7 +434,7 @@
                                     {{ count($oldAuthors) }} dipilih
                                 </span>
                             </div>
-                            <div class="pill-select-box @error('author_ids') is-invalid @enderror">
+                            <div id="authorSelectBox" class="pill-select-box @error('author_ids') is-invalid @enderror">
                                 <input type="text" class="form-control pill-search-input" id="searchAuthor"
                                        placeholder="Cari nama penulis..." autocomplete="off">
                                 <div class="pill-list-scroll" id="authorContainer">
@@ -423,7 +466,7 @@
                                     {{ count($oldCategories) }} dipilih
                                 </span>
                             </div>
-                            <div class="pill-select-box @error('category_ids') is-invalid @enderror">
+                            <div id="categorySelectBox" class="pill-select-box @error('category_ids') is-invalid @enderror">
                                 <input type="text" class="form-control pill-search-input" id="searchCategory"
                                        placeholder="Cari kategori buku..." autocomplete="off">
                                 <div class="pill-list-scroll" id="categoryContainer">
@@ -471,8 +514,72 @@
 @endsection
 
 @push('scripts')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // 0. Inisialisasi Select2 untuk Penerbit (langsung cari & pilih dalam satu dropdown)
+    if (window.jQuery && $.fn.select2) {
+        $('#publisher_id').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: '-- Pilih atau cari penerbit --',
+            allowClear: true,
+            language: {
+                noResults: function () {
+                    return 'Penerbit tidak ditemukan';
+                },
+                searching: function () {
+                    return 'Mencari penerbit...';
+                }
+            }
+        });
+
+        // Otomatis fokus ke kotak pencarian saat dropdown Select2 dibuka
+        $('#publisher_id').on('select2:open', function () {
+            setTimeout(function () {
+                const searchField = document.querySelector('.select2-container--open .select2-search__field');
+                if (searchField) searchField.focus();
+            }, 10);
+        });
+    }
+
+    // 0B. Filter Nomor ISBN: Hanya Angka (0-9) dan Strip (-)
+    const isbnInput = document.getElementById('isbn');
+    function cleanIsbnValue(value) {
+        return String(value || '').replace(/[^0-9-]/g, '');
+    }
+
+    if (isbnInput) {
+        isbnInput.value = cleanIsbnValue(isbnInput.value);
+
+        isbnInput.addEventListener('keydown', function (e) {
+            if (
+                e.ctrlKey || e.metaKey || e.altKey ||
+                ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+            ) {
+                return;
+            }
+            if (!/^[0-9-]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        isbnInput.addEventListener('beforeinput', function (e) {
+            if (e.data && /[^0-9-]/.test(e.data)) {
+                e.preventDefault();
+            }
+        });
+
+        isbnInput.addEventListener('input', function () {
+            const cleaned = cleanIsbnValue(this.value);
+            if (this.value !== cleaned) {
+                this.value = cleaned;
+            }
+        });
+    }
+
     // 1. Live Character Counter untuk Judul
     const titleInput = document.getElementById('titleInput');
     const titleCounter = document.getElementById('titleCounter');
@@ -497,25 +604,7 @@ document.addEventListener('DOMContentLoaded', function () {
         syncHarga();
     }
 
-    // 3. Live Search Otomatis untuk Penerbit (tanpa tekan tombol/Enter)
-    const searchPublisher = document.getElementById('searchPublisher');
-    const publisherSelect = document.getElementById('publisher_id');
-    if (searchPublisher && publisherSelect) {
-        const allPublisherOptions = Array.from(publisherSelect.options);
-        searchPublisher.addEventListener('input', function () {
-            const keyword = this.value.trim().toLowerCase();
-            const currentVal = publisherSelect.value;
-
-            publisherSelect.innerHTML = '';
-            allPublisherOptions.forEach(opt => {
-                if (opt.value === '' || opt.value === currentVal || opt.text.toLowerCase().includes(keyword)) {
-                    publisherSelect.appendChild(opt);
-                }
-            });
-        });
-    }
-
-    // 4. Live Search Otomatis untuk Penulis & Kategori (langsung filter saat mengetik)
+    // 3. Live Search Otomatis untuk Penulis & Kategori (langsung filter saat mengetik)
     function setupPillFilter(searchInputId, containerId) {
         const searchInput = document.getElementById(searchInputId);
         const container = document.getElementById(containerId);
@@ -548,7 +637,10 @@ document.addEventListener('DOMContentLoaded', function () {
     setupPillFilter('searchAuthor', 'authorContainer');
     setupPillFilter('searchCategory', 'categoryContainer');
 
-    // 5. Hitung Otomatis Jumlah Penulis & Kategori yang Dipilih
+    // 4. Hitung Otomatis Jumlah Penulis & Kategori yang Dipilih
+    const authorSelectBox = document.getElementById('authorSelectBox');
+    const categorySelectBox = document.getElementById('categorySelectBox');
+
     function updateSelectionBadges() {
         const authorCount = document.querySelectorAll('.author-check:checked').length;
         const categoryCount = document.querySelectorAll('.category-check:checked').length;
@@ -558,6 +650,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (authorBadge) authorBadge.textContent = `${authorCount} dipilih`;
         if (categoryBadge) categoryBadge.textContent = `${categoryCount} dipilih`;
+
+        if (authorCount > 0 && authorSelectBox) {
+            authorSelectBox.classList.remove('is-invalid');
+        }
+        if (categoryCount > 0 && categorySelectBox) {
+            categorySelectBox.classList.remove('is-invalid');
+        }
     }
 
     document.querySelectorAll('.author-check, .category-check').forEach(cb => {
@@ -565,7 +664,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     updateSelectionBadges();
 
-    // 6. Interactive Drag & Drop Cover Preview
+    // 5. Interactive Drag & Drop Cover Preview
     const dropzone = document.getElementById('dropzone');
     const coverInput = document.getElementById('coverInput');
     const coverPreview = document.getElementById('coverPreview');
@@ -642,20 +741,57 @@ document.addEventListener('DOMContentLoaded', function () {
         coverSizeError.classList.add('d-none');
     });
 
-    // 7. Validasi Pilihan Penulis/Kategori & Loading State
+    // 6. Validasi Pilihan Penulis/Kategori dengan SweetAlert2 & Loading State
     const bookForm = document.getElementById('bookForm');
     const submitBtn = document.getElementById('submitBtn');
+    const authorCategorySection = document.getElementById('authorCategorySection');
+
     bookForm.addEventListener('submit', function (e) {
+        if (isbnInput) {
+            isbnInput.value = cleanIsbnValue(isbnInput.value);
+        }
         syncHarga();
         const checkedAuthors = document.querySelectorAll('input[name="author_ids[]"]:checked').length;
         const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked').length;
 
         if (checkedAuthors === 0 || checkedCategories === 0) {
             e.preventDefault();
-            alert('Harap pilih minimal satu Penulis dan satu Kategori buku sebelum menyimpan.');
+
+            if (authorSelectBox) {
+                authorSelectBox.classList.toggle('is-invalid', checkedAuthors === 0);
+            }
+            if (categorySelectBox) {
+                categorySelectBox.classList.toggle('is-invalid', checkedCategories === 0);
+            }
+
+            let warningMessage = 'Harap pilih minimal satu Penulis dan satu Kategori buku sebelum menyimpan.';
+            if (checkedAuthors === 0 && checkedCategories > 0) {
+                warningMessage = 'Harap pilih minimal satu Penulis buku sebelum menyimpan.';
+            } else if (checkedAuthors > 0 && checkedCategories === 0) {
+                warningMessage = 'Harap pilih minimal satu Kategori buku sebelum menyimpan.';
+            }
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Data Belum Lengkap',
+                    text: warningMessage,
+                    confirmButtonText: 'Mengerti',
+                    confirmButtonColor: '#2563eb',
+                }).then(() => {
+                    if (authorCategorySection) {
+                        authorCategorySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }
             return;
         }
 
+        if (submitBtn.dataset.submitting === '1') {
+            e.preventDefault();
+            return;
+        }
+        submitBtn.dataset.submitting = '1';
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
     });

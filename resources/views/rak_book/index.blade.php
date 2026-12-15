@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Rak Penyimpanan Buku')
-@section('page-title', 'Manajemen Rak Penyimpanan Buku')
+@section('title', 'Manajemen Rak Buku')
+@section('page-title', 'Manajemen Rak Buku')
 @section('page-icon', 'bi-bookshelf')
 
 @push('styles')
@@ -10,238 +10,363 @@
         --lib-primary: #1e3a8a;
         --lib-secondary: #2563eb;
         --lib-surface: #ffffff;
+        --lib-bg-subtle: #f8fafc;
         --lib-border: #e2e8f0;
-        --smooth-transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        --smooth-transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    .main-card {
+    .rak-card {
         border: 1px solid rgba(226, 232, 240, 0.95);
         border-radius: 1.15rem;
         background: var(--lib-surface);
-        box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
         overflow: hidden;
     }
 
-    .card-top-bar {
+    .rak-card-header {
         background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         border-bottom: 1px solid var(--lib-border);
-        padding: 1.15rem 1.4rem;
+        padding: 1.15rem 1.35rem;
     }
 
     .icon-box {
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         border-radius: 0.75rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.2rem;
+        font-size: 1.1rem;
         flex-shrink: 0;
     }
 
-    .rak-badge {
-        background-color: #1e293b;
-        color: #ffffff;
+    .rak-code-badge {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.78rem;
+        background-color: #0f172a;
+        color: #ffffff;
+        padding: 0.34rem 0.75rem;
+        border-radius: 0.55rem;
+        font-size: 0.8rem;
         font-weight: 700;
         letter-spacing: 0.4px;
-        padding: 0.38rem 0.7rem;
-        border-radius: 0.45rem;
         display: inline-block;
     }
 
-    .table-wrapper {
-        transition: opacity 0.2s ease;
+    .table-formal thead th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--lib-border);
     }
 
-    .table-wrapper.is-loading {
+    .table-formal tbody td {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid #f1f5f9;
+        color: #1e293b;
+        font-size: 0.89rem;
+    }
+
+    .table-formal tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    /* Kotak Live Search */
+    .rak-search-box {
+        display: flex;
+        align-items: center;
+        width: 240px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.65rem;
+        padding: 0 0.65rem;
+        gap: 0.45rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rak-search-box:hover {
+        border-color: #94a3b8;
+    }
+    .rak-search-box:focus-within {
+        border-color: var(--lib-secondary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .rak-search-box .search-prefix {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.85rem;
+        flex-shrink: 0;
+    }
+    .rak-search-box .search-field {
+        flex: 1;
+        min-width: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        font-size: 0.83rem;
+        color: #1e293b;
+        padding: 0;
+    }
+    .rak-search-box .btn-clear-search {
+        width: 20px;
+        height: 20px;
+        border: none;
+        border-radius: 50%;
+        background-color: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.68rem;
+        padding: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .rak-search-box .btn-clear-search:hover {
+        background-color: #e2e8f0;
+        color: #0f172a;
+    }
+
+    #rakTableWrapper {
+        transition: opacity 0.2s ease;
+    }
+    #rakTableWrapper.is-loading {
         opacity: 0.55;
         pointer-events: none;
     }
 
-    .table thead th {
-        background-color: #f8fafc;
-        color: #64748b;
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        border-bottom: 1px solid var(--lib-border);
-        padding: 0.9rem 1rem;
-    }
-
-    .table tbody td {
-        padding: 0.95rem 1rem;
-        vertical-align: middle;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 0.9rem;
-    }
-
-    .modal-header-navy {
-        background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
-        color: #ffffff;
-        border-bottom: none;
-        padding: 1.1rem 1.4rem;
-    }
-
-    .prefix-addon {
-        background-color: #0f172a;
-        color: #ffffff;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-weight: 700;
-        font-size: 0.85rem;
-        border-color: #0f172a;
-    }
-
-    /* Kotak Kode Rak Otomatis Terkunci Total (Non-Clickable & Tanpa Kursor) */
-    .locked-rak-wrapper {
-        cursor: not-allowed;
-    }
-    .locked-rak-group {
-        pointer-events: none;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-    .locked-rak-display {
-        background-color: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        border-left: none;
-        border-radius: 0 0.5rem 0.5rem 0;
-        padding: 0.42rem 0.75rem;
-        min-height: 38px;
-        flex: 1 1 auto;
-        display: flex;
+    /* Tombol Modern Seragam */
+    .btn-ui {
+        display: inline-flex;
         align-items: center;
-        justify-content: space-between;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-weight: 700;
-        font-size: 0.92rem;
-        color: var(--lib-secondary);
+        justify-content: center;
+        gap: 0.45rem;
+        height: 36px;
+        padding: 0 1rem;
+        border-radius: 0.65rem;
+        font-size: 0.83rem;
+        font-weight: 600;
+        transition: var(--smooth-transition);
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
     }
 
-    .btn-smooth {
-        border-radius: 0.65rem;
+    .btn-ui:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    .btn-ui-back {
+        background-color: #ffffff;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+    .btn-ui-back:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        border-color: #94a3b8;
+    }
+
+    .btn-ui-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        color: #ffffff;
+        border-color: #1d4ed8;
+        box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.32);
+    }
+    .btn-ui-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        color: #ffffff;
+    }
+
+    .btn-ui-soft {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+    .btn-ui-soft:hover {
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+
+    /* Tombol Aksi di Tabel */
+    .table-action-dock {
+        display: inline-flex;
+        align-items: center;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.6rem;
+        padding: 2px;
+        gap: 2px;
+    }
+
+    .table-action-dock .tbl-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        font-size: 0.9rem;
         transition: var(--smooth-transition);
-        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .table-action-dock .tbl-btn-edit {
+        color: #b45309;
+    }
+    .table-action-dock .tbl-btn-edit:hover {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    .table-action-dock .tbl-btn-delete {
+        color: #dc2626;
+    }
+    .table-action-dock .tbl-btn-delete:hover {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    /* Field Kode Rak Otomatis Terkunci */
+    .locked-rak-code {
+        cursor: not-allowed;
+        user-select: none;
+    }
+
+    @media (max-width: 575.98px) {
+        .rak-search-box {
+            width: 100%;
+        }
     }
 </style>
 @endpush
 
 @section('content')
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-@endif
-
-@if (session('error'))
-    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-3" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-@endif
-
-<div class="main-card">
-    {{-- Header Kartu & Live Search --}}
-    <div class="card-top-bar d-flex flex-wrap justify-content-between align-items-center gap-3">
+<div class="rak-card">
+    <div class="rak-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-primary bg-opacity-10 text-primary">
                 <i class="bi bi-bookshelf"></i>
             </span>
             <div>
-                <h6 class="fw-bold text-dark mb-0">Daftar Rak Penyimpanan Buku</h6>
+                <h6 class="fw-bold text-dark mb-0">Daftar Lokasi &amp; Rak Penyimpanan Buku</h6>
                 <small class="text-muted" id="rakTotalInfo">
-                    Total terdaftar: <strong>{{ $raks->total() }}</strong> unit rak
+                    Total terdaftar: <strong>{{ $raks->total() }}</strong> rak buku
                 </small>
             </div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <form action="{{ route('rak.index') }}" method="GET" id="rakSearchForm" class="position-relative">
-                <div class="input-group input-group-sm" style="min-width: 260px;">
-                    <span class="input-group-text bg-white border-end-0 text-muted">
+            <form action="{{ route('rak.index') }}" method="GET" id="rakSearchForm" class="d-flex align-items-center gap-2">
+                <div class="rak-search-box">
+                    <span class="search-prefix">
                         <i class="bi bi-search" id="searchIcon"></i>
-                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner"></span>
+                        <span class="spinner-border spinner-border-sm text-primary d-none" id="searchSpinner" role="status"></span>
                     </span>
-                    <input type="text" name="search" id="rakSearchInput"
-                           class="form-control border-start-0 ps-0"
-                           value="{{ $search ?? '' }}"
-                           placeholder="Ketik kode, nama rak, lokasi..." autocomplete="off">
+                    <input type="text" name="search" id="rakSearchInput" class="search-field"
+                           placeholder="Cari kode / nama rak..." value="{{ $search ?? '' }}" autocomplete="off">
                     <button type="button" id="btnClearSearch"
-                            class="btn btn-outline-secondary border-start-0 {{ empty($search) ? 'd-none' : '' }}"
-                            title="Bersihkan pencarian">
+                            class="btn-clear-search {{ !empty($search) ? '' : 'd-none' }}"
+                            title="Hapus Pencarian">
                         <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
             </form>
 
-            <button type="button" class="btn btn-primary btn-sm btn-smooth px-3 py-2 shadow-sm"
-                    data-bs-toggle="modal" data-bs-target="#createRakModal">
-                <i class="bi bi-plus-lg me-1"></i> Tambah Rak Buku
+            <button type="button" class="btn-ui btn-ui-primary" data-bs-toggle="modal" data-bs-target="#addRakModal">
+                <i class="bi bi-plus-lg"></i>
+                <span>Tambah Rak</span>
             </button>
         </div>
     </div>
 
-    {{-- Tabel Daftar Rak --}}
-    <div class="table-wrapper" id="rakTableWrapper" data-existing-codes='@json($existingRakCodes ?? [])'>
+    <div id="rakTableWrapper" data-existing-codes='@json($existingRakCodes ?? [])'>
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-formal align-middle mb-0">
                 <thead>
                     <tr>
-                        <th style="width: 60px;">NO</th>
-                        <th style="width: 150px;">KODE RAK</th>
-                        <th>NAMA RAK</th>
-                        <th>LOKASI FISIK</th>
-                        <th style="width: 170px;">KAPASITAS TERISI</th>
-                        <th>KETERANGAN</th>
-                        <th class="text-end" style="width: 120px;">AKSI</th>
+                        <th style="width: 60px;">No</th>
+                        <th style="width: 155px;">Kode Rak</th>
+                        <th>Nama Rak</th>
+                        <th>Lokasi Fisik</th>
+                        <th>Jumlah Eksemplar</th>
+                        <th class="text-end" style="width: 110px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($raks as $index => $rak)
                         <tr>
-                            <td class="text-muted fw-semibold">{{ $raks->firstItem() + $index }}</td>
+                            <td class="text-muted fw-medium">{{ $raks->firstItem() + $index }}</td>
+                            <td><span class="rak-code-badge">{{ $rak->kode_rak }}</span></td>
                             <td>
-                                <span class="rak-badge">{{ $rak->kode_rak }}</span>
+                                <div class="fw-semibold text-dark">{{ $rak->nama_rak }}</div>
+                                @if (!empty($rak->keterangan))
+                                    <small class="text-muted d-block text-truncate" style="max-width: 320px;">
+                                        {{ $rak->keterangan }}
+                                    </small>
+                                @endif
                             </td>
-                            <td class="fw-semibold text-dark">{{ $rak->nama_rak }}</td>
-                            <td class="text-muted">{{ $rak->lokasi ?? $rak->lokasi_fisik ?? '-' }}</td>
                             <td>
-                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2">
-                                    <i class="bi bi-book me-1"></i> {{ $rak->exemplars_count ?? 0 }} Eksemplar
+                                @if (!empty($rak->lokasi))
+                                    <span class="badge bg-light text-dark border">
+                                        <i class="bi bi-geo-alt-fill text-primary me-1"></i>{{ $rak->lokasi }}
+                                    </span>
+                                @else
+                                    <span class="text-muted small fst-italic">-</span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1">
+                                    {{ $rak->exemplars_count ?? 0 }} Unit
                                 </span>
                             </td>
-                            <td class="text-muted">{{ $rak->keterangan ?: '-' }}</td>
                             <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    <button type="button" class="btn btn-sm btn-outline-warning"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#editRakModal{{ $rak->id }}"
-                                            title="Edit Rak">
+                                <div class="table-action-dock">
+                                    <button type="button" class="tbl-btn tbl-btn-edit" title="Edit Rak"
+                                            data-bs-toggle="modal" data-bs-target="#editRakModal{{ $rak->id }}">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
-
-                                    <form action="{{ route('rak.destroy', $rak->id) }}" method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus rak {{ $rak->kode_rak }}?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Rak">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
+                                    <button type="button" class="tbl-btn tbl-btn-delete btn-open-delete-rak" title="Hapus Rak"
+                                            data-bs-toggle="modal" data-bs-target="#deleteRakModal"
+                                            data-delete-url="{{ route('rak.destroy', $rak->id) }}"
+                                            data-rak-label="{{ $rak->kode_rak }} - {{ $rak->nama_rak }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                <div class="fw-semibold mb-1">Data rak buku tidak ditemukan</div>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
+                                    <i class="bi bi-bookshelf text-secondary fs-4"></i>
+                                </div>
+                                <div class="fw-semibold text-dark">
+                                    {{ !empty($search) ? 'Rak Buku Tidak Ditemukan' : 'Belum Ada Data Rak Buku' }}
+                                </div>
+                                <small class="d-block mb-3">
+                                    {{ !empty($search)
+                                        ? 'Tidak ada data rak yang sesuai dengan kata kunci pencarian Anda.'
+                                        : 'Silakan tambahkan rak buku untuk mengatur lokasi penyimpanan koleksi.' }}
+                                </small>
                                 @if (!empty($search))
-                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2 btn-reset-live">
-                                        Tampilkan Semua Rak
+                                    <button type="button" class="btn-ui btn-ui-soft btn-reset-live">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        <span>Tampilkan Semua Rak</span>
+                                    </button>
+                                @else
+                                    <button type="button" class="btn-ui btn-ui-primary" data-bs-toggle="modal" data-bs-target="#addRakModal">
+                                        <i class="bi bi-plus-lg"></i>
+                                        <span>Tambah Rak Baru</span>
                                     </button>
                                 @endif
                             </td>
@@ -252,188 +377,188 @@
         </div>
 
         @if ($raks->hasPages())
-            <div class="p-3 border-top bg-light d-flex justify-content-end">
-                {{ $raks->links() }}
+            <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small class="text-muted">
+                    Menampilkan {{ $raks->firstItem() }} - {{ $raks->lastItem() }} dari {{ $raks->total() }} data
+                </small>
+                <div>{{ $raks->withQueryString()->links('pagination::bootstrap-5') }}</div>
             </div>
         @endif
     </div>
 </div>
 
-{{-- Modal Tambah Rak Buku Baru (Full Otomatis & Tidak Bisa Diklik) --}}
-@php
-    $isCreateError = old('_modal') === 'add' && $errors->any();
-@endphp
-<div class="modal fade auto-open-modal auto-focus-modal" id="createRakModal" tabindex="-1"
-     data-auto-open="{{ $isCreateError ? '1' : '0' }}" aria-hidden="true">
+{{-- =========================================================================
+     MODAL TAMBAH RAK BUKU
+     ========================================================================= --}}
+@php $isAddError = old('_modal') === 'add'; @endphp
+<div class="modal fade auto-open-modal auto-focus-modal" id="addRakModal" tabindex="-1" aria-hidden="true"
+     data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header modal-header-navy">
-                <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
-                    <i class="bi bi-plus-square-fill"></i>
-                    <span>Tambah Rak Buku Baru</span>
-                </h6>
+        <form action="{{ route('rak.store') }}" method="POST"
+              class="modal-content border-0 shadow-lg rounded-4 overflow-hidden rak-submit-form" novalidate>
+            @csrf
+            <input type="hidden" name="kode_rak" id="createRakFullCode" value="{{ $isAddError ? old('kode_rak') : '' }}">
+
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);">
+                <h5 class="modal-title fs-6 fw-bold">
+                    <i class="bi bi-plus-square me-2"></i>Tambah Rak Buku Baru
+                </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <form action="{{ route('rak.store') }}" method="POST" class="rak-auto-code-form" novalidate>
-                @csrf
-
-                <div class="modal-body p-4">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold text-dark">
-                                Kode Rak <span class="text-danger">*</span>
-                            </label>
-                            <div class="locked-rak-wrapper">
-                                <div class="input-group locked-rak-group">
-                                    <span class="input-group-text prefix-addon">RAK-</span>
-                                    <div class="locked-rak-display" aria-disabled="true">
-                                        <span id="createRakSuffixPreview" class="text-muted fw-normal">OTOMATIS</span>
-                                        <i class="bi bi-lock-fill text-secondary small"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <input type="hidden" name="kode_rak" id="createRakFullCode" value="{{ $isCreateError ? old('kode_rak') : '' }}">
-                            <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">
-                                Otomatis dari inisial Nama Rak (mis. Buku Sastra &rarr; <strong>RAK-BS01</strong>).
-                            </small>
+            <div class="modal-body p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-5">
+                        <label class="form-label small fw-semibold text-dark">Kode Rak <span class="text-danger">*</span></label>
+                        <div class="input-group locked-rak-code">
+                            <span class="input-group-text bg-dark text-white fw-bold font-monospace">RAK-</span>
+                            <span class="form-control bg-light font-monospace text-muted fw-normal" id="createRakSuffixPreview">OTOMATIS</span>
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-magic"></i></span>
                         </div>
-
-                        <div class="col-md-7">
-                            <label for="createNamaRak" class="form-label small fw-semibold text-dark">
-                                Nama Rak <span class="text-danger">*</span>
-                            </label>
-                            <input type="text" name="nama_rak" id="createNamaRak"
-                                   class="form-control rak-name-source @if($isCreateError) @error('nama_rak') is-invalid @enderror @endif"
-                                   value="{{ $isCreateError ? old('nama_rak') : '' }}"
-                                   placeholder="Contoh: Buku Sastra" required>
-                            @if ($isCreateError)
-                                @error('nama_rak')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            @endif
-                        </div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                            Otomatis dari inisial nama rak.
+                        </small>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="createLokasiFisik" class="form-label small fw-semibold text-dark">Lokasi Fisik</label>
-                        <input type="text" name="lokasi" id="createLokasiFisik"
-                               class="form-control @if($isCreateError) @error('lokasi') is-invalid @enderror @endif"
-                               value="{{ $isCreateError ? old('lokasi') : '' }}"
-                               placeholder="Contoh: Lantai 2, Lorong Timur">
-                        @if ($isCreateError)
-                            @error('lokasi')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        @endif
-                    </div>
-
-                    <div class="mb-0">
-                        <label for="createKeterangan" class="form-label small fw-semibold text-dark">Keterangan Tambahan</label>
-                        <textarea name="keterangan" id="createKeterangan" rows="2"
-                                  class="form-control @if($isCreateError) @error('keterangan') is-invalid @enderror @endif"
-                                  placeholder="Catatan tambahan rak (opsional)...">{{ $isCreateError ? old('keterangan') : '' }}</textarea>
-                        @if ($isCreateError)
-                            @error('keterangan')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                    <div class="col-sm-7">
+                        <label for="createNamaRak" class="form-label small fw-semibold text-dark">Nama Rak <span class="text-danger">*</span></label>
+                        <input type="text" name="nama_rak" id="createNamaRak"
+                               class="form-control rak-name-source {{ $isAddError && $errors->has('nama_rak') ? 'is-invalid' : '' }}"
+                               value="{{ $isAddError ? old('nama_rak') : '' }}"
+                               placeholder="Contoh: Buku Sastra" required>
+                        @if ($isAddError && $errors->has('nama_rak'))
+                            <div class="invalid-feedback">{{ $errors->first('nama_rak') }}</div>
                         @endif
                     </div>
                 </div>
 
-                <div class="modal-footer border-top-0 pt-0 px-4 pb-4">
-                    <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-smooth px-4 shadow-sm">
-                        <i class="bi bi-save me-1"></i> Simpan Rak
-                    </button>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-dark">Lokasi Fisik</label>
+                    <input type="text" name="lokasi" class="form-control"
+                           value="{{ $isAddError ? old('lokasi') : '' }}"
+                           placeholder="Contoh: Lantai 1 - Sayap Kiri">
                 </div>
-            </form>
-        </div>
+
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold text-dark">Keterangan Tambahan</label>
+                    <textarea name="keterangan" rows="2" class="form-control"
+                              placeholder="Catatan kategori buku pada rak ini...">{{ $isAddError ? old('keterangan') : '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn-ui btn-ui-primary btn-submit-rak">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Simpan Rak</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
-{{-- Container Modal Edit Rak (Juga di-refresh saat AJAX Live Search) --}}
+{{-- =========================================================================
+     CONTAINER MODAL EDIT RAK (Diperbarui juga saat Live Search / Pagination AJAX)
+     ========================================================================= --}}
 <div id="rakEditModalsContainer">
     @foreach ($raks as $rak)
         @php
-            $isThisEditError = old('_modal') === 'edit_' . $rak->id && $errors->any();
-            $displayCode = $isThisEditError ? old('kode_rak', $rak->kode_rak) : $rak->kode_rak;
-            $suffixOnly = preg_replace('/^RAK-?/i', '', (string) $displayCode);
-            $currentLokasi = $rak->lokasi ?? $rak->lokasi_fisik;
+            $isEditError = old('_modal') === 'edit_' . $rak->id;
+            $initialSuffix = preg_replace('/^RAK-/i', '', (string) $rak->kode_rak);
         @endphp
-        <div class="modal fade auto-open-modal" id="editRakModal{{ $rak->id }}" tabindex="-1"
-             data-auto-open="{{ $isThisEditError ? '1' : '0' }}" aria-hidden="true">
+        <div class="modal fade auto-open-modal auto-focus-modal" id="editRakModal{{ $rak->id }}" tabindex="-1" aria-hidden="true"
+             data-auto-open="{{ $isEditError ? '1' : '0' }}">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                    <div class="modal-header modal-header-navy">
-                        <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
-                            <i class="bi bi-pencil-square"></i>
-                            <span>Edit Rak: {{ $rak->kode_rak }}</span>
-                        </h6>
+                <form action="{{ route('rak.update', $rak->id) }}" method="POST"
+                      class="modal-content border-0 shadow-lg rounded-4 overflow-hidden rak-submit-form edit-rak-form"
+                      data-original-code="{{ strtoupper((string) $rak->kode_rak) }}"
+                      novalidate>
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);">
+                        <h5 class="modal-title fs-6 fw-bold">
+                            <i class="bi bi-pencil-square me-2"></i>Edit Rak: <span class="edit-rak-title-code">{{ $rak->kode_rak }}</span>
+                        </h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
 
-                    <form action="{{ route('rak.update', $rak->id) }}" method="POST" class="rak-prefix-form" novalidate>
-                        @csrf
-                        @method('PUT')
-
-                        <div class="modal-body p-4">
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-5">
-                                    <label class="form-label small fw-semibold text-dark">
-                                        Kode Rak <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text prefix-addon">RAK-</span>
-                                        <input type="text" class="form-control rak-suffix-input font-monospace fw-bold @if($isThisEditError) @error('kode_rak') is-invalid @enderror @endif"
-                                               value="{{ $suffixOnly }}" placeholder="BS01" required>
-                                    </div>
-                                    <input type="hidden" name="kode_rak" class="rak-full-code" value="RAK-{{ $suffixOnly }}">
-                                    @if ($isThisEditError)
-                                        @error('kode_rak')
-                                            <div class="text-danger small mt-1">{{ $message }}</div>
-                                        @enderror
-                                    @endif
+                    <div class="modal-body p-4">
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-5">
+                                <label class="form-label small fw-semibold text-dark">Kode Rak <span class="text-danger">*</span></label>
+                                <div class="input-group locked-rak-code">
+                                    <span class="input-group-text bg-dark text-white fw-bold font-monospace">RAK-</span>
+                                    <span class="form-control bg-light font-monospace text-primary fw-bold edit-rak-suffix-preview">{{ $initialSuffix }}</span>
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-magic"></i></span>
                                 </div>
-
-                                <div class="col-md-7">
-                                    <label class="form-label small fw-semibold text-dark">
-                                        Nama Rak <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="text" name="nama_rak"
-                                           class="form-control @if($isThisEditError) @error('nama_rak') is-invalid @enderror @endif"
-                                           value="{{ $isThisEditError ? old('nama_rak', $rak->nama_rak) : $rak->nama_rak }}" required>
-                                    @if ($isThisEditError)
-                                        @error('nama_rak')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    @endif
-                                </div>
+                                <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                                    Berubah otomatis mengikuti inisial nama rak.
+                                </small>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold text-dark">Lokasi Fisik</label>
-                                <input type="text" name="lokasi" class="form-control"
-                                       value="{{ $isThisEditError ? old('lokasi', $currentLokasi) : $currentLokasi }}">
-                            </div>
-
-                            <div class="mb-0">
-                                <label class="form-label small fw-semibold text-dark">Keterangan Tambahan</label>
-                                <textarea name="keterangan" rows="2" class="form-control">{{ $isThisEditError ? old('keterangan', $rak->keterangan) : $rak->keterangan }}</textarea>
+                            <div class="col-sm-7">
+                                <label class="form-label small fw-semibold text-dark">Nama Rak <span class="text-danger">*</span></label>
+                                <input type="text" name="nama_rak"
+                                       class="form-control rak-name-source edit-rak-name {{ $isEditError && $errors->has('nama_rak') ? 'is-invalid' : '' }}"
+                                       value="{{ $isEditError ? old('nama_rak') : $rak->nama_rak }}"
+                                       required>
+                                @if ($isEditError && $errors->has('nama_rak'))
+                                    <div class="invalid-feedback">{{ $errors->first('nama_rak') }}</div>
+                                @endif
                             </div>
                         </div>
 
-                        <div class="modal-footer border-top-0 pt-0 px-4 pb-4">
-                            <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-primary btn-smooth px-4 shadow-sm">
-                                <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
-                            </button>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-dark">Lokasi Fisik</label>
+                            <input type="text" name="lokasi" class="form-control"
+                                   value="{{ $isEditError ? old('lokasi') : $rak->lokasi }}"
+                                   placeholder="Contoh: Lantai 1 - Sayap Kiri">
                         </div>
-                    </form>
-                </div>
+
+                        <div class="mb-0">
+                            <label class="form-label small fw-semibold text-dark">Keterangan Tambahan</label>
+                            <textarea name="keterangan" rows="2" class="form-control"
+                                      placeholder="Catatan kategori buku pada rak ini...">{{ $isEditError ? old('keterangan') : $rak->keterangan }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                        <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn-ui btn-ui-primary btn-submit-rak">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Simpan Perubahan</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endforeach
+</div>
+
+{{-- =========================================================================
+     MODAL KONFIRMASI HAPUS RAK BUKU
+     ========================================================================= --}}
+<div class="modal fade" id="deleteRakModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form id="deleteRakForm" action="" method="POST" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            @csrf
+            @method('DELETE')
+            <div class="modal-header bg-danger text-white py-3">
+                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <p class="text-muted small mb-2">Apakah Anda yakin ingin menghapus data rak berikut?</p>
+                <div class="p-2 bg-light rounded-3 border fw-bold text-dark small" id="deleteRakTargetName">-</div>
+            </div>
+            <div class="modal-footer bg-light border-top-0 justify-content-center px-3 py-3 gap-2">
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger px-3 fw-semibold" style="height: 36px; border-radius: 0.65rem; font-size: 0.83rem;" id="btnConfirmDeleteRak">
+                    <i class="bi bi-trash me-1"></i> Ya, Hapus Data
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 @endsection
 
@@ -447,7 +572,40 @@
             }
         });
 
-        // 2A. Generator Kode Rak Otomatis Berurut dari Nama Rak (Modal Tambah Rak)
+        // 2. Modal Konfirmasi Hapus Rak
+        const deleteRakForm = document.getElementById('deleteRakForm');
+        const deleteRakTargetName = document.getElementById('deleteRakTargetName');
+        const btnConfirmDeleteRak = document.getElementById('btnConfirmDeleteRak');
+
+        document.addEventListener('click', function (e) {
+            const triggerBtn = e.target.closest('.btn-open-delete-rak');
+            if (!triggerBtn) return;
+
+            const deleteUrl = triggerBtn.getAttribute('data-delete-url') || '';
+            const rakLabel = triggerBtn.getAttribute('data-rak-label') || '';
+
+            if (deleteRakForm) deleteRakForm.setAttribute('action', deleteUrl);
+            if (deleteRakTargetName) deleteRakTargetName.textContent = rakLabel;
+            if (btnConfirmDeleteRak) {
+                btnConfirmDeleteRak.disabled = false;
+                delete btnConfirmDeleteRak.dataset.submitting;
+                btnConfirmDeleteRak.innerHTML = '<i class="bi bi-trash me-1"></i> Ya, Hapus Data';
+            }
+        });
+
+        if (deleteRakForm && btnConfirmDeleteRak) {
+            deleteRakForm.addEventListener('submit', function (e) {
+                if (btnConfirmDeleteRak.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                btnConfirmDeleteRak.dataset.submitting = '1';
+                btnConfirmDeleteRak.disabled = true;
+                btnConfirmDeleteRak.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menghapus...';
+            });
+        }
+
+        // 3. Generator Kode Rak Otomatis Berurut: RAK-{INISIAL}-{01} (Tambah & Edit)
         const tableWrapper = document.getElementById('rakTableWrapper');
         let existingCodes = [];
         try {
@@ -457,7 +615,7 @@
         }
 
         function extractInitialsFromName(namaRak) {
-            const words = namaRak.trim().split(/\s+/).filter(Boolean);
+            const words = String(namaRak || '').trim().split(/\s+/).filter(Boolean);
             let initials = '';
 
             for (const word of words) {
@@ -478,14 +636,24 @@
             return initials !== '' ? initials : '';
         }
 
-        function getNextSequenceSuffix(initials) {
+        function getNextSequenceSuffix(initials, ignoreCode = '') {
             if (!initials) return '';
-            const prefix = 'RAK-' + initials;
+            const prefix = 'RAK-' + initials + '-';
+            const upperIgnore = String(ignoreCode || '').toUpperCase();
+
+            // Jika sedang edit & inisialnya tetap sama dengan kode asli, pertahankan nomor urut aslinya
+            if (upperIgnore !== '' && upperIgnore.startsWith(prefix)) {
+                return upperIgnore.replace(/^RAK-/i, '');
+            }
+
             const regex = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+)$', 'i');
             let maxSeq = 0;
 
             existingCodes.forEach(function (code) {
-                const match = String(code).match(regex);
+                const upperCode = String(code || '').toUpperCase();
+                if (upperIgnore !== '' && upperCode === upperIgnore) return;
+
+                const match = upperCode.match(regex);
                 if (match) {
                     const num = parseInt(match[1], 10);
                     if (!isNaN(num) && num > maxSeq) {
@@ -495,9 +663,10 @@
             });
 
             const nextNum = String(maxSeq + 1).padStart(2, '0');
-            return initials + nextNum;
+            return initials + '-' + nextNum;
         }
 
+        // Sinkronisasi Modal Tambah Rak
         const createNamaRakInput = document.getElementById('createNamaRak');
         const createSuffixPreview = document.getElementById('createRakSuffixPreview');
         const createFullCodeInput = document.getElementById('createRakFullCode');
@@ -525,34 +694,62 @@
             syncAutoRakCode();
         }
 
-        // 2B. Helper inisialisasi sinkronisasi prefix RAK- pada Modal Edit (juga dipanggil ulang setelah AJAX live search)
-        function initRakPrefixForms(scope) {
-            (scope || document).querySelectorAll('.rak-prefix-form').forEach(function (formEl) {
-                const suffixInput = formEl.querySelector('.rak-suffix-input');
-                const fullCodeInput = formEl.querySelector('.rak-full-code');
+        // Sinkronisasi Modal Edit Rak (Live saat mengetik nama rak baru)
+        function syncEditRakCode(form) {
+            if (!form) return;
+            const nameInput = form.querySelector('.edit-rak-name');
+            const suffixPreview = form.querySelector('.edit-rak-suffix-preview');
+            const titleCode = form.querySelector('.edit-rak-title-code');
+            const originalCode = form.getAttribute('data-original-code') || '';
 
-                function syncRakCode() {
-                    if (!suffixInput || !fullCodeInput) return;
-                    let cleaned = suffixInput.value.toUpperCase().replace(/^RAK-?/i, '').replace(/\s+/g, '');
-                    suffixInput.value = cleaned;
-                    fullCodeInput.value = cleaned !== '' ? 'RAK-' + cleaned : '';
-                }
+            if (!nameInput || !suffixPreview) return;
 
-                if (suffixInput && !suffixInput.dataset.bound) {
-                    suffixInput.dataset.bound = '1';
-                    suffixInput.addEventListener('input', syncRakCode);
-                    formEl.addEventListener('submit', syncRakCode);
-                    syncRakCode();
-                }
-            });
+            const initials = extractInitialsFromName(nameInput.value);
+            const suffix = initials !== ''
+                ? getNextSequenceSuffix(initials, originalCode)
+                : originalCode.replace(/^RAK-/i, '');
+
+            suffixPreview.textContent = suffix;
+            if (titleCode) {
+                titleCode.textContent = 'RAK-' + suffix;
+            }
         }
 
-        initRakPrefixForms(document);
+        document.addEventListener('input', function (e) {
+            if (e.target.classList.contains('edit-rak-name')) {
+                syncEditRakCode(e.target.closest('.edit-rak-form'));
+            }
+        });
 
-        // Otomatis fokus ke kolom Nama Rak saat modal Tambah Rak terbuka
+        document.querySelectorAll('.edit-rak-form').forEach(syncEditRakCode);
+
+        // Anti-spam submit pada form tambah/edit rak
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.rak-submit-form');
+            if (!form) return;
+            const btn = form.querySelector('.btn-submit-rak');
+            if (btn) {
+                if (btn.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                btn.dataset.submitting = '1';
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Menyimpan...';
+            }
+        });
+
+        // Otomatis fokus ke kolom Nama Rak saat modal terbuka & sinkronkan kodenya
         document.addEventListener('shown.bs.modal', function (e) {
             const modalEl = e.target;
-            if (modalEl && modalEl.classList.contains('auto-focus-modal')) {
+            if (!modalEl) return;
+
+            const editForm = modalEl.querySelector('.edit-rak-form');
+            if (editForm) {
+                syncEditRakCode(editForm);
+            }
+
+            if (modalEl.classList.contains('auto-focus-modal')) {
                 const input = modalEl.querySelector('.rak-name-source');
                 if (input) {
                     input.focus();
@@ -563,7 +760,7 @@
             }
         });
 
-        // 3. Live Search & AJAX Pagination
+        // 4. Live Search & AJAX Pagination
         const searchForm = document.getElementById('rakSearchForm');
         const searchInput = document.getElementById('rakSearchInput');
         const btnClear = document.getElementById('btnClearSearch');
@@ -624,7 +821,7 @@
                 }
                 if (newModalsContainer && modalsContainer) {
                     modalsContainer.innerHTML = newModalsContainer.innerHTML;
-                    initRakPrefixForms(modalsContainer);
+                    modalsContainer.querySelectorAll('.edit-rak-form').forEach(syncEditRakCode);
                 }
                 if (newTotalInfo && totalInfo) {
                     totalInfo.innerHTML = newTotalInfo.innerHTML;

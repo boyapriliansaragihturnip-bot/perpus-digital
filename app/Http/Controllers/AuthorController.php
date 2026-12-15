@@ -46,7 +46,7 @@ class AuthorController extends Controller
                 'max:100',
                 Rule::unique('authors', 'email')->whereNull('deleted_at'),
             ],
-            'no_telepon'   => ['nullable', 'string', 'max:25'],
+            'no_telepon'   => ['nullable', 'string', 'max:25', 'regex:/^[0-9-]+$/'],
         ], [
             'nama_penulis.required' => 'Nama penulis wajib diisi.',
             'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
@@ -55,6 +55,7 @@ class AuthorController extends Controller
             'email.max'             => 'Alamat email maksimal 100 karakter.',
             'email.unique'          => 'Email ini sudah digunakan oleh penulis lain.',
             'no_telepon.max'        => 'Nomor telepon maksimal 25 karakter.',
+            'no_telepon.regex'      => 'Nomor telepon hanya boleh berisi angka dan tanda strip (-).',
         ]);
 
         // Cegah duplikat persis jika nama sama dan keduanya tidak mengisi email & nomor telepon
@@ -109,7 +110,7 @@ class AuthorController extends Controller
                     ->ignore($author->id)
                     ->whereNull('deleted_at'),
             ],
-            'no_telepon'   => ['nullable', 'string', 'max:25'],
+            'no_telepon'   => ['nullable', 'string', 'max:25', 'regex:/^[0-9-]+$/'],
         ], [
             'nama_penulis.required' => 'Nama penulis wajib diisi.',
             'nama_penulis.string'   => 'Nama penulis harus berupa teks.',
@@ -118,6 +119,7 @@ class AuthorController extends Controller
             'email.max'             => 'Alamat email maksimal 100 karakter.',
             'email.unique'          => 'Email ini sudah digunakan oleh penulis lain.',
             'no_telepon.max'        => 'Nomor telepon maksimal 25 karakter.',
+            'no_telepon.regex'      => 'Nomor telepon hanya boleh berisi angka dan tanda strip (-).',
         ]);
 
         $validator->after(function ($validator) use ($author, $nama, $email, $noTelepon) {
