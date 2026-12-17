@@ -370,22 +370,22 @@
         ->map->count();
 
     $countries = [
-        ['code' => '+62',  'iso' => 'id', 'name' => 'Indonesia'],
-        ['code' => '+60',  'iso' => 'my', 'name' => 'Malaysia'],
-        ['code' => '+65',  'iso' => 'sg', 'name' => 'Singapura'],
-        ['code' => '+673', 'iso' => 'bn', 'name' => 'Brunei Darussalam'],
-        ['code' => '+66',  'iso' => 'th', 'name' => 'Thailand'],
-        ['code' => '+63',  'iso' => 'ph', 'name' => 'Filipina'],
-        ['code' => '+81',  'iso' => 'jp', 'name' => 'Jepang'],
-        ['code' => '+82',  'iso' => 'kr', 'name' => 'Korea Selatan'],
-        ['code' => '+86',  'iso' => 'cn', 'name' => 'Tiongkok'],
-        ['code' => '+91',  'iso' => 'in', 'name' => 'India'],
-        ['code' => '+1',   'iso' => 'us', 'name' => 'Amerika Serikat'],
-        ['code' => '+44',  'iso' => 'gb', 'name' => 'Inggris'],
-        ['code' => '+61',  'iso' => 'au', 'name' => 'Australia'],
-        ['code' => '+49',  'iso' => 'de', 'name' => 'Jerman'],
-        ['code' => '+33',  'iso' => 'fr', 'name' => 'Prancis'],
-        ['code' => '+966', 'iso' => 'sa', 'name' => 'Arab Saudi'],
+        ['code' => '+62',  'iso' => 'id', 'name' => 'Indonesia',         'max' => 13],
+        ['code' => '+60',  'iso' => 'my', 'name' => 'Malaysia',          'max' => 10],
+        ['code' => '+65',  'iso' => 'sg', 'name' => 'Singapura',         'max' => 8],
+        ['code' => '+673', 'iso' => 'bn', 'name' => 'Brunei Darussalam', 'max' => 7],
+        ['code' => '+66',  'iso' => 'th', 'name' => 'Thailand',          'max' => 9],
+        ['code' => '+63',  'iso' => 'ph', 'name' => 'Filipina',          'max' => 10],
+        ['code' => '+81',  'iso' => 'jp', 'name' => 'Jepang',            'max' => 10],
+        ['code' => '+82',  'iso' => 'kr', 'name' => 'Korea Selatan',     'max' => 10],
+        ['code' => '+86',  'iso' => 'cn', 'name' => 'Tiongkok',          'max' => 11],
+        ['code' => '+91',  'iso' => 'in', 'name' => 'India',             'max' => 10],
+        ['code' => '+1',   'iso' => 'us', 'name' => 'Amerika Serikat',   'max' => 10],
+        ['code' => '+44',  'iso' => 'gb', 'name' => 'Inggris',           'max' => 10],
+        ['code' => '+61',  'iso' => 'au', 'name' => 'Australia',         'max' => 9],
+        ['code' => '+49',  'iso' => 'de', 'name' => 'Jerman',            'max' => 11],
+        ['code' => '+33',  'iso' => 'fr', 'name' => 'Prancis',           'max' => 9],
+        ['code' => '+966', 'iso' => 'sa', 'name' => 'Arab Saudi',        'max' => 9],
     ];
 
     $countriesByCode = collect($countries)->keyBy('code');
@@ -659,7 +659,8 @@
                                                 class="dropdown-item country-option-item {{ $selectedEditCountry['code'] === $country['code'] ? 'active' : '' }}"
                                                 data-code="{{ $country['code'] }}"
                                                 data-iso="{{ $country['iso'] }}"
-                                                data-name="{{ $country['name'] }}">
+                                                data-name="{{ $country['name'] }}"
+                                                data-max="{{ $country['max'] }}">
                                             <span class="d-flex align-items-center gap-2">
                                                 <img src="https://flagcdn.com/w40/{{ $country['iso'] }}.png"
                                                      alt="{{ $country['name'] }}"
@@ -672,15 +673,17 @@
                                 @endforeach
                             </ul>
                             <input type="tel" id="editAuthorPhone{{ $author->id }}" name="no_telepon"
-                                   inputmode="tel" pattern="[0-9\-]*" maxlength="20"
+                                   inputmode="tel" pattern="[0-9\-]*"
+                                   maxlength="{{ $selectedEditCountry['max'] + 3 }}"
+                                   data-max-digits="{{ $selectedEditCountry['max'] }}"
                                    class="form-control phone-only-input {{ $isEditError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
                                    value="{{ $selectedEditPhone }}"
-                                   placeholder="Contoh: 81234567890" autocomplete="off">
+                                   placeholder="Maks. {{ $selectedEditCountry['max'] }} digit angka" autocomplete="off">
                         </div>
+                        <small class="text-muted phone-limit-hint d-block mt-1"></small>
                         @if ($isEditError && $errors->has('no_telepon'))
                             <div class="text-danger small mt-1">{{ $errors->first('no_telepon') }}</div>
                         @endif
-                        <div class="form-text small mt-1">Klik bendera untuk memilih negara lalu masukkan nomor telepon.</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top-0 px-4 py-3">
@@ -759,7 +762,8 @@
                                             class="dropdown-item country-option-item {{ $selectedAddCountry['code'] === $country['code'] ? 'active' : '' }}"
                                             data-code="{{ $country['code'] }}"
                                             data-iso="{{ $country['iso'] }}"
-                                            data-name="{{ $country['name'] }}">
+                                            data-name="{{ $country['name'] }}"
+                                            data-max="{{ $country['max'] }}">
                                         <span class="d-flex align-items-center gap-2">
                                             <img src="https://flagcdn.com/w40/{{ $country['iso'] }}.png"
                                                  alt="{{ $country['name'] }}"
@@ -772,16 +776,19 @@
                             @endforeach
                         </ul>
                         <input type="tel" id="addAuthorPhone" name="no_telepon"
-                               inputmode="tel" pattern="[0-9\-]*" maxlength="20"
+                               inputmode="tel" pattern="[0-9\-]*"
+                               maxlength="{{ $selectedAddCountry['max'] + 3 }}"
+                               data-max-digits="{{ $selectedAddCountry['max'] }}"
                                class="form-control phone-only-input {{ $isAddError && $errors->has('no_telepon') ? 'is-invalid' : '' }}"
                                value="{{ $isAddError ? old('no_telepon') : '' }}"
-                               placeholder="Contoh: 81234567890" autocomplete="off">
+                               placeholder="Maks. {{ $selectedAddCountry['max'] }} digit angka" autocomplete="off">
                     </div>
+                    <small class="text-muted phone-limit-hint d-block mt-1"></small>
                     @if ($isAddError && $errors->has('no_telepon'))
                         <div class="text-danger small mt-1">{{ $errors->first('no_telepon') }}</div>
                     @endif
-                    <div class="form-text small mt-2">
-                        Klik bendera untuk memilih negara lalu masukkan nomor tanpa angka <strong>0</strong> di depan. Jika ada penulis dengan nama sama, isi <strong>Email</strong> atau <strong>No. Telepon</strong> sebagai pembeda.
+                    <div class="form-text small mt-1">
+                        Jika ada penulis dengan nama sama, isi <strong>Email</strong> atau <strong>No. Telepon</strong> sebagai pembeda.
                     </div>
                 </div>
             </div>
@@ -805,7 +812,79 @@
             }
         });
 
-        // 0. Pilihan Negara & Bendera (Event Delegation agar tetap aktif saat AJAX search/pagination)
+        // 0. Pembatasan Digit Maksimal Per Negara (berbasis jumlah angka 0-9)
+        const COUNTRY_MAX_DIGITS = {
+            '+62': 13,  // Indonesia  (total 15 dengan +62)
+            '+60': 10,  // Malaysia   (total 12 dengan +60)
+            '+65': 8,   // Singapura  (total 10 dengan +65)
+            '+673': 7,  // Brunei     (total 10 dengan +673)
+            '+66': 9,   // Thailand   (total 11 dengan +66)
+            '+63': 10,  // Filipina   (total 12 dengan +63)
+            '+81': 10,  // Jepang     (total 12 dengan +81)
+            '+82': 10,  // Korea      (total 12 dengan +82)
+            '+86': 11,  // Tiongkok   (total 13 dengan +86)
+            '+91': 10,  // India      (total 12 dengan +91)
+            '+1': 10,   // AS         (total 11 dengan +1)
+            '+44': 10,  // Inggris    (total 12 dengan +44)
+            '+61': 9,   // Australia  (total 11 dengan +61)
+            '+49': 11,  // Jerman     (total 13 dengan +49)
+            '+33': 9,   // Prancis    (total 11 dengan +33)
+            '+966': 9,  // Arab Saudi (total 12 dengan +966)
+        };
+
+        const PHONE_SELECTOR = '.phone-only-input, input[name="no_telepon"]';
+
+        function getPhoneMaxDigits(input) {
+            const group = input.closest('.country-phone-group');
+            const codeInput = group ? group.querySelector('.country-code-input') : null;
+            const code = codeInput ? codeInput.value : '+62';
+            return COUNTRY_MAX_DIGITS[code] || 13;
+        }
+
+        function cleanPhone(value, maxDigits) {
+            const filtered = String(value || '').replace(/[^0-9-]/g, '').replace(/^0+/, '');
+            if (!maxDigits) return filtered;
+
+            let result = '';
+            let digitCount = 0;
+            for (const ch of filtered) {
+                if (ch >= '0' && ch <= '9') {
+                    if (digitCount >= maxDigits) break;
+                    digitCount++;
+                }
+                result += ch;
+            }
+            return result;
+        }
+
+        function syncPhoneLimitUI(group) {
+            if (!group) return;
+            const phoneInput = group.querySelector(PHONE_SELECTOR);
+            const codeInput = group.querySelector('.country-code-input');
+            if (!phoneInput) return;
+
+            const code = codeInput ? codeInput.value : '+62';
+            const maxDigits = COUNTRY_MAX_DIGITS[code] || 13;
+            const codeDigitLen = code.replace(/\D/g, '').length;
+
+            phoneInput.setAttribute('data-max-digits', maxDigits);
+            phoneInput.setAttribute('maxlength', maxDigits + 3);
+            phoneInput.setAttribute('placeholder', `Maks. ${maxDigits} digit angka`);
+
+            const cleaned = cleanPhone(phoneInput.value, maxDigits);
+            if (phoneInput.value !== cleaned) {
+                phoneInput.value = cleaned;
+            }
+
+            const hint = group.parentElement ? group.parentElement.querySelector('.phone-limit-hint') : null;
+            if (hint) {
+                hint.textContent = `Maksimal ${maxDigits} digit angka (total ${maxDigits + codeDigitLen} digit termasuk ${code}).`;
+            }
+        }
+
+        document.querySelectorAll('.country-phone-group').forEach(syncPhoneLimitUI);
+
+        // Pilihan Negara & Bendera (Event Delegation agar tetap aktif saat AJAX search/pagination)
         document.addEventListener('click', function (e) {
             const optionBtn = e.target.closest('.country-option-item');
             if (!optionBtn) return;
@@ -820,7 +899,7 @@
             const hiddenInput = group.querySelector('.country-code-input');
             const flagImg = group.querySelector('.selected-flag-img');
             const codeText = group.querySelector('.selected-code-text');
-            const phoneInput = group.querySelector('input[name="no_telepon"]');
+            const phoneInput = group.querySelector(PHONE_SELECTOR);
 
             if (hiddenInput) hiddenInput.value = code;
             if (flagImg) {
@@ -834,20 +913,11 @@
             });
             optionBtn.classList.add('active');
 
+            syncPhoneLimitUI(group);
             if (phoneInput) phoneInput.focus();
         });
 
-        // 1. Filter No. Telepon: Hanya Angka (0-9) dan Strip (-) pada Modal Create & Edit
-        const PHONE_SELECTOR = '.phone-only-input, input[name="no_telepon"]';
-
-        function cleanPhone(value) {
-            return String(value || '').replace(/[^0-9-]/g, '');
-        }
-
-        document.querySelectorAll(PHONE_SELECTOR).forEach(function (input) {
-            input.value = cleanPhone(input.value);
-        });
-
+        // 1. Blokir ketikan selain angka/strip & blokir jika sudah mencapai batas digit negara
         document.addEventListener('keydown', function (e) {
             const target = e.target;
             if (!target || !target.matches(PHONE_SELECTOR)) return;
@@ -861,6 +931,16 @@
 
             if (!/^[0-9-]$/.test(e.key)) {
                 e.preventDefault();
+                return;
+            }
+
+            if (/^[0-9]$/.test(e.key)) {
+                const maxDigits = getPhoneMaxDigits(target);
+                const selectedText = target.value.slice(target.selectionStart, target.selectionEnd);
+                const currentDigits = target.value.replace(/[^0-9]/g, '').length - selectedText.replace(/[^0-9]/g, '').length;
+                if (currentDigits >= maxDigits) {
+                    e.preventDefault();
+                }
             }
         });
 
@@ -877,7 +957,8 @@
             const target = e.target;
             if (!target || !target.matches(PHONE_SELECTOR)) return;
 
-            const cleaned = cleanPhone(target.value);
+            const maxDigits = getPhoneMaxDigits(target);
+            const cleaned = cleanPhone(target.value, maxDigits);
             if (target.value !== cleaned) {
                 target.value = cleaned;
             }
@@ -889,7 +970,7 @@
             if (!form) return;
 
             form.querySelectorAll(PHONE_SELECTOR).forEach(function (input) {
-                input.value = cleanPhone(input.value);
+                input.value = cleanPhone(input.value, getPhoneMaxDigits(input));
             });
 
             const submitBtn = form.querySelector('.btn-submit-author');
@@ -958,6 +1039,7 @@
                 }
                 if (newModalsContainer && modalsContainer) {
                     modalsContainer.innerHTML = newModalsContainer.innerHTML;
+                    document.querySelectorAll('.country-phone-group').forEach(syncPhoneLimitUI);
                 }
                 if (newTotalInfo && totalInfo) {
                     totalInfo.innerHTML = newTotalInfo.innerHTML;

@@ -160,7 +160,7 @@ class BookController extends Controller
         $currentYear = (int) date('Y');
 
         $validated = $request->validate([
-            'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
+            'publisher_id'     => ['nullable', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
@@ -175,7 +175,6 @@ class BookController extends Controller
             'category_ids'     => ['required', 'array', 'min:1'],
             'category_ids.*'   => [Rule::exists('categories', 'id')->whereNull('deleted_at')],
         ], [
-            'publisher_id.required'   => 'Penerbit buku wajib dipilih.',
             'publisher_id.exists'     => 'Penerbit yang dipilih tidak valid.',
             'title.required'          => 'Judul buku wajib diisi.',
             'title.max'               => 'Judul buku maksimal 200 karakter.',
@@ -206,7 +205,7 @@ class BookController extends Controller
                 }
 
                 $book = Book::create([
-                    'publisher_id'     => $validated['publisher_id'],
+                    'publisher_id'     => $validated['publisher_id'] ?? null,
                     'title'            => trim($validated['title']),
                     'isbn'             => $validated['isbn'] ?? null,
                     'publication_year' => $validated['publication_year'] ?? null,
@@ -325,7 +324,7 @@ class BookController extends Controller
         $currentYear = (int) date('Y');
 
         $validated = $request->validate([
-            'publisher_id'     => ['required', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
+            'publisher_id'     => ['nullable', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
@@ -340,7 +339,6 @@ class BookController extends Controller
             'category_ids'     => ['required', 'array', 'min:1'],
             'category_ids.*'   => [Rule::exists('categories', 'id')->whereNull('deleted_at')],
         ], [
-            'publisher_id.required'   => 'Penerbit buku wajib dipilih.',
             'publisher_id.exists'     => 'Penerbit yang dipilih tidak valid.',
             'title.required'          => 'Judul buku wajib diisi.',
             'title.max'               => 'Judul buku maksimal 200 karakter.',
@@ -372,7 +370,7 @@ class BookController extends Controller
                 }
 
                 $book->update([
-                    'publisher_id'     => $validated['publisher_id'],
+                    'publisher_id'     => $validated['publisher_id'] ?? null,
                     'title'            => trim($validated['title']),
                     'isbn'             => $validated['isbn'] ?? null,
                     'publication_year' => $validated['publication_year'] ?? null,

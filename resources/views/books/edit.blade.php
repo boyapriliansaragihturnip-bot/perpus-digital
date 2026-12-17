@@ -384,7 +384,7 @@
                     </span>
                     <div>
                         <h6 class="fw-bold text-dark mb-0">Informasi Bibliografi Buku</h6>
-                        <small class="text-muted">Perbarui judul, ISBN, penerbit, tahun terbit (maksimal {{ $currentYear }}), penulis, dan kategori</small>
+                        <small class="text-muted">Perbarui judul, ISBN, penerbit (opsional), tahun terbit (maksimal {{ $currentYear }}), penulis, dan kategori</small>
                     </div>
                 </div>
 
@@ -420,11 +420,11 @@
 
                         <div class="col-md-5">
                             <label for="publisher_id" class="form-label small fw-semibold text-dark">
-                                Penerbit <span class="text-danger">*</span>
+                                Penerbit <span class="text-muted fw-normal">(Opsional)</span>
                             </label>
                             <select name="publisher_id" id="publisher_id"
-                                    class="form-select select2-publisher @error('publisher_id') is-invalid @enderror" required>
-                                <option value="">-- Pilih Penerbit --</option>
+                                    class="form-select select2-publisher @error('publisher_id') is-invalid @enderror">
+                                <option value="">-- Tanpa Penerbit (Opsional) --</option>
                                 @foreach ($publishers as $publisher)
                                     <option value="{{ $publisher->id }}"
                                         {{ (string) old('publisher_id', $book->publisher_id) === (string) $publisher->id ? 'selected' : '' }}>
@@ -547,12 +547,12 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 0. Inisialisasi Select2 untuk Penerbit (langsung cari & pilih dalam satu dropdown)
+    // 0. Inisialisasi Select2 untuk Penerbit (opsional, langsung cari & pilih)
     if (window.jQuery && $.fn.select2) {
         $('#publisher_id').select2({
             theme: 'bootstrap-5',
             width: '100%',
-            placeholder: '-- Pilih atau cari penerbit --',
+            placeholder: '-- Tanpa Penerbit (Opsional) --',
             allowClear: true,
             language: {
                 noResults: function () {
