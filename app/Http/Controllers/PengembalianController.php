@@ -293,6 +293,146 @@ class PengembalianController extends Controller
         return view('pengembalian.show', compact('pengembalian'));
     }
 
+    // Menampilkan form koreksi pengembalian & penyesuaian denda
+    public function koreksi(Pengembalian $pengembalian)
+    {
+        $pengembalian->load([
+            'peminjaman.member.user',
+            'petugas',
+            'details.detailPeminjaman',
+            'details.exemplar.book',
+            'details.denda',
+        ]);
+
+        return view('pengembalian.koreksi', compact('pengembalian'));
+    }
+
+    // Menyimpan hasil koreksi pengembalian beserta skenario dana kelebihan/kekurangan
+    public function updateKoreksi(Request $request, Pengembalian $pengembalian)
+    {
+        $validated = $request->validate([
+            'catatan_koreksi' => 'required|string|max:500',
+            'items' => 'required|array|min:1',
+            'items.*.detail_pengembalian_id' => 'required|exists:detail_pengembalian,id',
+            'items.*.kondisi_kembali' => 'required|in:dikembalikan baik,dikembalikan rusak,dinyatakan hilang',
+            'items.*.denda_kondisi_baru' => 'nullable|numeric|min:0',
+            'items.*.notes' => 'nullable|string',
+        ], [
+            'catatan_koreksi.required' => 'Alasan / catatan koreksi wajib diisi.',
+        ]);
+
+        try {
+            DB::transaction(function () use ($validated, $pengembalian) {
+                $pengembalian->load(['details.detailPeminjaman', 'details.exemplar.book', 'details.denda']);
+                $affectedBookIds = [];
+
+                foreach ($validated['items'] as $itemInput) {
+                    $detailKembali = $pengembalian->details->firstWhere('id', (int) $itemInput['detail_pengembalian_id']);
+                    if (!$detailKembali) {
+                        continue;
+                    }
+
+                    $kondisiBaru = $itemInput['kondisi_kembali'];
+                    $dendaBaru = $kondisiBaru === 'dikembalikan baik'
+                        ? 0
+                        : (float) ($itemInput['denda_kondisi_baru'] ?? 0);
+
+                    // 1. Update detail pengembalian, detail peminjaman, & kondisi eksemplar
+                    $detailKembali->update([
+                        'kondisi_kembali' => $kondisiBaru,
+                        'notes' => $itemInput['notes'] ?? $detailKembali->notes,
+                    ]);
+
+                    $exemplar = $detailKembali->exemplar;
+                    $detailPinjam = $detailKembali->detailPeminjaman;
+
+                    if ($kondisiBaru === 'dikembalikan baik') {
+                        $detailPinjam?->update(['status' => 'dikembalikan']);
+                        $exemplar?->update(['status' => 'available', 'book_condition' => 'Baik']);
+                    } elseif ($kondisiBaru === 'dikembalikan rusak') {
+                        $detailPinjam?->update(['status' => 'rusak']);
+                        $exemplar?->update(['status' => 'maintenance', 'book_condition' => 'Rusak']);
+                    } else {
+                        $detailPinjam?->update(['status' => 'hilang']);
+                        $exemplar?->update(['status' => 'lost', 'book_condition' => 'Hilang']);
+                    }
+
+                    if ($exemplar) {
+                        $affectedBookIds[] = $exemplar->book_id;
+                    }
+
+                    // 2. Cari denda kondisi yang ada (buku_rusak / buku_hilang)
+                    $dendaKondisi = $detailKembali->denda
+                        ->whereIn('jenis_denda', ['buku_rusak', 'buku_hilang'])
+                        ->first();
+
+                    $jenisBaru = $kondisiBaru === 'dinyatakan hilang' ? 'buku_hilang' : 'buku_rusak';
+
+                    if ($dendaKondisi) {
+                        $totalDibayar = (float) $dendaKondisi->jumlah_dibayar;
+                        $selisih = $totalDibayar - $dendaBaru; // > 0 kelebihan, < 0 kekurangan
+
+                        if ($selisih > 0) {
+                            // SKENARIO DANA KELEBIHAN (misal: Hilang 100rb lunas -> Rusak 20rb = lebih 80rb)
+                            $statusDana = 'kelebihan';
+                            $danaDiselesaikan = false;
+                            $statusPembayaran = 'lunas';
+                        } elseif ($selisih < 0) {
+                            // SKENARIO DANA KEKURANGAN (misal: Rusak 20rb lunas -> Hilang 100rb = kurang 80rb)
+                            $statusDana = 'kekurangan';
+                            $danaDiselesaikan = false;
+                            $statusPembayaran = $totalDibayar > 0 ? 'sebagian' : 'belum_dibayar';
+                        } else {
+                            $statusDana = 'normal';
+                            $danaDiselesaikan = true;
+                            $statusPembayaran = ($dendaBaru === 0 || $totalDibayar >= $dendaBaru) ? 'lunas' : 'belum_dibayar';
+                        }
+
+                        $dendaKondisi->update([
+                            'jenis_denda' => $kondisiBaru === 'dikembalikan baik' ? $dendaKondisi->jenis_denda : $jenisBaru,
+                            'jumlah_denda' => $dendaBaru,
+                            'selisih_dana' => $selisih,
+                            'status_dana' => $statusDana,
+                            'dana_diselesaikan' => $danaDiselesaikan,
+                            'status_pembayaran' => $statusPembayaran,
+                            'catatan_koreksi' => $validated['catatan_koreksi'],
+                            'dikoreksi_oleh' => Auth::id(),
+                            'dikoreksi_at' => now(),
+                        ]);
+                    } elseif ($dendaBaru > 0 && in_array($kondisiBaru, ['dikembalikan rusak', 'dinyatakan hilang'], true)) {
+                        // Jika sebelumnya Baik (belum ada denda kondisi), buat tagihan baru sebagai kekurangan
+                        Denda::create([
+                            'detail_pengembalian_id' => $detailKembali->id,
+                            'jenis_denda' => $jenisBaru,
+                            'jumlah_denda' => $dendaBaru,
+                            'jumlah_dibayar' => 0,
+                            'selisih_dana' => -$dendaBaru,
+                            'status_dana' => 'kekurangan',
+                            'dana_diselesaikan' => false,
+                            'status_pembayaran' => 'belum_dibayar',
+                            'catatan_koreksi' => $validated['catatan_koreksi'],
+                            'dikoreksi_oleh' => Auth::id(),
+                            'dikoreksi_at' => now(),
+                        ]);
+                    }
+                }
+
+                $pengembalian->update([
+                    'catatan' => trim(($pengembalian->catatan ? $pengembalian->catatan . ' | ' : '') . 'Koreksi: ' . $validated['catatan_koreksi']),
+                ]);
+
+                foreach (array_unique($affectedBookIds) as $bookId) {
+                    $this->syncBookStock($bookId);
+                }
+            });
+
+            return redirect()->route('pengembalian.show', $pengembalian->id)
+                ->with('success', 'Data pengembalian berhasil dikoreksi dan selisih denda telah diperbarui.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Gagal mengoreksi pengembalian: ' . $e->getMessage());
+        }
+    }
+    
     private function syncBookStock(int $bookId): void
     {
         $book = Book::find($bookId);

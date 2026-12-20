@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Kartu Utama Formal */
     .formal-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -40,7 +39,6 @@
         flex-shrink: 0;
     }
 
-    /* Filter Group */
     .filter-group .form-select {
         border-color: #cbd5e1;
         border-radius: 0.6rem;
@@ -51,7 +49,6 @@
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
@@ -78,7 +75,6 @@
         border-bottom: none;
     }
 
-    /* Badge Kode Referensi & Eksemplar */
     .ref-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #eff6ff;
@@ -103,7 +99,6 @@
         display: inline-block;
     }
 
-    /* Badge Jenis Denda */
     .fine-type-pill {
         background-color: #f8fafc;
         color: #334155;
@@ -116,7 +111,6 @@
         display: inline-block;
     }
 
-    /* Soft Status Pills */
     .status-pill {
         padding: 0.34rem 0.75rem;
         border-radius: 2rem;
@@ -142,13 +136,11 @@
         border: 1px solid #fecaca;
     }
 
-    /* Tabular Figures untuk Angka Rupiah */
     .currency-cell {
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
-    /* Modal Formal */
     .modal-formal .modal-content {
         border: none;
         border-radius: 1rem;
@@ -171,7 +163,6 @@
         box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -181,7 +172,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -196,9 +186,6 @@
         animation: fadeSlideUp 0.4s ease forwards;
     }
 
-    /* ==========================================================================
-       MOBILE UI & UX ENHANCEMENT (< 768px)
-       ========================================================================== */
     @media (max-width: 767.98px) {
         .formal-card-header {
             padding: 1rem !important;
@@ -207,7 +194,6 @@
             gap: 0.85rem !important;
         }
 
-        /* Filter Bar Rapi di HP */
         .filter-group {
             width: 100% !important;
             display: flex !important;
@@ -241,7 +227,6 @@
             justify-content: center;
         }
 
-        /* Tabel Ringkas Tanpa Geser Samping */
         .table-formal thead th,
         .table-formal tbody td {
             padding: 0.75rem 0.75rem !important;
@@ -258,7 +243,6 @@
             font-size: 0.68rem;
         }
 
-        /* Box Ringkasan Tagihan di Mobile */
         .mobile-fine-summary {
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -268,16 +252,15 @@
             font-size: 0.74rem;
         }
 
-        /* Kolom Aksi Seragam di Sisi Kanan */
         .table-formal tbody td:last-child {
             vertical-align: top !important;
             padding-top: 0.8rem !important;
-            width: 92px !important;
+            width: 112px !important;
         }
         .table-formal tbody td:last-child .btn {
             width: 100%;
             padding: 0.36rem 0.5rem !important;
-            font-size: 0.75rem !important;
+            font-size: 0.74rem !important;
             border-radius: 0.5rem !important;
             display: inline-flex;
             align-items: center;
@@ -285,7 +268,6 @@
             gap: 0.25rem;
         }
 
-        /* Pagination Rapi di Tengah */
         .formal-card > .bg-light.border-top {
             flex-direction: column !important;
             text-align: center !important;
@@ -303,7 +285,6 @@
             border-radius: 0.45rem !important;
         }
 
-        /* Modal & Tombol Modal Sejajar 50:50 */
         .modal-dialog {
             margin: 0.75rem !important;
         }
@@ -321,6 +302,20 @@
 @endpush
 
 @section('content')
+@if (session('success'))
+    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>{{ session('success') }}</div>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>{{ session('error') }}</div>
+    </div>
+@endif
+
 <div class="formal-card animate-section">
     {{-- Header Kartu & Filter --}}
     <div class="formal-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
@@ -375,13 +370,13 @@
                     <th class="text-end d-none d-xl-table-cell">Sudah Dibayar</th>
                     <th class="text-end d-none d-md-table-cell">Sisa Tagihan</th>
                     <th class="text-center d-none d-md-table-cell">Status</th>
-                    <th class="text-end" style="width: 130px;">Aksi</th>
+                    <th class="text-end" style="width: 155px;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($dendaList as $denda)
                     @php
-                        $sisa = $denda->jumlah_denda - $denda->jumlah_dibayar;
+                        $sisa = max(0, $denda->jumlah_denda - $denda->jumlah_dibayar);
                         $memberName = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
                         $kodePinjam = $denda->detailPengembalian->pengembalian->peminjaman->kode_peminjaman ?? '-';
                         $bookTitle = $denda->detailPengembalian->exemplar->book->title ?? '-';
@@ -393,7 +388,6 @@
                             <div class="d-flex flex-wrap align-items-center gap-1">
                                 <span class="ref-code-badge ref-code-badge-sm">Ref: {{ $kodePinjam }}</span>
 
-                                {{-- Status & Jenis Denda khusus layar < 768px --}}
                                 <span class="fine-type-pill fine-type-pill-sm text-uppercase d-md-none">
                                     {{ str_replace('_', ' ', $denda->jenis_denda) }}
                                 </span>
@@ -414,7 +408,27 @@
                                 </span>
                             </div>
 
-                            {{-- Judul Buku & Kode Eksemplar ringkas (< 992px) --}}
+                            {{-- Notifikasi Dana Kelebihan / Dana Kekurangan Hasil Koreksi --}}
+                            @if ($denda->status_dana === 'kelebihan' && !$denda->dana_diselesaikan)
+                                <div class="alert alert-info py-1 px-2 small mt-2 mb-0 rounded-3">
+                                    <i class="bi bi-info-circle-fill me-1"></i>
+                                    <strong>Dana Kelebihan: Rp {{ number_format(abs($denda->selisih_dana), 0, ',', '.') }}</strong>
+                                    <span class="d-block">Status tetap <strong>Lunas</strong>. Kelebihan dana akan dikembalikan ke anggota.</span>
+                                    @if ($denda->catatan_koreksi)
+                                        <span class="d-block text-muted">Catatan: {{ $denda->catatan_koreksi }}</span>
+                                    @endif
+                                </div>
+                            @elseif ($denda->status_dana === 'kekurangan' && !$denda->dana_diselesaikan)
+                                <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 rounded-3">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                    <strong>Dana Kekurangan: Rp {{ number_format(abs($denda->selisih_dana), 0, ',', '.') }}</strong>
+                                    <span class="d-block">Kekurangan bayar hasil koreksi yang perlu dilunasi anggota.</span>
+                                    @if ($denda->catatan_koreksi)
+                                        <span class="d-block text-muted">Catatan: {{ $denda->catatan_koreksi }}</span>
+                                    @endif
+                                </div>
+                            @endif
+
                             <div class="mt-2 d-lg-none small">
                                 <span class="text-dark fw-medium"><i class="bi bi-book text-primary me-1"></i>{{ $bookTitle }}</span>
                                 @if (!empty($copyCode))
@@ -422,7 +436,6 @@
                                 @endif
                             </div>
 
-                            {{-- Rincian Nominal Denda ringkas (< 768px) --}}
                             <div class="mobile-fine-summary d-md-none currency-cell">
                                 <div class="d-flex justify-content-between text-muted">
                                     <span>Total Denda:</span>
@@ -476,17 +489,28 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            @if ($denda->status_pembayaran !== 'lunas')
+                            @if ($denda->status_dana === 'kelebihan' && !$denda->dana_diselesaikan)
+                                @php
+                                    $nominalKelebihan = number_format(abs($denda->selisih_dana), 0, ',', '.');
+                                @endphp
+                                <form action="{{ route('denda.selesaikanKelebihan', $denda->id) }}" method="POST"
+                                      onsubmit="return confirm('Tandai dana kelebihan sebesar Rp {{ $nominalKelebihan }} sudah dikembalikan ke anggota?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-info text-white btn-smooth px-2 fw-semibold shadow-sm">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan Dana
+                                    </button>
+                                </form>
+                            @elseif ($denda->status_pembayaran !== 'lunas')
                                 <button type="button" class="btn btn-sm btn-primary btn-smooth px-3 fw-semibold shadow-sm"
                                         data-bs-toggle="modal" data-bs-target="#bayarDendaModal{{ $denda->id }}">
-                                    <i class="bi bi-cash me-1"></i> Bayar
+                                    <i class="bi bi-cash me-1"></i> {{ $denda->status_dana === 'kekurangan' ? 'Bayar Kurang' : 'Bayar' }}
                                 </button>
                             @else
                                 <span class="text-success small fw-semibold d-inline-flex align-items-center justify-content-end gap-1 w-100">
                                     <i class="bi bi-check-all fs-5"></i> Selesai
                                 </span>
                             @endif
-                        </td>
+                            </td>
                     </tr>
                 @empty
                     <tr>
@@ -510,7 +534,6 @@
         </table>
     </div>
 
-    {{-- Pagination --}}
     @if ($dendaList->hasPages())
         <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
             <small class="text-muted">
@@ -523,11 +546,11 @@
     @endif
 </div>
 
-{{-- Modal Pembayaran Denda (Validasi Penuh dari Controller) --}}
+{{-- Modal Pembayaran Denda --}}
 @foreach ($dendaList as $denda)
     @if ($denda->status_pembayaran !== 'lunas')
         @php
-            $sisaModal = $denda->jumlah_denda - $denda->jumlah_dibayar;
+            $sisaModal = max(0, $denda->jumlah_denda - $denda->jumlah_dibayar);
             $memberNameModal = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
             $bookTitleModal = $denda->detailPengembalian->exemplar->book->title ?? '-';
             $isBayarError = old('_modal') === 'bayar_' . $denda->id;
@@ -539,7 +562,7 @@
                     @csrf
                     <div class="modal-header bg-primary text-white py-3">
                         <h5 class="modal-title fs-6 fw-bold">
-                            <i class="bi bi-wallet2 me-2"></i>Proses Pembayaran Denda
+                            <i class="bi bi-wallet2 me-2"></i>{{ $denda->status_dana === 'kekurangan' ? 'Pelunasan Dana Kekurangan' : 'Proses Pembayaran Denda' }}
                         </h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -614,7 +637,6 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Pintasan tombol nominal pembayaran (50% / Lunas)
         document.querySelectorAll('.btn-preset-pay').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const input = document.querySelector(this.getAttribute('data-target'));
@@ -625,7 +647,6 @@
             });
         });
 
-        // Buka kembali modal pembayaran denda jika terdapat error validasi dari controller
         document.querySelectorAll('.auto-open-modal').forEach(function (modalEl) {
             if (modalEl.getAttribute('data-auto-open') === '1') {
                 new bootstrap.Modal(modalEl).show();

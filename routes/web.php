@@ -116,8 +116,13 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
             // Master Data
+            Route::delete('/authors/bulk-destroy', [AuthorController::class, 'bulkDestroy'])->name('authors.bulkDestroy');
             Route::resource('authors', AuthorController::class)->except(['create', 'show', 'edit']);
+
+            Route::delete('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulkDestroy');
             Route::resource('categories', CategoryController::class)->except(['create', 'show', 'edit']);
+
+            Route::delete('/publishers/bulk-destroy', [PublisherController::class, 'bulkDestroy'])->name('publishers.bulkDestroy');
             Route::resource('publishers', PublisherController::class)->except(['create', 'show', 'edit']);
 
             // Manajemen Data Buku & Halaman Khusus Kelola Eksemplar
@@ -135,19 +140,26 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
             // Proses CRUD Unit Eksemplar (dipanggil dari halaman books.exemplars)
             Route::get('/exemplars', fn () => redirect()->route('books.index'))->name('exemplars.index');
             Route::post('/exemplars', [ExemplarBookController::class, 'store'])->name('exemplars.store');
+            Route::delete('/exemplars/bulk-destroy', [ExemplarBookController::class, 'bulkDestroy'])->name('exemplars.bulkDestroy');
             Route::put('/exemplars/{exemplar}', [ExemplarBookController::class, 'update'])->name('exemplars.update');
             Route::delete('/exemplars/{exemplar}', [ExemplarBookController::class, 'destroy'])->name('exemplars.destroy');
 
             // Data Anggota
             Route::resource('members', MemberController::class);
 
-            // Sirkulasi Peminjaman, Pengembalian & Denda
+            // Sirkulasi Peminjaman, Koreksi, Pengembalian & Denda
             Route::get('/peminjaman/create', [PeminjamanController::class, 'create'])->name('peminjaman.create');
             Route::post('/peminjaman', [PeminjamanController::class, 'store'])->name('peminjaman.store');
+            Route::get('/peminjaman/{peminjaman}/koreksi', [PeminjamanController::class, 'koreksi'])->name('peminjaman.koreksi');
+            Route::put('/peminjaman/{peminjaman}/koreksi', [PeminjamanController::class, 'updateKoreksi'])->name('peminjaman.updateKoreksi');
+
             Route::resource('pengembalian', PengembalianController::class)->only(['index', 'create', 'store', 'show']);
+            Route::get('/pengembalian/{pengembalian}/koreksi', [PengembalianController::class, 'koreksi'])->name('pengembalian.koreksi');
+            Route::put('/pengembalian/{pengembalian}/koreksi', [PengembalianController::class, 'updateKoreksi'])->name('pengembalian.updateKoreksi');
 
             Route::get('/denda', [DendaController::class, 'index'])->name('denda.index');
             Route::post('/denda/{denda}/bayar', [DendaController::class, 'bayar'])->name('denda.bayar');
+            Route::post('/denda/{denda}/selesaikan-kelebihan', [DendaController::class, 'selesaikanKelebihan'])->name('denda.selesaikanKelebihan');
         });
 
     // =========================================================================

@@ -370,7 +370,7 @@
         .table-formal tbody td:last-child {
             vertical-align: top !important;
             padding-top: 0.8rem !important;
-            width: 96px !important;
+            width: 105px !important;
         }
         .table-formal tbody td:last-child .action-btn-group {
             width: 100%;
@@ -414,11 +414,18 @@
     $isStaff = in_array(Auth::user()->role->name_role ?? '', ['admin', 'petugas']);
 @endphp
 
-{{-- Notifikasi Sukses --}}
+{{-- Notifikasi Sukses / Error --}}
 @if (session('success'))
     <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
         <i class="bi bi-check-circle-fill fs-5"></i>
         <div>{{ session('success') }}</div>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>{{ session('error') }}</div>
     </div>
 @endif
 
@@ -472,7 +479,7 @@
         </div>
     </div>
 
-    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian / Filter) --}}
+    {{-- Kontainer Tabel & Pagination --}}
     <div id="peminjamanTableWrapper">
         <div class="table-responsive">
             <table class="table table-formal align-middle mb-0">
@@ -485,7 +492,7 @@
                         <th class="d-none d-lg-table-cell">Item Buku</th>
                         <th class="d-none d-xl-table-cell">Petugas</th>
                         <th class="d-none d-md-table-cell">Status</th>
-                        <th class="text-end" style="width: 190px;">Aksi</th>
+                        <th class="text-end" style="width: 265px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -580,6 +587,9 @@
                                         <i class="bi bi-eye me-1"></i> Detail
                                     </a>
                                     @if ($isStaff && $trx->status === 'aktif')
+                                        <a href="{{ route('peminjaman.koreksi', $trx->id) }}" class="btn btn-sm btn-outline-warning text-dark btn-smooth px-2" title="Koreksi Peminjaman">
+                                            <i class="bi bi-pencil-square me-1"></i> Koreksi
+                                        </a>
                                         <a href="{{ route('pengembalian.create', ['peminjaman_id' => $trx->id]) }}" class="btn btn-sm btn-success btn-smooth px-2 fw-semibold" title="Proses Pengembalian">
                                             <i class="bi bi-arrow-return-left me-1"></i> Kembali
                                         </a>

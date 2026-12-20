@@ -45,6 +45,7 @@
         display: flex;
         align-items: center;
         gap: 0.65rem;
+        flex-wrap: wrap;
     }
 
     .category-search-form {
@@ -134,7 +135,8 @@
         margin: 0 0.15rem;
     }
 
-    .btn-add-category {
+    .btn-add-category,
+    .btn-bulk-delete-category {
         white-space: nowrap;
         padding: 0.45rem 1rem;
     }
@@ -166,7 +168,8 @@
 
     @media (max-width: 575.98px) {
         .category-search-form,
-        .btn-add-category {
+        .btn-add-category,
+        .btn-bulk-delete-category {
             width: 100%;
         }
     }
@@ -194,8 +197,20 @@
     .table-formal tbody tr:hover {
         background-color: #f8fafc;
     }
+    .table-formal tbody tr.row-selected {
+        background-color: #fef2f2;
+    }
+    .table-formal tbody tr.row-selected:hover {
+        background-color: #fee2e2;
+    }
     .table-formal tbody tr:last-child td {
         border-bottom: none;
+    }
+
+    .form-check-input.category-cb {
+        width: 1.05rem;
+        height: 1.05rem;
+        cursor: pointer;
     }
 
     /* Pill Kategori */
@@ -235,7 +250,7 @@
         transition: var(--smooth-transition);
         font-weight: 500;
     }
-    .btn-smooth:hover {
+    .btn-smooth:hover:not(:disabled) {
         transform: translateY(-1px);
     }
 
@@ -290,6 +305,13 @@
         </div>
 
         <div class="header-actions-toolbar">
+            {{-- Tombol Hapus Terpilih (muncul otomatis saat ada ceklis) --}}
+            <button type="button" id="btnBulkDeleteCategory"
+                    class="btn btn-danger btn-sm btn-smooth btn-bulk-delete-category fw-semibold shadow-sm d-none"
+                    data-bs-toggle="modal" data-bs-target="#bulkDeleteCategoryModal">
+                <i class="bi bi-trash3 me-1"></i> Hapus Terpilih (<span id="selectedCategoryCount">0</span>)
+            </button>
+
             <form action="{{ route('categories.index') }}" method="GET" id="categorySearchForm" class="category-search-form">
                 <div class="live-search-box">
                     <span class="search-prefix">
@@ -324,6 +346,9 @@
             <table class="table table-formal align-middle mb-0">
                 <thead>
                     <tr>
+                        <th style="width: 48px;" class="text-center">
+                            <input type="checkbox" class="form-check-input category-cb" id="checkAllCategories" title="Pilih Semua">
+                        </th>
                         <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
                         <th>Nama Kategori</th>
                         <th class="d-none d-md-table-cell">Ditambahkan Pada</th>
@@ -333,6 +358,13 @@
                 <tbody>
                     @forelse ($categories as $index => $category)
                         <tr>
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input category-cb category-row-checkbox"
+                                       value="{{ $category->id }}"
+                                       data-name="{{ $category->nama_kategori }}"
+                                       title="Pilih {{ $category->nama_kategori }}">
+                            </td>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $categories->firstItem() + $index }}</td>
                             <td>
                                 <span class="category-pill">
@@ -369,7 +401,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center py-5 text-muted">
+                            <td colspan="5" class="text-center py-5 text-muted">
                                 <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
                                     <i class="bi bi-tags text-secondary fs-3"></i>
                                 </div>
@@ -408,6 +440,38 @@
     </div>
 </div>
 
+{{-- Modal Konfirmasi Hapus Banyak Kategori --}}
+<div class="modal fade modal-formal" id="bulkDeleteCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('categories.bulkDestroy') }}" method="POST" id="bulkDeleteCategoryForm"
+              class="modal-content category-submit-form">
+            @csrf
+            @method('DELETE')
+            <div id="bulkDeleteCategoryInputs"></div>
+
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <h5 class="modal-title fs-6 fw-bold">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Hapus Kategori Terpilih
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <p class="mb-2 text-dark">
+                    Anda yakin ingin menghapus <strong id="bulkDeleteCategoryModalCount" class="text-danger">0</strong> data kategori berikut?
+                </p>
+                <div class="d-flex flex-wrap gap-1 p-2 bg-light border rounded-3"
+                     id="bulkDeleteCategoryPreview" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer bg-light border-top-0 px-4 py-3">
+                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger btn-smooth px-4 fw-semibold btn-submit-category">
+                    <i class="bi bi-trash3 me-1"></i> Ya, Hapus Semua
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- Kontainer Modal Edit Kategori --}}
 <div id="categoryEditModalsContainer">
     @foreach ($categories as $category)
@@ -417,7 +481,7 @@
     <div class="modal fade modal-formal auto-open-modal" id="editCategoryModal{{ $category->id }}" tabindex="-1" aria-hidden="true"
          data-auto-open="{{ $isEditError ? '1' : '0' }}">
         <div class="modal-dialog modal-dialog-centered">
-            <form action="{{ route('categories.update', $category->id) }}" method="POST" class="modal-content" novalidate>
+            <form action="{{ route('categories.update', $category->id) }}" method="POST" class="modal-content category-submit-form" novalidate>
                 @csrf
                 @method('PUT')
                 <div class="modal-header bg-light border-bottom py-3">
@@ -442,7 +506,7 @@
                 </div>
                 <div class="modal-footer bg-light border-top-0 px-4 py-3">
                     <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
+                    <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold btn-submit-category">
                         <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
                     </button>
                 </div>
@@ -459,7 +523,7 @@
 <div class="modal fade modal-formal auto-open-modal" id="addCategoryModal" tabindex="-1" aria-hidden="true"
      data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="{{ route('categories.store') }}" method="POST" class="modal-content" novalidate>
+        <form action="{{ route('categories.store') }}" method="POST" class="modal-content category-submit-form" novalidate>
             @csrf
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -484,7 +548,7 @@
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
                 <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm">
+                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold shadow-sm btn-submit-category">
                     <i class="bi bi-check2-circle me-1"></i> Simpan
                 </button>
             </div>
@@ -502,6 +566,92 @@
             }
         });
 
+        // Fitur Pilih Banyak & Hapus Massal Kategori (Event Delegation agar kompatibel dengan AJAX Live Search)
+        const btnBulkDelete = document.getElementById('btnBulkDeleteCategory');
+        const selectedCountEl = document.getElementById('selectedCategoryCount');
+        const modalCountEl = document.getElementById('bulkDeleteCategoryModalCount');
+        const previewEl = document.getElementById('bulkDeleteCategoryPreview');
+        const inputsEl = document.getElementById('bulkDeleteCategoryInputs');
+
+        function syncCategoryBulkUI() {
+            const checkAll = document.getElementById('checkAllCategories');
+            const rowCheckboxes = Array.from(document.querySelectorAll('.category-row-checkbox'));
+            const checkedBoxes = rowCheckboxes.filter(cb => cb.checked);
+            const count = checkedBoxes.length;
+
+            if (selectedCountEl) selectedCountEl.textContent = count;
+            if (btnBulkDelete) btnBulkDelete.classList.toggle('d-none', count === 0);
+
+            rowCheckboxes.forEach(cb => {
+                const tr = cb.closest('tr');
+                if (tr) tr.classList.toggle('row-selected', cb.checked);
+            });
+
+            if (checkAll) {
+                if (rowCheckboxes.length === 0) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    checkAll.disabled = true;
+                } else {
+                    checkAll.disabled = false;
+                    checkAll.checked = count === rowCheckboxes.length;
+                    checkAll.indeterminate = count > 0 && count < rowCheckboxes.length;
+                }
+            }
+
+            if (modalCountEl) modalCountEl.textContent = count;
+            if (inputsEl) {
+                inputsEl.innerHTML = '';
+                checkedBoxes.forEach(cb => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = cb.value;
+                    inputsEl.appendChild(input);
+                });
+            }
+            if (previewEl) {
+                previewEl.innerHTML = checkedBoxes
+                    .map(cb => `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">${cb.dataset.name || cb.value}</span>`)
+                    .join('');
+            }
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.id === 'checkAllCategories') {
+                const isChecked = e.target.checked;
+                document.querySelectorAll('.category-row-checkbox').forEach(cb => {
+                    cb.checked = isChecked;
+                });
+                syncCategoryBulkUI();
+                return;
+            }
+
+            if (e.target && e.target.classList.contains('category-row-checkbox')) {
+                syncCategoryBulkUI();
+            }
+        });
+
+        syncCategoryBulkUI();
+
+        // Anti-Spam Submit pada Modal Create, Edit & Hapus Massal Kategori
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.category-submit-form');
+            if (!form) return;
+
+            const submitBtn = form.querySelector('.btn-submit-category');
+            if (submitBtn) {
+                if (submitBtn.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                submitBtn.dataset.submitting = '1';
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Memproses...';
+            }
+        });
+
+        // Live Search & AJAX Pagination
         const searchForm = document.getElementById('categorySearchForm');
         const searchInput = document.getElementById('categorySearchInput');
         const btnClear = document.getElementById('btnClearSearch');
@@ -560,6 +710,7 @@
                     totalInfo.innerHTML = newTotalInfo.innerHTML;
                 }
 
+                syncCategoryBulkUI();
                 window.history.replaceState({}, '', url);
             })
             .catch(function (err) {

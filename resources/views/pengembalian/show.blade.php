@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Tombol Kembali & Aksi Atas */
     .btn-back-formal {
         border-radius: 0.65rem;
         border: 1px solid var(--lib-border);
@@ -30,7 +29,6 @@
         transform: translateX(-3px);
     }
 
-    /* Kartu Formal */
     .detail-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -55,7 +53,6 @@
         font-size: 1.1rem;
     }
 
-    /* Badge Kode Pengembalian */
     .return-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #ecfdf5;
@@ -68,7 +65,6 @@
         letter-spacing: 0.3px;
     }
 
-    /* Metadata Grid Box */
     .meta-item {
         background-color: var(--lib-bg-subtle);
         border: 1px solid #f1f5f9;
@@ -95,7 +91,6 @@
         color: #0f172a;
     }
 
-    /* Link Kode Peminjaman */
     .loan-code-link {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #eff6ff;
@@ -116,7 +111,6 @@
         color: #1e3a8a;
     }
 
-    /* Kode Eksemplar */
     .copy-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #f1f5f9;
@@ -129,7 +123,6 @@
         display: inline-block;
     }
 
-    /* Soft Status Pills */
     .status-pill {
         padding: 0.35rem 0.75rem;
         border-radius: 2rem;
@@ -155,7 +148,6 @@
         border: 1px solid #fecaca;
     }
 
-    /* Item Denda */
     .fine-item-box {
         background-color: #fff1f2;
         border: 1px solid #fecdd3;
@@ -167,7 +159,6 @@
         margin-bottom: 0;
     }
 
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
@@ -191,7 +182,6 @@
         border-bottom: none;
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -201,7 +191,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -216,7 +205,6 @@
         animation: fadeSlideUp 0.4s ease forwards;
     }
 
-    /* Pengaturan Cetak Struk / Bukti */
     @media print {
         .no-print, .sidebar, .navbar, footer {
             display: none !important;
@@ -231,7 +219,6 @@
 
 @section('content')
 @php
-    // Hitung total keseluruhan denda pada transaksi pengembalian ini
     $totalSemuaDenda = 0;
     foreach ($pengembalian->details as $itemDet) {
         foreach ($itemDet->denda as $itemDenda) {
@@ -240,15 +227,34 @@
     }
 @endphp
 
+@if (session('success'))
+    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section no-print">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>{{ session('success') }}</div>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section no-print">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>{{ session('error') }}</div>
+    </div>
+@endif
+
 {{-- Bar Navigasi Atas --}}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 animate-section no-print">
     <a href="{{ route('pengembalian.index') }}" class="btn btn-back-formal btn-sm px-3 py-2 shadow-sm">
         <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Pengembalian
     </a>
 
-    <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm btn-smooth px-3 py-2 bg-white shadow-sm">
-        <i class="bi bi-printer me-1"></i> Cetak Bukti Pengembalian
-    </button>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('pengembalian.koreksi', $pengembalian->id) }}" class="btn btn-outline-warning text-dark btn-sm btn-smooth px-3 py-2 bg-white fw-semibold shadow-sm">
+            <i class="bi bi-pencil-square me-1"></i> Koreksi Pengembalian
+        </a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm btn-smooth px-3 py-2 bg-white shadow-sm">
+            <i class="bi bi-printer me-1"></i> Cetak Bukti Pengembalian
+        </button>
+    </div>
 </div>
 
 {{-- Kartu Informasi Utama Transaksi --}}
@@ -355,7 +361,7 @@
                     <th>Judul Buku</th>
                     <th width="200">Kondisi Kembali</th>
                     <th>Catatan Kondisi</th>
-                    <th width="280">Denda Timbul</th>
+                    <th width="300">Denda Timbul</th>
                 </tr>
             </thead>
             <tbody>
@@ -398,6 +404,18 @@
                                             {{ ucwords(str_replace('_', ' ', $d->status_pembayaran)) }}
                                         </strong>
                                     </div>
+
+                                    @if ($d->status_dana === 'kelebihan' && !$d->dana_diselesaikan)
+                                        <div class="mt-1 px-2 py-1 rounded bg-info bg-opacity-10 border border-info-subtle text-info-emphasis" style="font-size: 0.74rem;">
+                                            <i class="bi bi-info-circle-fill me-1"></i>
+                                            <strong>Dana Kelebihan:</strong> Rp {{ number_format(abs($d->selisih_dana), 0, ',', '.') }} (akan dikembalikan ke anggota)
+                                        </div>
+                                    @elseif ($d->status_dana === 'kekurangan' && !$d->dana_diselesaikan)
+                                        <div class="mt-1 px-2 py-1 rounded bg-warning bg-opacity-15 border border-warning-subtle text-dark" style="font-size: 0.74rem;">
+                                            <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+                                            <strong>Dana Kekurangan:</strong> Rp {{ number_format(abs($d->selisih_dana), 0, ',', '.') }} (perlu dilunasi)
+                                        </div>
+                                    @endif
                                 </div>
                             @empty
                                 <span class="text-muted small fst-italic">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -90,5 +91,29 @@ class CategoryController extends Controller
         $category->delete();
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    // Menghapus banyak data kategori sekaligus (Bulk Soft Delete)
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', Rule::exists('categories', 'id')->whereNull('deleted_at')],
+        ], [
+            'ids.required' => 'Pilih minimal 1 kategori untuk dihapus.',
+            'ids.min'      => 'Pilih minimal 1 kategori untuk dihapus.',
+        ]);
+
+        try {
+            $deletedCount = DB::transaction(function () use ($validated) {
+                return Category::whereIn('id', $validated['ids'])->delete();
+            });
+
+            return redirect()
+                ->route('categories.index')
+                ->with('success', "{$deletedCount} data kategori berhasil dihapus.");
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menghapus kategori terpilih: ' . $e->getMessage());
+        }
     }
 }

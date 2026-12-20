@@ -103,6 +103,18 @@
         box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.42);
     }
 
+    .btn-ui-danger {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        color: #ffffff;
+        border-color: #b91c1c;
+        box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.28);
+    }
+    .btn-ui-danger:hover:not(:disabled) {
+        background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+        color: #ffffff;
+        box-shadow: 0 6px 16px -2px rgba(220, 38, 38, 0.38);
+    }
+
     .btn-ui-soft {
         background-color: #eff6ff;
         color: #1d4ed8;
@@ -321,6 +333,18 @@
         font-size: 0.89rem;
     }
     .table-formal tbody tr:hover { background-color: #f8fafc; }
+    .table-formal tbody tr.row-selected { background-color: #fef2f2; }
+    .table-formal tbody tr.row-selected:hover { background-color: #fee2e2; }
+
+    .form-check-input.exemplar-cb {
+        width: 1.05rem;
+        height: 1.05rem;
+        cursor: pointer;
+    }
+    .form-check-input.exemplar-cb:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+    }
 
     .locked-code-wrapper {
         cursor: not-allowed;
@@ -495,6 +519,13 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+            {{-- Tombol Hapus Terpilih (muncul otomatis saat ada ceklis) --}}
+            <button type="button" id="btnBulkDelete" class="btn-ui btn-ui-sm btn-ui-danger d-none"
+                    data-bs-toggle="modal" data-bs-target="#bulkDeleteExemplarModal">
+                <i class="bi bi-trash3"></i>
+                <span>Hapus Terpilih (<span id="selectedCountBadge">0</span>)</span>
+            </button>
+
             <form action="{{ route('books.exemplars', $book->id) }}#section-eksemplar" method="GET" class="d-flex flex-wrap align-items-center gap-2">
                 <input type="text" name="search" class="form-control form-control-sm filter-control-sm" style="width: 165px;"
                        placeholder="Cari kode..." value="{{ $searchExemplar }}">
@@ -531,6 +562,9 @@
         <table class="table table-formal align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 48px;" class="text-center">
+                        <input type="checkbox" class="form-check-input exemplar-cb" id="checkAllExemplars" title="Pilih Semua">
+                    </th>
                     <th style="width: 55px;">No</th>
                     <th>Kode Eksemplar</th>
                     <th>Lokasi Rak</th>
@@ -541,7 +575,16 @@
             </thead>
             <tbody>
                 @forelse ($exemplars as $index => $ex)
+                    @php $isBorrowed = $ex->status === 'borrowed'; @endphp
                     <tr>
+                        <td class="text-center">
+                            <input type="checkbox"
+                                   class="form-check-input exemplar-cb exemplar-row-checkbox"
+                                   value="{{ $ex->id }}"
+                                   data-code="{{ $ex->copy_code }}"
+                                   {{ $isBorrowed ? 'disabled' : '' }}
+                                   title="{{ $isBorrowed ? 'Sedang dipinjam, tidak dapat dihapus' : 'Pilih ' . $ex->copy_code }}">
+                        </td>
                         <td class="text-muted fw-medium">{{ $exemplars->firstItem() + $index }}</td>
                         <td><span class="copy-code-badge">{{ $ex->copy_code }}</span></td>
                         <td>
@@ -593,7 +636,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
+                        <td colspan="7" class="text-center py-5 text-muted">
                             <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
                                 <i class="bi bi-upc-scan text-secondary fs-4"></i>
                             </div>
@@ -619,6 +662,40 @@
             <div>{{ $exemplars->links('pagination::bootstrap-5') }}</div>
         </div>
     @endif
+</div>
+
+{{-- Modal Konfirmasi Hapus Banyak Eksemplar --}}
+<div class="modal fade" id="bulkDeleteExemplarModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('exemplars.bulkDestroy') }}" method="POST" id="bulkDeleteForm"
+              class="modal-content border-0 shadow-lg rounded-4 overflow-hidden exemplar-submit-form">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="book_id" value="{{ $book->id }}">
+            <div id="bulkDeleteInputs"></div>
+
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Hapus Unit Eksemplar Terpilih</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-2 text-dark">
+                    Anda akan menghapus <strong id="bulkDeleteModalCount" class="text-danger">0</strong> unit eksemplar berikut secara permanen:
+                </p>
+                <div class="d-flex flex-wrap gap-1 p-2 bg-light border rounded-3 mb-3" id="bulkDeleteCodePreview" style="max-height: 150px; overflow-y: auto;"></div>
+                <small class="text-muted d-block">
+                    <i class="bi bi-info-circle me-1"></i>Stok buku akan otomatis disinkronkan ulang setelah penghapusan.
+                </small>
+            </div>
+            <div class="modal-footer bg-light border-top-0 px-4 py-3 gap-2">
+                <button type="button" class="btn-ui btn-ui-back" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn-ui btn-ui-danger btn-submit-exemplar">
+                    <i class="bi bi-trash3"></i>
+                    <span>Ya, Hapus Semua</span>
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 {{-- Modal Edit Unit Eksemplar --}}
@@ -806,7 +883,71 @@
             renderCodePreview();
         }
 
-        // Anti-Spam Submit pada Modal Tambah & Edit Eksemplar
+        // Fitur Pilih Banyak & Hapus Massal Eksemplar
+        const checkAll = document.getElementById('checkAllExemplars');
+        const rowCheckboxes = Array.from(document.querySelectorAll('.exemplar-row-checkbox:not(:disabled)'));
+        const btnBulkDelete = document.getElementById('btnBulkDelete');
+        const selectedCountBadge = document.getElementById('selectedCountBadge');
+        const bulkDeleteModalCount = document.getElementById('bulkDeleteModalCount');
+        const bulkDeleteCodePreview = document.getElementById('bulkDeleteCodePreview');
+        const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
+
+        function syncBulkSelectionUI() {
+            const checkedBoxes = rowCheckboxes.filter(cb => cb.checked);
+            const count = checkedBoxes.length;
+
+            if (selectedCountBadge) selectedCountBadge.textContent = count;
+            if (btnBulkDelete) btnBulkDelete.classList.toggle('d-none', count === 0);
+
+            rowCheckboxes.forEach(cb => {
+                const tr = cb.closest('tr');
+                if (tr) tr.classList.toggle('row-selected', cb.checked);
+            });
+
+            if (checkAll) {
+                if (rowCheckboxes.length === 0) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    checkAll.disabled = true;
+                } else {
+                    checkAll.disabled = false;
+                    checkAll.checked = count === rowCheckboxes.length;
+                    checkAll.indeterminate = count > 0 && count < rowCheckboxes.length;
+                }
+            }
+
+            if (bulkDeleteModalCount) bulkDeleteModalCount.textContent = count;
+            if (bulkDeleteInputs) {
+                bulkDeleteInputs.innerHTML = '';
+                checkedBoxes.forEach(cb => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = cb.value;
+                    bulkDeleteInputs.appendChild(input);
+                });
+            }
+            if (bulkDeleteCodePreview) {
+                bulkDeleteCodePreview.innerHTML = checkedBoxes
+                    .map(cb => '<span class="copy-code-badge">' + (cb.dataset.code || cb.value) + '</span>')
+                    .join('');
+            }
+        }
+
+        if (checkAll) {
+            checkAll.addEventListener('change', function () {
+                rowCheckboxes.forEach(cb => { cb.checked = checkAll.checked; });
+                syncBulkSelectionUI();
+            });
+        }
+
+        rowCheckboxes.forEach(cb => {
+            cb.addEventListener('change', syncBulkSelectionUI);
+        });
+
+        syncBulkSelectionUI();
+
+        // Anti-Spam Submit pada Modal Tambah, Edit & Hapus Massal Eksemplar
         document.addEventListener('submit', function (e) {
             const form = e.target.closest('.exemplar-submit-form');
             if (!form) return;
@@ -819,7 +960,7 @@
                 }
                 submitBtn.dataset.submitting = '1';
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Menyimpan...</span>';
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Memproses...</span>';
             }
         });
     });

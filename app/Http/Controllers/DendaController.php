@@ -30,6 +30,8 @@ class DendaController extends Controller
         return view('denda.index', compact('dendaList', 'status', 'jenis'));
     }
 
+    
+
     // Memproses pembayaran denda (sebagian atau lunas)
     public function bayar(Request $request, Denda $denda)
     {
@@ -60,15 +62,43 @@ class DendaController extends Controller
         if ($totalDibayarBaru >= $denda->jumlah_denda) {
             $statusBaru = 'lunas';
             $totalDibayarBaru = $denda->jumlah_denda;
+            $selisihBaru = 0;
+            $statusDanaBaru = 'normal';
+            $danaDiselesaikan = true;
         } else {
             $statusBaru = 'sebagian';
+            $selisihBaru = $denda->status_dana === 'kekurangan'
+                ? -($denda->jumlah_denda - $totalDibayarBaru)
+                : 0;
+            $statusDanaBaru = $denda->status_dana === 'kekurangan' ? 'kekurangan' : 'normal';
+            $danaDiselesaikan = $statusDanaBaru === 'normal';
         }
 
         $denda->update([
             'jumlah_dibayar'    => $totalDibayarBaru,
             'status_pembayaran' => $statusBaru,
+            'selisih_dana'      => $selisihBaru,
+            'status_dana'       => $statusDanaBaru,
+            'dana_diselesaikan' => $danaDiselesaikan,
         ]);
 
         return back()->with('success', 'Pembayaran denda berhasil dicatat.');
+    }
+
+    // Menandai dana kelebihan hasil koreksi sudah dikembalikan (refund) ke anggota
+    public function selesaikanKelebihan(Denda $denda)
+    {
+        if ($denda->status_dana !== 'kelebihan' || $denda->dana_diselesaikan) {
+            return back()->with('error', 'Tidak ada dana kelebihan yang perlu dikembalikan.');
+        }
+
+        $denda->update([
+            'jumlah_dibayar'    => $denda->jumlah_denda,
+            'selisih_dana'      => 0,
+            'status_dana'       => 'normal',
+            'dana_diselesaikan' => true,
+        ]);
+
+        return back()->with('success', 'Pengembalian dana kelebihan ke anggota telah ditandai selesai.');
     }
 }

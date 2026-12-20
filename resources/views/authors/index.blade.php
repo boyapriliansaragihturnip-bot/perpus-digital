@@ -45,6 +45,7 @@
         display: flex;
         align-items: center;
         gap: 0.65rem;
+        flex-wrap: wrap;
     }
 
     .author-search-form {
@@ -134,7 +135,8 @@
         margin: 0 0.15rem;
     }
 
-    .btn-add-author {
+    .btn-add-author,
+    .btn-bulk-delete-author {
         white-space: nowrap;
         padding: 0.45rem 1rem;
     }
@@ -166,7 +168,8 @@
 
     @media (max-width: 575.98px) {
         .author-search-form,
-        .btn-add-author {
+        .btn-add-author,
+        .btn-bulk-delete-author {
             width: 100%;
         }
     }
@@ -194,8 +197,20 @@
     .table-formal tbody tr:hover {
         background-color: #f8fafc;
     }
+    .table-formal tbody tr.row-selected {
+        background-color: #fef2f2;
+    }
+    .table-formal tbody tr.row-selected:hover {
+        background-color: #fee2e2;
+    }
     .table-formal tbody tr:last-child td {
         border-bottom: none;
+    }
+
+    .form-check-input.author-cb {
+        width: 1.05rem;
+        height: 1.05rem;
+        cursor: pointer;
     }
 
     /* Avatar Inisial Penulis */
@@ -407,6 +422,13 @@
         </div>
 
         <div class="header-actions-toolbar">
+            {{-- Tombol Hapus Terpilih (muncul otomatis saat ada ceklis) --}}
+            <button type="button" id="btnBulkDeleteAuthor"
+                    class="btn btn-danger btn-sm btn-smooth btn-bulk-delete-author fw-semibold shadow-sm d-none"
+                    data-bs-toggle="modal" data-bs-target="#bulkDeleteAuthorModal">
+                <i class="bi bi-trash3 me-1"></i> Hapus Terpilih (<span id="selectedAuthorCount">0</span>)
+            </button>
+
             <form action="{{ route('authors.index') }}" method="GET" id="authorSearchForm" class="author-search-form">
                 <div class="live-search-box">
                     <span class="search-prefix">
@@ -441,6 +463,9 @@
             <table class="table table-formal align-middle mb-0">
                 <thead>
                     <tr>
+                        <th style="width: 48px;" class="text-center">
+                            <input type="checkbox" class="form-check-input author-cb" id="checkAllAuthors" title="Pilih Semua">
+                        </th>
                         <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
                         <th>Nama Penulis</th>
                         <th class="d-none d-md-table-cell">Kontak / Identitas Pembeda</th>
@@ -460,6 +485,13 @@
                             $labelHapus = $author->label_lengkap ?? $author->nama_penulis;
                         @endphp
                         <tr>
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input author-cb author-row-checkbox"
+                                       value="{{ $author->id }}"
+                                       data-name="{{ $author->nama_penulis }}"
+                                       title="Pilih {{ $author->nama_penulis }}">
+                            </td>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $authors->firstItem() + $index }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2 gap-md-3">
@@ -540,7 +572,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-5 text-muted">
+                            <td colspan="6" class="text-center py-5 text-muted">
                                 <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
                                     <i class="bi bi-person-lines-fill text-secondary fs-3"></i>
                                 </div>
@@ -576,6 +608,38 @@
                 </div>
             </div>
         @endif
+    </div>
+</div>
+
+{{-- Modal Konfirmasi Hapus Banyak Penulis --}}
+<div class="modal fade modal-formal" id="bulkDeleteAuthorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('authors.bulkDestroy') }}" method="POST" id="bulkDeleteAuthorForm"
+              class="modal-content author-submit-form overflow-hidden">
+            @csrf
+            @method('DELETE')
+            <div id="bulkDeleteAuthorInputs"></div>
+
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <h5 class="modal-title fs-6 fw-bold">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Hapus Penulis Terpilih
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <p class="mb-2 text-dark">
+                    Anda yakin ingin menghapus <strong id="bulkDeleteAuthorModalCount" class="text-danger">0</strong> data penulis berikut?
+                </p>
+                <div class="d-flex flex-wrap gap-1 p-2 bg-light border rounded-3"
+                     id="bulkDeleteAuthorPreview" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer bg-light border-top-0 px-4 py-3">
+                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger btn-smooth px-4 fw-semibold btn-submit-author">
+                    <i class="bi bi-trash3 me-1"></i> Ya, Hapus Semua
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -964,7 +1028,75 @@
             }
         });
 
-        // 2. Anti-Spam Submit ("Menyimpan...") pada Modal Create & Edit Penulis
+        // 2. Fitur Pilih Banyak & Hapus Massal Penulis (Event Delegation agar kompatibel dengan AJAX Live Search)
+        const btnBulkDelete = document.getElementById('btnBulkDeleteAuthor');
+        const selectedCountEl = document.getElementById('selectedAuthorCount');
+        const modalCountEl = document.getElementById('bulkDeleteAuthorModalCount');
+        const previewEl = document.getElementById('bulkDeleteAuthorPreview');
+        const inputsEl = document.getElementById('bulkDeleteAuthorInputs');
+
+        function syncAuthorBulkUI() {
+            const checkAll = document.getElementById('checkAllAuthors');
+            const rowCheckboxes = Array.from(document.querySelectorAll('.author-row-checkbox'));
+            const checkedBoxes = rowCheckboxes.filter(cb => cb.checked);
+            const count = checkedBoxes.length;
+
+            if (selectedCountEl) selectedCountEl.textContent = count;
+            if (btnBulkDelete) btnBulkDelete.classList.toggle('d-none', count === 0);
+
+            rowCheckboxes.forEach(cb => {
+                const tr = cb.closest('tr');
+                if (tr) tr.classList.toggle('row-selected', cb.checked);
+            });
+
+            if (checkAll) {
+                if (rowCheckboxes.length === 0) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    checkAll.disabled = true;
+                } else {
+                    checkAll.disabled = false;
+                    checkAll.checked = count === rowCheckboxes.length;
+                    checkAll.indeterminate = count > 0 && count < rowCheckboxes.length;
+                }
+            }
+
+            if (modalCountEl) modalCountEl.textContent = count;
+            if (inputsEl) {
+                inputsEl.innerHTML = '';
+                checkedBoxes.forEach(cb => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = cb.value;
+                    inputsEl.appendChild(input);
+                });
+            }
+            if (previewEl) {
+                previewEl.innerHTML = checkedBoxes
+                    .map(cb => `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">${cb.dataset.name || cb.value}</span>`)
+                    .join('');
+            }
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.id === 'checkAllAuthors') {
+                const isChecked = e.target.checked;
+                document.querySelectorAll('.author-row-checkbox').forEach(cb => {
+                    cb.checked = isChecked;
+                });
+                syncAuthorBulkUI();
+                return;
+            }
+
+            if (e.target && e.target.classList.contains('author-row-checkbox')) {
+                syncAuthorBulkUI();
+            }
+        });
+
+        syncAuthorBulkUI();
+
+        // 3. Anti-Spam Submit ("Menyimpan...") pada Modal Create, Edit & Hapus Massal Penulis
         document.addEventListener('submit', function (e) {
             const form = e.target.closest('.author-submit-form');
             if (!form) return;
@@ -981,11 +1113,11 @@
                 }
                 submitBtn.dataset.submitting = '1';
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Menyimpan...';
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Memproses...';
             }
         });
 
-        // 3. Live Search & AJAX Pagination
+        // 4. Live Search & AJAX Pagination
         const searchForm = document.getElementById('authorSearchForm');
         const searchInput = document.getElementById('authorSearchInput');
         const btnClear = document.getElementById('btnClearSearch');
@@ -1045,6 +1177,7 @@
                     totalInfo.innerHTML = newTotalInfo.innerHTML;
                 }
 
+                syncAuthorBulkUI();
                 window.history.replaceState({}, '', url);
             })
             .catch(function (err) {

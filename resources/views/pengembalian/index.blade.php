@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Kartu Utama Formal */
     .formal-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -40,7 +39,6 @@
         flex-shrink: 0;
     }
 
-    /* Toolbar Kanan Header */
     .header-actions-toolbar {
         display: flex;
         align-items: center;
@@ -52,7 +50,6 @@
         align-items: center;
     }
 
-    /* Kotak Live Search Modern & Menyatu Utuh */
     .live-search-box {
         display: flex;
         align-items: center;
@@ -139,7 +136,6 @@
         padding: 0.45rem 1rem;
     }
 
-    /* Indikator Loading Live Search */
     #pengembalianTableWrapper {
         transition: opacity 0.2s ease;
     }
@@ -148,7 +144,6 @@
         pointer-events: none;
     }
 
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
@@ -175,7 +170,6 @@
         border-bottom: none;
     }
 
-    /* Badge Kode Transaksi */
     .return-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #ecfdf5;
@@ -208,7 +202,6 @@
         color: #1e3a8a;
     }
 
-    /* Avatar Inisial Anggota */
     .member-avatar {
         width: 32px;
         height: 32px;
@@ -224,7 +217,6 @@
         flex-shrink: 0;
     }
 
-    /* Soft Status Pills */
     .status-pill {
         padding: 0.35rem 0.75rem;
         border-radius: 2rem;
@@ -245,7 +237,6 @@
         border: 1px solid #fecaca;
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -255,7 +246,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -286,22 +276,12 @@
         }
     }
 
-    /* ==========================================================================
-       MOBILE UI & UX ENHANCEMENT (< 768px)
-       ========================================================================== */
     @media (max-width: 767.98px) {
         .formal-card-header {
             padding: 1rem !important;
             flex-direction: column !important;
             align-items: stretch !important;
             gap: 0.85rem !important;
-        }
-
-        .header-actions-wrapper {
-            width: 100% !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 0.55rem !important;
         }
 
         .pengembalian-search-form {
@@ -313,7 +293,6 @@
             height: 38px !important;
         }
 
-        /* Tombol Utama Proses Pengembalian Full-Width */
         .btn-add-pengembalian {
             width: 100% !important;
             height: 40px !important;
@@ -323,7 +302,6 @@
             font-size: 0.875rem !important;
         }
 
-        /* Tabel Ringkas Tanpa Geser Samping */
         .table-formal thead th,
         .table-formal tbody td {
             padding: 0.75rem 0.75rem !important;
@@ -339,15 +317,20 @@
             font-size: 0.7rem;
         }
 
-        /* Kolom Aksi Seragam di Sisi Kanan */
         .table-formal tbody td:last-child {
             vertical-align: top !important;
             padding-top: 0.8rem !important;
-            width: 92px !important;
+            width: 102px !important;
+        }
+        .table-formal tbody td:last-child .action-btn-group {
+            width: 100%;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.35rem !important;
         }
         .table-formal tbody td:last-child .btn {
             width: 100%;
-            padding: 0.35rem 0.5rem !important;
+            padding: 0.32rem 0.5rem !important;
             font-size: 0.75rem !important;
             border-radius: 0.5rem !important;
             display: inline-flex;
@@ -356,7 +339,6 @@
             gap: 0.25rem;
         }
 
-        /* Pagination Rapi di Tengah */
         #pengembalianTableWrapper > .bg-light.border-top {
             flex-direction: column !important;
             text-align: center !important;
@@ -378,8 +360,21 @@
 @endpush
 
 @section('content')
+@if (session('success'))
+    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>{{ session('success') }}</div>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>{{ session('error') }}</div>
+    </div>
+@endif
+
 <div class="formal-card animate-section">
-    {{-- Header Kartu & Live Search --}}
     <div class="formal-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
         <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-success bg-opacity-10 text-success">
@@ -421,7 +416,6 @@
         </div>
     </div>
 
-    {{-- Kontainer Tabel & Pagination (Diperbarui Otomatis Saat Pencarian) --}}
     <div id="pengembalianTableWrapper">
         <div class="table-responsive">
             <table class="table table-formal align-middle mb-0">
@@ -433,7 +427,7 @@
                         <th class="d-none d-lg-table-cell">Waktu Kembali</th>
                         <th class="d-none d-md-table-cell">Status Keterlambatan</th>
                         <th class="d-none d-xl-table-cell">Petugas Penerima</th>
-                        <th class="text-end" style="width: 120px;">Aksi</th>
+                        <th class="text-end" style="width: 195px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -463,7 +457,6 @@
                                     <div class="w-100">
                                         <div class="fw-semibold text-dark">{{ $namaAnggota }}</div>
 
-                                        {{-- Ringkasan Kode Pengembalian & Status Keterlambatan khusus HP (< 768px) --}}
                                         <div class="d-flex flex-wrap align-items-center gap-1 mt-1 d-md-none">
                                             <span class="return-code-badge return-code-badge-sm">{{ $ret->kode_pengembalian }}</span>
                                             @if ($ret->terlambat_hari > 0)
@@ -477,7 +470,6 @@
                                             @endif
                                         </div>
 
-                                        {{-- Referensi Kode Peminjaman & Waktu Kembali ringkas (< 992px) --}}
                                         <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-lg-none" style="font-size: 0.74rem;">
                                             @if ($ret->peminjaman)
                                                 <a href="{{ route('peminjaman.show', $ret->peminjaman_id) }}" class="loan-code-link loan-code-link-sm" title="Lihat Detail Peminjaman">
@@ -511,9 +503,14 @@
                                 <i class="bi bi-person-badge me-1"></i>{{ $ret->petugas->nama_lengkap ?? '-' }}
                             </td>
                             <td class="text-end">
-                                <a href="{{ route('pengembalian.show', $ret->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-3">
-                                    <i class="bi bi-eye me-1"></i> Detail
-                                </a>
+                                <div class="d-inline-flex gap-1 action-btn-group">
+                                    <a href="{{ route('pengembalian.show', $ret->id) }}" class="btn btn-sm btn-outline-primary btn-smooth px-2" title="Lihat Detail">
+                                        <i class="bi bi-eye me-1"></i> Detail
+                                    </a>
+                                    <a href="{{ route('pengembalian.koreksi', $ret->id) }}" class="btn btn-sm btn-outline-warning text-dark btn-smooth px-2" title="Koreksi Pengembalian">
+                                        <i class="bi bi-pencil-square me-1"></i> Koreksi
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -542,7 +539,6 @@
             </table>
         </div>
 
-        {{-- Pagination --}}
         @if ($pengembalianList->hasPages())
             <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <small class="text-muted">

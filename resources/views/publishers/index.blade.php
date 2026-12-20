@@ -44,6 +44,7 @@
         display: flex;
         align-items: center;
         gap: 0.65rem;
+        flex-wrap: wrap;
     }
 
     .publisher-search-form {
@@ -133,7 +134,8 @@
         margin: 0 0.15rem;
     }
 
-    .btn-add-publisher {
+    .btn-add-publisher,
+    .btn-bulk-delete-publisher {
         white-space: nowrap;
         padding: 0.45rem 1rem;
     }
@@ -165,7 +167,8 @@
 
     @media (max-width: 575.98px) {
         .publisher-search-form,
-        .btn-add-publisher {
+        .btn-add-publisher,
+        .btn-bulk-delete-publisher {
             width: 100%;
         }
     }
@@ -193,8 +196,20 @@
     .table-formal tbody tr:hover {
         background-color: #f8fafc;
     }
+    .table-formal tbody tr.row-selected {
+        background-color: #fef2f2;
+    }
+    .table-formal tbody tr.row-selected:hover {
+        background-color: #fee2e2;
+    }
     .table-formal tbody tr:last-child td {
         border-bottom: none;
+    }
+
+    .form-check-input.publisher-cb {
+        width: 1.05rem;
+        height: 1.05rem;
+        cursor: pointer;
     }
 
     /* Avatar Inisial Penerbit */
@@ -219,7 +234,7 @@
         transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
         font-weight: 500;
     }
-    .btn-smooth:hover {
+    .btn-smooth:hover:not(:disabled) {
         transform: translateY(-1px);
     }
 
@@ -270,7 +285,7 @@
 
 @section('content')
 <div class="formal-card animate-section">
-    {{-- Header Kartu: Judul Bagian, Live Search, & Tombol Tambah --}}
+    {{-- Header Kartu: Judul Bagian, Hapus Terpilih, Live Search, & Tombol Tambah --}}
     <div class="formal-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
             <span class="icon-box bg-primary bg-opacity-10 text-primary">
@@ -285,6 +300,13 @@
         </div>
 
         <div class="header-actions-toolbar">
+            {{-- Tombol Hapus Terpilih (muncul otomatis saat ada ceklis) --}}
+            <button type="button" id="btnBulkDeletePublisher"
+                    class="btn btn-danger btn-sm btn-smooth btn-bulk-delete-publisher fw-semibold shadow-sm d-none"
+                    data-bs-toggle="modal" data-bs-target="#bulkDeletePublisherModal">
+                <i class="bi bi-trash3 me-1"></i> Hapus Terpilih (<span id="selectedPublisherCount">0</span>)
+            </button>
+
             <form action="{{ route('publishers.index') }}" method="GET" id="publisherSearchForm" class="publisher-search-form">
                 <div class="live-search-box">
                     <span class="search-prefix">
@@ -319,6 +341,9 @@
             <table class="table table-formal align-middle mb-0">
                 <thead>
                     <tr>
+                        <th style="width: 48px;" class="text-center">
+                            <input type="checkbox" class="form-check-input publisher-cb" id="checkAllPublishers" title="Pilih Semua">
+                        </th>
                         <th class="d-none d-sm-table-cell" style="width: 65px;">No</th>
                         <th>Nama Penerbit</th>
                         <th class="d-none d-md-table-cell">Ditambahkan Pada</th>
@@ -328,6 +353,13 @@
                 <tbody>
                     @forelse ($publishers as $index => $publisher)
                         <tr>
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input publisher-cb publisher-row-checkbox"
+                                       value="{{ $publisher->id }}"
+                                       data-name="{{ $publisher->nama_penerbit }}"
+                                       title="Pilih {{ $publisher->nama_penerbit }}">
+                            </td>
                             <td class="text-muted fw-medium d-none d-sm-table-cell">{{ $publishers->firstItem() + $index }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2 gap-md-3">
@@ -368,7 +400,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center py-5 text-muted">
+                            <td colspan="5" class="text-center py-5 text-muted">
                                 <div class="bg-light d-inline-flex p-3 rounded-circle mb-2">
                                     <i class="bi bi-building-x text-secondary fs-3"></i>
                                 </div>
@@ -407,6 +439,38 @@
     </div>
 </div>
 
+{{-- Modal Konfirmasi Hapus Banyak Penerbit --}}
+<div class="modal fade" id="bulkDeletePublisherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('publishers.bulkDestroy') }}" method="POST" id="bulkDeletePublisherForm"
+              class="modal-content modal-content-formal border-0 shadow-lg publisher-submit-form">
+            @csrf
+            @method('DELETE')
+            <div id="bulkDeletePublisherInputs"></div>
+
+            <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);">
+                <h5 class="modal-title fs-6 fw-bold">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Hapus Penerbit Terpilih
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-white">
+                <p class="mb-2 text-dark">
+                    Anda yakin ingin menghapus <strong id="bulkDeletePublisherModalCount" class="text-danger">0</strong> data penerbit berikut?
+                </p>
+                <div class="d-flex flex-wrap gap-1 p-2 bg-light border rounded-3"
+                     id="bulkDeletePublisherPreview" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer bg-light border-top-0 px-4 py-3">
+                <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger btn-smooth px-4 fw-semibold btn-submit-publisher">
+                    <i class="bi bi-trash3 me-1"></i> Ya, Hapus Semua
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- Kontainer Modal Edit Penerbit --}}
 <div id="publisherEditModalsContainer">
     @foreach ($publishers as $publisher)
@@ -417,7 +481,7 @@
              data-auto-open="{{ $isEditError ? '1' : '0' }}">
             <div class="modal-dialog modal-dialog-centered">
                 <form action="{{ route('publishers.update', $publisher->id) }}" method="POST"
-                      class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
+                      class="modal-content modal-content-formal border-0 shadow-lg publisher-submit-form" novalidate>
                     @csrf
                     @method('PUT')
                     <div class="modal-header modal-header-formal text-white py-3">
@@ -442,7 +506,7 @@
                     </div>
                     <div class="modal-footer bg-light border-top-0 px-4 py-3">
                         <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
+                        <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold btn-submit-publisher">
                             <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan
                         </button>
                     </div>
@@ -460,7 +524,7 @@
      data-auto-open="{{ $isAddError ? '1' : '0' }}">
     <div class="modal-dialog modal-dialog-centered">
         <form action="{{ route('publishers.store') }}" method="POST"
-              class="modal-content modal-content-formal border-0 shadow-lg" novalidate>
+              class="modal-content modal-content-formal border-0 shadow-lg publisher-submit-form" novalidate>
             @csrf
             <div class="modal-header modal-header-formal text-white py-3">
                 <h5 class="modal-title fs-6 fw-bold">
@@ -485,7 +549,7 @@
             </div>
             <div class="modal-footer bg-light border-top-0 px-4 py-3">
                 <button type="button" class="btn btn-outline-secondary btn-smooth px-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold">
+                <button type="submit" class="btn btn-primary btn-smooth px-4 fw-semibold btn-submit-publisher">
                     <i class="bi bi-save me-1"></i> Simpan Penerbit
                 </button>
             </div>
@@ -513,6 +577,92 @@
             }
         });
 
+        // Fitur Pilih Banyak & Hapus Massal Penerbit (Event Delegation agar kompatibel dengan AJAX Live Search)
+        const btnBulkDelete = document.getElementById('btnBulkDeletePublisher');
+        const selectedCountEl = document.getElementById('selectedPublisherCount');
+        const modalCountEl = document.getElementById('bulkDeletePublisherModalCount');
+        const previewEl = document.getElementById('bulkDeletePublisherPreview');
+        const inputsEl = document.getElementById('bulkDeletePublisherInputs');
+
+        function syncPublisherBulkUI() {
+            const checkAll = document.getElementById('checkAllPublishers');
+            const rowCheckboxes = Array.from(document.querySelectorAll('.publisher-row-checkbox'));
+            const checkedBoxes = rowCheckboxes.filter(cb => cb.checked);
+            const count = checkedBoxes.length;
+
+            if (selectedCountEl) selectedCountEl.textContent = count;
+            if (btnBulkDelete) btnBulkDelete.classList.toggle('d-none', count === 0);
+
+            rowCheckboxes.forEach(cb => {
+                const tr = cb.closest('tr');
+                if (tr) tr.classList.toggle('row-selected', cb.checked);
+            });
+
+            if (checkAll) {
+                if (rowCheckboxes.length === 0) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    checkAll.disabled = true;
+                } else {
+                    checkAll.disabled = false;
+                    checkAll.checked = count === rowCheckboxes.length;
+                    checkAll.indeterminate = count > 0 && count < rowCheckboxes.length;
+                }
+            }
+
+            if (modalCountEl) modalCountEl.textContent = count;
+            if (inputsEl) {
+                inputsEl.innerHTML = '';
+                checkedBoxes.forEach(cb => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = cb.value;
+                    inputsEl.appendChild(input);
+                });
+            }
+            if (previewEl) {
+                previewEl.innerHTML = checkedBoxes
+                    .map(cb => `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">${cb.dataset.name || cb.value}</span>`)
+                    .join('');
+            }
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.id === 'checkAllPublishers') {
+                const isChecked = e.target.checked;
+                document.querySelectorAll('.publisher-row-checkbox').forEach(cb => {
+                    cb.checked = isChecked;
+                });
+                syncPublisherBulkUI();
+                return;
+            }
+
+            if (e.target && e.target.classList.contains('publisher-row-checkbox')) {
+                syncPublisherBulkUI();
+            }
+        });
+
+        syncPublisherBulkUI();
+
+        // Anti-Spam Submit pada Modal Create, Edit & Hapus Massal Penerbit
+        document.addEventListener('submit', function (e) {
+            const form = e.target.closest('.publisher-submit-form');
+            if (!form) return;
+
+            const submitBtn = form.querySelector('.btn-submit-publisher');
+            if (submitBtn) {
+                if (submitBtn.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                submitBtn.dataset.submitting = '1';
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Memproses...';
+            }
+        });
+
+        // Live Search & AJAX Pagination
         const searchForm = document.getElementById('publisherSearchForm');
         const searchInput = document.getElementById('publisherSearchInput');
         const btnClear = document.getElementById('btnClearSearch');
@@ -571,6 +721,7 @@
                     totalInfo.innerHTML = newTotalInfo.innerHTML;
                 }
 
+                syncPublisherBulkUI();
                 window.history.replaceState({}, '', url);
             })
             .catch(function (err) {

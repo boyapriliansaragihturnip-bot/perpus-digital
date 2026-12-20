@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Publisher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -98,5 +99,29 @@ class PublisherController extends Controller
         $publisher->delete();
 
         return redirect()->route('publishers.index')->with('success', 'Data penerbit berhasil dihapus.');
+    }
+
+    // Menghapus banyak data penerbit sekaligus (Bulk Soft Delete)
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', Rule::exists('publisher', 'id')->whereNull('deleted_at')],
+        ], [
+            'ids.required' => 'Pilih minimal 1 penerbit untuk dihapus.',
+            'ids.min'      => 'Pilih minimal 1 penerbit untuk dihapus.',
+        ]);
+
+        try {
+            $deletedCount = DB::transaction(function () use ($validated) {
+                return Publisher::whereIn('id', $validated['ids'])->delete();
+            });
+
+            return redirect()
+                ->route('publishers.index')
+                ->with('success', "{$deletedCount} data penerbit berhasil dihapus.");
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menghapus penerbit terpilih: ' . $e->getMessage());
+        }
     }
 }

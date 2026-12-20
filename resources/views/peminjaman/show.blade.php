@@ -14,7 +14,6 @@
         --smooth-transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
 
-    /* Tombol Kembali */
     .btn-back-formal {
         border-radius: 0.65rem;
         border: 1px solid var(--lib-border);
@@ -30,7 +29,6 @@
         transform: translateX(-3px);
     }
 
-    /* Kartu Formal */
     .detail-card {
         border: 1px solid var(--lib-border);
         border-radius: 1rem;
@@ -56,7 +54,6 @@
         flex-shrink: 0;
     }
 
-    /* Badge Kode Peminjaman */
     .loan-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #eff6ff;
@@ -69,7 +66,6 @@
         letter-spacing: 0.3px;
     }
 
-    /* Link Kode Pengembalian */
     .return-code-link {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #ecfdf5;
@@ -90,7 +86,6 @@
         color: #065f46;
     }
 
-    /* Metadata Grid Box */
     .meta-item {
         background-color: var(--lib-bg-subtle);
         border: 1px solid #f1f5f9;
@@ -117,7 +112,6 @@
         color: #0f172a;
     }
 
-    /* Kode Eksemplar */
     .copy-code-badge {
         font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
         background-color: #f1f5f9;
@@ -130,7 +124,6 @@
         display: inline-block;
     }
 
-    /* Soft Status Pills */
     .status-pill {
         padding: 0.35rem 0.75rem;
         border-radius: 2rem;
@@ -161,7 +154,6 @@
         border: 1px solid #fecaca;
     }
 
-    /* Tabel Formal */
     .table-formal thead th {
         background-color: #f8fafc;
         color: #475569;
@@ -188,7 +180,6 @@
         border-bottom: none;
     }
 
-    /* Tombol Smooth */
     .btn-smooth {
         border-radius: 0.6rem;
         transition: var(--smooth-transition);
@@ -198,7 +189,6 @@
         transform: translateY(-1px);
     }
 
-    /* Animasi Masuk */
     @keyframes fadeSlideUp {
         from {
             opacity: 0;
@@ -213,9 +203,6 @@
         animation: fadeSlideUp 0.4s ease forwards;
     }
 
-    /* ==========================================================================
-       MOBILE UI & UX ENHANCEMENT (< 768px)
-       ========================================================================== */
     @media (max-width: 767.98px) {
         .top-action-bar {
             flex-direction: column !important;
@@ -266,7 +253,6 @@
         }
     }
 
-    /* Pengaturan Cetak Struk / Bukti */
     @media print {
         .no-print, .sidebar, .navbar, footer {
             display: none !important;
@@ -289,6 +275,20 @@
     $overdueDays = $isOverdue ? $dueDate->diffInDays($today) : 0;
 @endphp
 
+@if (session('success'))
+    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section no-print">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div>{{ session('success') }}</div>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section no-print">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>{{ session('error') }}</div>
+    </div>
+@endif
+
 {{-- Bar Navigasi & Aksi Atas --}}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 animate-section no-print top-action-bar">
     <a href="{{ $role === 'anggota' ? route('anggota.dashboard') : route('peminjaman.index') }}" class="btn btn-back-formal btn-sm px-3 py-2 shadow-sm">
@@ -301,6 +301,9 @@
         </button>
 
         @if ($isStaff && $peminjaman->status === 'aktif')
+            <a href="{{ route('peminjaman.koreksi', $peminjaman->id) }}" class="btn btn-outline-warning text-dark btn-sm btn-smooth px-3 py-2 bg-white fw-semibold shadow-sm">
+                <i class="bi bi-pencil-square me-1"></i> Koreksi
+            </a>
             <a href="{{ route('pengembalian.create', ['peminjaman_id' => $peminjaman->id]) }}" class="btn btn-success btn-sm btn-smooth px-3 py-2 fw-semibold shadow-sm">
                 <i class="bi bi-arrow-return-left me-1"></i> Proses Pengembalian
             </a>
@@ -438,7 +441,6 @@
                         <td>
                             <div class="fw-semibold text-dark">{{ $detail->exemplar->book->title ?? '-' }}</div>
 
-                            {{-- Ringkasan Kode Eksemplar & Lokasi Rak khusus HP (< 768px) --}}
                             <div class="d-flex flex-wrap align-items-center gap-2 mt-1 d-md-none">
                                 <span class="copy-code-badge copy-code-badge-sm">{{ $detail->exemplar->copy_code ?? '-' }}</span>
                                 @if ($detail->exemplar && $detail->exemplar->rak)
