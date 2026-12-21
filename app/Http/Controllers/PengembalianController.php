@@ -129,7 +129,6 @@ class PengembalianController extends Controller
         $tanggalKembali = Carbon::parse($validated['tanggal_kembali'])->startOfDay();
         $tarifPerHari = (float) ($validated['tarif_denda_per_hari'] ?? 1000);
 
-        // Kelompokkan item berdasarkan peminjaman_id agar jika petugas menggabungkan buku dari >1 transaksi pinjam, semua diproses rapi
         $detailIds = collect($validated['items'])->pluck('detail_peminjaman_id')->all();
         $detailRecords = DetailPeminjaman::with(['peminjaman', 'exemplar.book'])
             ->whereIn('id', $detailIds)
@@ -311,18 +310,18 @@ class PengembalianController extends Controller
     public function updateKoreksi(Request $request, Pengembalian $pengembalian)
     {
         $validated = $request->validate([
-            'catatan_koreksi' => 'required|string|max:500',
+            'catatan_koreksi' => 'nullable|string|max:500',
             'items' => 'required|array|min:1',
             'items.*.detail_pengembalian_id' => 'required|exists:detail_pengembalian,id',
             'items.*.kondisi_kembali' => 'required|in:dikembalikan baik,dikembalikan rusak,dinyatakan hilang',
             'items.*.denda_kondisi_baru' => 'nullable|numeric|min:0',
             'items.*.notes' => 'nullable|string',
-        ], [
-            'catatan_koreksi.required' => 'Alasan / catatan koreksi wajib diisi.',
         ]);
 
+        $catatanKoreksi = trim((string) ($validated['catatan_koreksi'] ?? ''));
+
         try {
-            DB::transaction(function () use ($validated, $pengembalian) {
+            DB::transaction(function () use ($validated, $pengembalian, $catatanKoreksi) {
                 $pengembalian->load(['details.detailPeminjaman', 'details.exemplar.book', 'details.denda']);
                 $affectedBookIds = [];
 
@@ -373,12 +372,10 @@ class PengembalianController extends Controller
                         $selisih = $totalDibayar - $dendaBaru; // > 0 kelebihan, < 0 kekurangan
 
                         if ($selisih > 0) {
-                            // SKENARIO DANA KELEBIHAN (misal: Hilang 100rb lunas -> Rusak 20rb = lebih 80rb)
                             $statusDana = 'kelebihan';
                             $danaDiselesaikan = false;
                             $statusPembayaran = 'lunas';
                         } elseif ($selisih < 0) {
-                            // SKENARIO DANA KEKURANGAN (misal: Rusak 20rb lunas -> Hilang 100rb = kurang 80rb)
                             $statusDana = 'kekurangan';
                             $danaDiselesaikan = false;
                             $statusPembayaran = $totalDibayar > 0 ? 'sebagian' : 'belum_dibayar';
@@ -395,12 +392,11 @@ class PengembalianController extends Controller
                             'status_dana' => $statusDana,
                             'dana_diselesaikan' => $danaDiselesaikan,
                             'status_pembayaran' => $statusPembayaran,
-                            'catatan_koreksi' => $validated['catatan_koreksi'],
+                            'catatan_koreksi' => $catatanKoreksi !== '' ? $catatanKoreksi : $dendaKondisi->catatan_koreksi,
                             'dikoreksi_oleh' => Auth::id(),
                             'dikoreksi_at' => now(),
                         ]);
                     } elseif ($dendaBaru > 0 && in_array($kondisiBaru, ['dikembalikan rusak', 'dinyatakan hilang'], true)) {
-                        // Jika sebelumnya Baik (belum ada denda kondisi), buat tagihan baru sebagai kekurangan
                         Denda::create([
                             'detail_pengembalian_id' => $detailKembali->id,
                             'jenis_denda' => $jenisBaru,
@@ -410,16 +406,18 @@ class PengembalianController extends Controller
                             'status_dana' => 'kekurangan',
                             'dana_diselesaikan' => false,
                             'status_pembayaran' => 'belum_dibayar',
-                            'catatan_koreksi' => $validated['catatan_koreksi'],
+                            'catatan_koreksi' => $catatanKoreksi !== '' ? $catatanKoreksi : null,
                             'dikoreksi_oleh' => Auth::id(),
                             'dikoreksi_at' => now(),
                         ]);
                     }
                 }
 
-                $pengembalian->update([
-                    'catatan' => trim(($pengembalian->catatan ? $pengembalian->catatan . ' | ' : '') . 'Koreksi: ' . $validated['catatan_koreksi']),
-                ]);
+                if ($catatanKoreksi !== '') {
+                    $pengembalian->update([
+                        'catatan' => trim(($pengembalian->catatan ? $pengembalian->catatan . ' | ' : '') . 'Koreksi: ' . $catatanKoreksi),
+                    ]);
+                }
 
                 foreach (array_unique($affectedBookIds) as $bookId) {
                     $this->syncBookStock($bookId);
@@ -432,7 +430,7 @@ class PengembalianController extends Controller
             return back()->withInput()->with('error', 'Gagal mengoreksi pengembalian: ' . $e->getMessage());
         }
     }
-    
+
     private function syncBookStock(int $bookId): void
     {
         $book = Book::find($bookId);

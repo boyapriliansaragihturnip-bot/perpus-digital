@@ -122,7 +122,6 @@
 
                                 $hargaPatokan = (int) ($book->harga_buku ?? $book->harga ?? 0);
 
-                                // Tangani relasi $detail->denda baik berupa Collection (hasMany) maupun single model (hasOne)
                                 $dendaCollection = $detail->denda instanceof \Illuminate\Support\Collection
                                     ? $detail->denda
                                     : collect($detail->denda ? [$detail->denda] : []);
@@ -133,7 +132,7 @@
                                 $kondisiAwal = old("items.{$detail->id}.kondisi_kembali", $detail->kondisi_kembali ?? 'dikembalikan baik');
 
                                 $dendaKondisiAwal = (int) old(
-                                    "items.{$detail->id}.denda_kondisi",
+                                    "items.{$detail->id}.denda_kondisi_baru",
                                     $denda?->denda_kondisi ?? $denda?->jumlah_denda ?? $denda?->nominal_denda ?? 0
                                 );
 
@@ -142,7 +141,7 @@
                                     : 0);
 
                                 $isRusakAwal = $kondisiAwal === 'dikembalikan rusak';
-                                $isHilangAwal = $kondisiAwal === 'hilang';
+                                $isHilangAwal = $kondisiAwal === 'dinyatakan hilang';
 
                                 $persenDefault = 0;
                                 if ($isHilangAwal) {
@@ -159,7 +158,6 @@
                                 data-telat="{{ $dendaTelatItem }}"
                                 data-dibayar="{{ $sudahDibayarItem }}">
                                 <td>
-                                    {{-- Hidden ID wajib untuk validasi items.*.detail_pengembalian_id --}}
                                     <input type="hidden"
                                            name="items[{{ $detail->id }}][detail_pengembalian_id]"
                                            value="{{ $detail->id }}">
@@ -190,7 +188,7 @@
                                             required>
                                         <option value="dikembalikan baik" {{ $kondisiAwal === 'dikembalikan baik' ? 'selected' : '' }}>Dikembalikan Baik</option>
                                         <option value="dikembalikan rusak" {{ $kondisiAwal === 'dikembalikan rusak' ? 'selected' : '' }}>Dikembalikan Rusak</option>
-                                        <option value="hilang" {{ $kondisiAwal === 'hilang' ? 'selected' : '' }}>Hilang</option>
+                                        <option value="dinyatakan hilang" {{ $kondisiAwal === 'dinyatakan hilang' ? 'selected' : '' }}>Hilang</option>
                                     </select>
                                 </td>
                                 <td>
@@ -208,7 +206,7 @@
                                     <div class="input-group input-group-sm mb-1">
                                         <span class="input-group-text">Rp</span>
                                         <input type="number"
-                                               name="items[{{ $detail->id }}][denda_kondisi]"
+                                               name="items[{{ $detail->id }}][denda_kondisi_baru]"
                                                class="form-control denda-kondisi-input"
                                                min="0"
                                                value="{{ $dendaKondisiAwal }}"
@@ -269,14 +267,15 @@
                 </div>
             </div>
 
-            {{-- Alasan Koreksi (name disesuaikan ke catatan_koreksi) --}}
+            {{-- Alasan Koreksi (Opsional) --}}
             <div class="mb-4">
-                <label class="form-label fw-semibold small">Alasan / Catatan Koreksi <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold small">
+                    Alasan / Catatan Koreksi <span class="text-muted fw-normal">(Opsional)</span>
+                </label>
                 <textarea name="catatan_koreksi"
                           rows="3"
                           class="form-control rounded-3 @error('catatan_koreksi') is-invalid @enderror"
-                          placeholder="Contoh: Setelah dicek ulang, buku tidak hilang melainkan hanya rusak ringan..."
-                          required>{{ old('catatan_koreksi') }}</textarea>
+                          placeholder="Opsional: isi alasan perubahan kondisi/denda jika diperlukan...">{{ old('catatan_koreksi') }}</textarea>
                 @error('catatan_koreksi')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -320,7 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 persenEl.readOnly = true;
                 dendaEl.value = 0;
                 dendaEl.readOnly = true;
-            } else if (kondisi === 'hilang') {
+            } else if (kondisi === 'dinyatakan hilang') {
                 persenEl.value = 100;
                 persenEl.readOnly = true;
                 dendaEl.readOnly = false;
