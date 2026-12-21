@@ -177,6 +177,26 @@
             flex-shrink: 0;
         }
 
+        /* Badge Jam & Tanggal Real-Time Indonesia */
+        .live-clock-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.65rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #0B192C;
+            font-size: 0.78rem;
+            font-weight: 600;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .live-clock-badge i {
+            color: var(--color-needlepoint);
+            font-size: 0.9rem;
+        }
+
         /* Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove) */
         .btn-primary {
             background-color: var(--color-needlepoint) !important;
@@ -422,6 +442,13 @@
                         </button>
                     @else
                         <div class="d-flex align-items-center gap-2 ms-auto">
+                            {{-- Jam & Tanggal Real-Time Waktu Indonesia --}}
+                            <div class="live-clock-badge d-none d-lg-inline-flex" title="Waktu Indonesia Barat (WIB)">
+                                <i class="bi bi-clock"></i>
+                                <span class="live-clock-text">Memuat waktu...</span>
+                            </div>
+                            <div class="vr d-none d-lg-block opacity-25" style="height: 24px;"></div>
+
                             {{-- Info Akun Pengguna --}}
                             <a href="{{ route('profile.edit') }}"
                                class="staff-profile-link d-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
@@ -506,6 +533,12 @@
                                 </div>
 
                                 <div class="vr d-none d-md-block opacity-25" style="height: 24px;"></div>
+
+                                {{-- Jam & Tanggal Real-Time Waktu Indonesia --}}
+                                <div class="live-clock-badge d-none d-lg-inline-flex" title="Waktu Indonesia Barat (WIB)">
+                                    <i class="bi bi-clock"></i>
+                                    <span class="live-clock-text">Memuat waktu...</span>
+                                </div>
 
                                 {{-- Info Akun Desktop --}}
                                 <a href="{{ route('profile.edit') }}"
@@ -830,6 +863,42 @@
                     });
                 }
             });
+
+            // Jam & Tanggal Real-Time Waktu Indonesia (WIB / Asia/Jakarta)
+            const clockElements = document.querySelectorAll('.live-clock-text');
+            if (clockElements.length > 0) {
+                const timezone = 'Asia/Jakarta'; // Ubah ke 'Asia/Makassar' (WITA) atau 'Asia/Jayapura' (WIT) jika perlu
+                const labelZona = 'WIB';         // Sesuaikan ke 'WITA' atau 'WIT'
+
+                const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+                    timeZone: timezone,
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+
+                const timeFormatter = new Intl.DateTimeFormat('id-ID', {
+                    timeZone: timezone,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+
+                function updateIndonesianClock() {
+                    const now = new Date();
+                    const tanggal = dateFormatter.format(now);
+                    const jam = timeFormatter.format(now).replaceAll('.', ':');
+                    const text = `${tanggal} • ${jam} ${labelZona}`;
+                    clockElements.forEach((el) => {
+                        el.textContent = text;
+                    });
+                }
+
+                updateIndonesianClock();
+                setInterval(updateIndonesianClock, 1000);
+            }
         });
     </script>
 
