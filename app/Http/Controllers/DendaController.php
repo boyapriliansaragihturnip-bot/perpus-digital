@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\WhatsAppHelper;
 use App\Models\Denda;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -30,12 +31,10 @@ class DendaController extends Controller
         return view('denda.index', compact('dendaList', 'status', 'jenis'));
     }
 
-    
-
     // Memproses pembayaran denda (sebagian atau lunas)
     public function bayar(Request $request, Denda $denda)
     {
-        $sisaTagihan = $denda->jumlah_denda - $denda->jumlah_dibayar;
+        $sisaTagihan = max(0, $denda->jumlah_denda - $denda->jumlah_dibayar);
 
         if ($sisaTagihan <= 0) {
             return back()->with('error', 'Denda ini sudah lunas.');
@@ -57,7 +56,8 @@ class DendaController extends Controller
         }
 
         $validated = $validator->validated();
-        $totalDibayarBaru = $denda->jumlah_dibayar + $validated['nominal_bayar'];
+        $nominalBayar = (float) $validated['nominal_bayar'];
+        $totalDibayarBaru = $denda->jumlah_dibayar + $nominalBayar;
 
         if ($totalDibayarBaru >= $denda->jumlah_denda) {
             $statusBaru = 'lunas';
@@ -82,15 +82,57 @@ class DendaController extends Controller
             'dana_diselesaikan' => $danaDiselesaikan,
         ]);
 
-        return back()->with('success', 'Pembayaran denda berhasil dicatat.');
+        // Kirim notifikasi otomatis WhatsApp
+        $denda->load(['detailPengembalian.pengembalian.peminjaman.member.user', 'detailPengembalian.exemplar.book']);
+        $member = $denda->detailPengembalian->pengembalian->peminjaman->member ?? null;
+        $userMember = $member->user ?? null;
+        $noHp = $this->resolveMemberPhone($member, $userMember);
+        $namaAnggota = $userMember->nama_lengkap ?? 'Anggota';
+        $kodePinjam = $denda->detailPengembalian->pengembalian->peminjaman->kode_peminjaman ?? '-';
+        $judulBuku = $denda->detailPengembalian->exemplar->book->title ?? '-';
+        $sisaAkhir = max(0, $denda->jumlah_denda - $totalDibayarBaru);
+        $labelJenis = ucwords(str_replace('_', ' ', $denda->jenis_denda));
+        $labelStatus = $statusBaru === 'lunas' ? 'LUNAS' : 'SEBAGIAN';
+
+        $pesanWa = "Halo *{$namaAnggota}*,\n\n"
+            . "Pembayaran denda di *E-Perpustakaan* telah diterima:\n"
+            . "- No. Transaksi: *{$kodePinjam}*\n"
+            . "- Buku: {$judulBuku}\n"
+            . "- Jenis Denda: {$labelJenis}\n"
+            . "- Nominal Bayar: *Rp " . number_format($nominalBayar, 0, ',', '.') . "*\n"
+            . "- Total Sudah Dibayar: Rp " . number_format($totalDibayarBaru, 0, ',', '.') . "\n"
+            . "- Sisa Tagihan: Rp " . number_format($sisaAkhir, 0, ',', '.') . "\n"
+            . "- Status: *{$labelStatus}*\n"
+            . "- Waktu: " . now()->format('d/m/Y H:i') . " WIB\n\n"
+            . "Terima kasih.";
+
+        WhatsAppHelper::sendViaFonnte($noHp, $pesanWa);
+        $waUrl = WhatsAppHelper::buildUrl($noHp, $pesanWa);
+
+        return back()
+            ->with('success', 'Pembayaran denda berhasil dicatat.')
+            ->with('wa_url', $waUrl);
     }
 
     // Menandai dana kelebihan hasil koreksi sudah dikembalikan (refund) ke anggota
     public function selesaikanKelebihan(Denda $denda)
     {
-        if ($denda->status_dana !== 'kelebihan' || $denda->dana_diselesaikan) {
+        $kelebihanHitung = max(0, (float) $denda->jumlah_dibayar - (float) $denda->jumlah_denda);
+        $isKelebihan = ($denda->status_dana === 'kelebihan' || $kelebihanHitung > 0) && !$denda->dana_diselesaikan;
+
+        if (!$isKelebihan) {
             return back()->with('error', 'Tidak ada dana kelebihan yang perlu dikembalikan.');
         }
+
+        $nominalRefund = $kelebihanHitung > 0 ? $kelebihanHitung : abs((float) $denda->selisih_dana);
+
+        $denda->load(['detailPengembalian.pengembalian.peminjaman.member.user', 'detailPengembalian.exemplar.book']);
+        $member = $denda->detailPengembalian->pengembalian->peminjaman->member ?? null;
+        $userMember = $member->user ?? null;
+        $noHp = $this->resolveMemberPhone($member, $userMember);
+        $namaAnggota = $userMember->nama_lengkap ?? 'Anggota';
+        $kodePinjam = $denda->detailPengembalian->pengembalian->peminjaman->kode_peminjaman ?? '-';
+        $judulBuku = $denda->detailPengembalian->exemplar->book->title ?? '-';
 
         $denda->update([
             'jumlah_dibayar'    => $denda->jumlah_denda,
@@ -99,6 +141,49 @@ class DendaController extends Controller
             'dana_diselesaikan' => true,
         ]);
 
-        return back()->with('success', 'Pengembalian dana kelebihan ke anggota telah ditandai selesai.');
+        $pesanWa = "Halo *{$namaAnggota}*,\n\n"
+            . "Pengembalian *Dana Kelebihan (Refund)* dari *E-Perpustakaan* telah selesai diproses:\n"
+            . "- No. Transaksi: *{$kodePinjam}*\n"
+            . "- Buku: {$judulBuku}\n"
+            . "- Total Denda Akhir: Rp " . number_format($denda->jumlah_denda, 0, ',', '.') . "\n"
+            . "- *Dana Kelebihan Dikembalikan: Rp " . number_format($nominalRefund, 0, ',', '.') . "*\n"
+            . "- Waktu: " . now()->format('d/m/Y H:i') . " WIB\n\n"
+            . "Terima kasih.";
+
+        WhatsAppHelper::sendViaFonnte($noHp, $pesanWa);
+        $waUrl = WhatsAppHelper::buildUrl($noHp, $pesanWa);
+
+        return back()
+            ->with('success', 'Pengembalian dana kelebihan sebesar Rp ' . number_format($nominalRefund, 0, ',', '.') . ' telah ditandai selesai.')
+            ->with('wa_url', $waUrl);
+    }
+
+    private function resolveMemberPhone($member, $userMember): ?string
+    {
+        $candidates = [
+            $member->no_wa ?? null,
+            $member->whatsapp ?? null,
+            $member->no_telepon ?? null,
+            $member->no_telp ?? null,
+            $member->no_hp ?? null,
+            $member->telepon ?? null,
+            $member->phone ?? null,
+            $userMember->no_wa ?? null,
+            $userMember->whatsapp ?? null,
+            $userMember->no_telepon ?? null,
+            $userMember->no_telp ?? null,
+            $userMember->no_hp ?? null,
+            $userMember->telepon ?? null,
+            $userMember->phone ?? null,
+        ];
+
+        foreach ($candidates as $value) {
+            $trimmed = trim((string) $value);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+
+        return null;
     }
 }

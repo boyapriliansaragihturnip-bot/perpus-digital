@@ -24,9 +24,9 @@
 
     <style>
         :root {
-            --color-naval: #0B192C;          /* Warna Utama Gelap (Sidebar & Header) */
-            --color-secret-cove: #1E3E62;    /* Warna Sekunder / Hover */
-            --color-needlepoint: #525CEB;    /* Warna Aksen & Tombol Utama */
+            --color-naval: #0B192C;
+            --color-secret-cove: #1E3E62;
+            --color-needlepoint: #525CEB;
             --color-needlepoint-hover: #4338CA;
             --app-bg: #F4F7FA;
             --sidebar-width: 265px;
@@ -41,7 +41,6 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Custom Scrollbar Halus untuk Konten Utama */
         ::-webkit-scrollbar {
             width: 7px;
             height: 7px;
@@ -57,7 +56,7 @@
             background: #94a3b8;
         }
 
-        /* Sidebar Fixed (Diam di Kiri) - Tema Naval & Secret Cove */
+        /* Sidebar Fixed (Admin & Petugas) */
         .sidebar {
             position: fixed;
             top: 0;
@@ -84,9 +83,6 @@
         .sidebar::-webkit-scrollbar-thumb {
             background: rgba(148, 163, 184, 0.25);
             border-radius: 10px;
-        }
-        .sidebar::-webkit-scrollbar-thumb:hover {
-            background: rgba(148, 163, 184, 0.45);
         }
 
         .sidebar .brand {
@@ -162,7 +158,16 @@
             visibility: visible;
         }
 
-        /* Ikon Judul Halaman di Navbar Atas */
+        /* Navbar Atas */
+        .navbar-top {
+            background-color: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e2e8f0 !important;
+            box-shadow: 0 2px 14px -4px rgba(11, 25, 44, 0.06);
+            z-index: 1030;
+        }
+
         .page-title-icon-badge {
             width: 34px;
             height: 34px;
@@ -177,27 +182,60 @@
             flex-shrink: 0;
         }
 
-        /* Badge Jam & Tanggal Real-Time Indonesia */
+        /* Khusus Navigasi Pill Anggota */
+        .anggota-nav-pills {
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        .anggota-nav-link {
+            font-size: 0.84rem;
+            font-weight: 600;
+            padding: 0.42rem 0.9rem;
+            border-radius: 0.55rem;
+            color: #475569;
+            text-decoration: none;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.22s ease;
+        }
+        .anggota-nav-link:hover {
+            color: var(--color-naval);
+            background-color: rgba(255, 255, 255, 0.7);
+        }
+        .anggota-nav-link.active {
+            background-color: var(--color-needlepoint);
+            color: #ffffff !important;
+            box-shadow: 0 3px 10px rgba(82, 92, 235, 0.28);
+        }
+
+        /* Badge Jam & Tanggal Real-Time */
         .live-clock-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            padding: 0.35rem 0.75rem;
+            padding: 0.36rem 0.75rem;
             border-radius: 0.65rem;
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
             color: #0B192C;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 600;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
         .live-clock-badge i {
             color: var(--color-needlepoint);
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
 
-        /* Override Style Tombol Bootstrap agar Selaras (Needlepoint, Naval, Secret Cove) */
+        /* Override Tombol Bootstrap */
         .btn-primary {
             background-color: var(--color-needlepoint) !important;
             border-color: var(--color-needlepoint) !important;
@@ -213,7 +251,6 @@
             transform: translateY(-1px);
             box-shadow: 0 5px 14px rgba(82, 92, 235, 0.32);
         }
-
         .btn-outline-primary {
             color: var(--color-needlepoint) !important;
             border-color: var(--color-needlepoint) !important;
@@ -226,7 +263,6 @@
             color: #ffffff !important;
             transform: translateY(-1px);
         }
-
         .btn-secondary {
             background-color: var(--color-secret-cove) !important;
             border-color: var(--color-secret-cove) !important;
@@ -240,7 +276,6 @@
             border-color: var(--color-naval) !important;
             transform: translateY(-1px);
         }
-
         .btn-dark {
             background-color: var(--color-naval) !important;
             border-color: var(--color-naval) !important;
@@ -249,7 +284,7 @@
 
         /* Tombol Profil di Navbar Atas */
         .staff-profile-link {
-            padding: 0.3rem 0.6rem;
+            padding: 0.28rem 0.55rem;
             border-radius: 0.7rem;
             border: 1px solid transparent;
             transition: all 0.25s ease;
@@ -269,7 +304,7 @@
             flex-direction: column;
             min-width: 0;
             min-height: 100vh;
-            padding-bottom: 58px;
+            padding-bottom: 62px;
             transition: var(--smooth-transition);
         }
 
@@ -314,6 +349,14 @@
             .content-area {
                 padding: 1.25rem;
             }
+            .anggota-nav-pills {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 0.4rem;
+            }
+            .anggota-nav-link {
+                padding: 0.55rem 0.85rem;
+            }
         }
 
         @media (max-width: 575.98px) {
@@ -324,7 +367,7 @@
                 text-align: center;
             }
             .main-wrapper {
-                padding-bottom: 72px;
+                padding-bottom: 74px;
             }
         }
 
@@ -382,7 +425,8 @@
 @endphp
 <body class="{{ !$isAnggota ? 'has-sidebar' : '' }}"
       data-success="{{ session('success') }}"
-      data-error="{{ session('error') }}">
+      data-error="{{ session('error') }}"
+      data-wa-url="{{ session('wa_url') }}">
     <div>
         @if (!$isAnggota)
             @include('layouts.partials.sidebar')
@@ -391,10 +435,10 @@
 
         <div class="main-wrapper">
             {{-- NAVBAR ATAS --}}
-            <header class="navbar navbar-expand-md border-bottom px-3 px-md-4 py-2 navbar-top sticky-top no-print"
-                    style="background-color: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: #e2e8f0 !important; box-shadow: 0 2px 10px -2px rgba(11, 25, 44, 0.04); z-index: 1030;">
-                <div class="{{ $isAnggota ? 'container px-0' : 'container-fluid px-0' }} d-flex flex-wrap align-items-center justify-content-between">
+            <header class="navbar {{ $isAnggota ? 'navbar-expand-lg' : 'navbar-expand-md' }} px-3 px-md-4 py-2 navbar-top sticky-top no-print">
+                <div class="{{ $isAnggota ? 'container' : 'container-fluid' }} px-0 d-flex align-items-center justify-content-between gap-2">
 
+                    {{-- Kiri: Logo / Judul Halaman --}}
                     <div class="d-flex align-items-center gap-2 gap-md-3 min-w-0">
                         @if (!$isAnggota)
                             <button class="btn btn-outline-secondary btn-sm d-lg-none d-inline-flex align-items-center justify-content-center flex-shrink-0"
@@ -411,25 +455,26 @@
                                 </h5>
                             </div>
                         @else
-                            <a href="{{ route('anggota.katalog') }}" class="text-decoration-none d-flex align-items-center gap-2 text-dark fw-bold">
-                                <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 overflow-hidden bg-white border"
-                                     style="width: 36px; height: 36px; box-shadow: 0 3px 8px rgba(11, 25, 44, 0.12);">
+                            <a href="{{ route('anggota.katalog') }}" class="text-decoration-none d-flex align-items-center gap-2 text-dark fw-bold flex-shrink-0">
+                                <div class="d-flex align-items-center justify-content-center rounded-3 overflow-hidden bg-white border"
+                                     style="width: 38px; height: 38px; box-shadow: 0 3px 8px rgba(11, 25, 44, 0.1);">
                                     <img src="{{ asset('images/logo.png') }}"
                                          alt="Logo E-Perpustakaan"
                                          style="width: 100%; height: 100%; object-fit: cover;">
                                 </div>
-                                <span class="text-nowrap" style="font-size: 1.02rem; letter-spacing: -0.2px; color: #0B192C;">E-Perpustakaan</span>
+                                <span class="text-nowrap" style="font-size: 1.05rem; letter-spacing: -0.25px; color: #0B192C;">E-Perpustakaan</span>
                             </a>
-                            <span class="text-muted opacity-50 d-none d-lg-inline">|</span>
-                            <span class="text-secondary small fw-semibold d-none d-lg-inline-flex align-items-center gap-1 text-truncate">
+                            <span class="text-muted opacity-50 d-none d-xl-inline">|</span>
+                            <span class="text-secondary small fw-semibold d-none d-xl-inline-flex align-items-center gap-1 text-truncate">
                                 <i class="bi @yield('page-icon', $autoPageIcon) text-primary"></i>
                                 <span>@yield('page-title', 'Katalog')</span>
                             </span>
                         @endif
                     </div>
 
+                    {{-- Kanan: Toggle Mobile (Anggota) atau Info Staff --}}
                     @if ($isAnggota)
-                        <button class="btn btn-outline-primary btn-sm d-md-none d-inline-flex align-items-center gap-1 fw-semibold px-2 py-1"
+                        <button class="btn btn-outline-primary btn-sm d-lg-none d-inline-flex align-items-center gap-1 fw-semibold px-2.5 py-1 flex-shrink-0"
                                 type="button"
                                 data-bs-toggle="collapse"
                                 data-bs-target="#anggotaNavbarMenu"
@@ -442,14 +487,12 @@
                         </button>
                     @else
                         <div class="d-flex align-items-center gap-2 ms-auto">
-                            {{-- Jam & Tanggal Real-Time Waktu Indonesia --}}
                             <div class="live-clock-badge d-none d-lg-inline-flex" title="Waktu Indonesia Barat (WIB)">
                                 <i class="bi bi-clock"></i>
                                 <span class="live-clock-text">Memuat waktu...</span>
                             </div>
                             <div class="vr d-none d-lg-block opacity-25" style="height: 24px;"></div>
 
-                            {{-- Info Akun Pengguna --}}
                             <a href="{{ route('profile.edit') }}"
                                class="staff-profile-link d-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
                                title="Pengaturan Profil Akun">
@@ -460,7 +503,6 @@
                                         {{ $role }}
                                     </span>
                                 </div>
-
                                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
                                      style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2); flex-shrink: 0;">
                                     {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
@@ -469,21 +511,19 @@
 
                             <div class="vr d-none d-sm-block opacity-25" style="height: 24px;"></div>
 
-                            {{-- Tombol Profil untuk Admin & Petugas --}}
                             <a href="{{ route('profile.edit') }}"
                                class="btn {{ $isProfileActive ? 'btn-primary' : 'btn-outline-primary' }} btn-sm px-2 px-sm-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
-                               style="border-radius: 0.6rem; transition: all 0.25s ease; height: 34px;"
+                               style="border-radius: 0.6rem; height: 34px;"
                                title="Pengaturan Profil Akun">
                                 <i class="bi bi-person-gear"></i>
                                 <span class="d-none d-sm-inline">Profil</span>
                             </a>
 
-                            {{-- Tombol Logout --}}
                             <form action="{{ route('logout') }}" method="POST" class="m-0" id="logoutFormStaff">
                                 @csrf
                                 <button type="button"
                                         class="btn btn-outline-danger btn-sm px-2 px-sm-3 py-1 fw-semibold d-inline-flex align-items-center gap-1 btn-logout-swal"
-                                        style="border-radius: 0.6rem; transition: all 0.25s ease; height: 34px;"
+                                        style="border-radius: 0.6rem; height: 34px;"
                                         title="Keluar dari Aplikasi">
                                     <i class="bi bi-box-arrow-right"></i>
                                     <span class="d-none d-sm-inline">Logout</span>
@@ -492,13 +532,14 @@
                         </div>
                     @endif
 
+                    {{-- Menu Collapse Khusus Anggota --}}
                     @if ($isAnggota)
-                        <div class="collapse navbar-collapse mt-2 mt-md-0" id="anggotaNavbarMenu">
-                            <div class="ms-md-auto d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 gap-md-3 pt-2 pt-md-0 border-top border-md-0"
+                        <div class="collapse navbar-collapse mt-2 mt-lg-0" id="anggotaNavbarMenu">
+                            <div class="ms-lg-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3 pt-2 pt-lg-0 border-top border-lg-0"
                                  style="border-color: #e2e8f0 !important;">
 
-                                {{-- Kartu Akun Mobile --}}
-                                <a href="{{ route('profile.edit') }}" class="d-flex d-md-none align-items-center gap-2 p-2 rounded-3 bg-light border text-decoration-none">
+                                {{-- Kartu Akun Mobile/Tablet --}}
+                                <a href="{{ route('profile.edit') }}" class="d-flex d-lg-none align-items-center gap-2 p-2 rounded-3 bg-light border text-decoration-none">
                                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
                                          style="width: 34px; height: 34px; font-size: 0.82rem; background: linear-gradient(135deg, #0B192C, #1E3E62);">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
@@ -512,59 +553,55 @@
                                     </div>
                                 </a>
 
-                                {{-- 3 Tombol Navigasi Terpisah: Katalog, Pinjaman Saya, Profil --}}
-                                <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-1 bg-light p-1 rounded-3 border"
-                                     style="border-color: #e2e8f0 !important;">
-                                    <a href="{{ route('anggota.katalog') }}"
-                                       class="btn btn-sm px-3 py-2 py-md-1 fw-semibold text-start text-md-center {{ $isKatalogActive ? 'btn-primary shadow-sm' : 'btn-light text-secondary border-0 bg-transparent' }}"
-                                       style="border-radius: 0.5rem; transition: all 0.25s ease;">
-                                        <i class="bi bi-shop me-1"></i> Katalog
+                                {{-- Navigasi Pill Rapi --}}
+                                <nav class="anggota-nav-pills">
+                                    <a href="{{ route('anggota.katalog') }}" class="anggota-nav-link {{ $isKatalogActive ? 'active' : '' }}">
+                                        <i class="bi bi-shop"></i>
+                                        <span>Katalog</span>
                                     </a>
-                                    <a href="{{ route('anggota.dashboard') }}"
-                                       class="btn btn-sm px-3 py-2 py-md-1 fw-semibold text-start text-md-center {{ $isPinjamanActive ? 'btn-primary shadow-sm' : 'btn-light text-secondary border-0 bg-transparent' }}"
-                                       style="border-radius: 0.5rem; transition: all 0.25s ease;">
-                                        <i class="bi bi-journal-bookmark-fill me-1"></i> Pinjaman Saya
+                                    <a href="{{ route('anggota.dashboard') }}" class="anggota-nav-link {{ $isPinjamanActive ? 'active' : '' }}">
+                                        <i class="bi bi-journal-bookmark-fill"></i>
+                                        <span>Pinjaman Saya</span>
                                     </a>
-                                    <a href="{{ route('profile.edit') }}"
-                                       class="btn btn-sm px-3 py-2 py-md-1 fw-semibold text-start text-md-center {{ $isProfileActive ? 'btn-primary shadow-sm' : 'btn-light text-secondary border-0 bg-transparent' }}"
-                                       style="border-radius: 0.5rem; transition: all 0.25s ease;">
-                                        <i class="bi bi-person-gear me-1"></i> Profil
+                                    <a href="{{ route('profile.edit') }}" class="anggota-nav-link {{ $isProfileActive ? 'active' : '' }}">
+                                        <i class="bi bi-person-gear"></i>
+                                        <span>Profil</span>
                                     </a>
-                                </div>
+                                </nav>
 
-                                <div class="vr d-none d-md-block opacity-25" style="height: 24px;"></div>
+                                <div class="vr d-none d-xl-block opacity-25" style="height: 24px;"></div>
 
-                                {{-- Jam & Tanggal Real-Time Waktu Indonesia --}}
-                                <div class="live-clock-badge d-none d-lg-inline-flex" title="Waktu Indonesia Barat (WIB)">
+                                {{-- Jam Real-Time (Tampil di layar lebar XL+) --}}
+                                <div class="live-clock-badge d-none d-xl-inline-flex" title="Waktu Indonesia Barat (WIB)">
                                     <i class="bi bi-clock"></i>
                                     <span class="live-clock-text">Memuat waktu...</span>
                                 </div>
 
+                                <div class="vr d-none d-lg-block opacity-25" style="height: 24px;"></div>
+
                                 {{-- Info Akun Desktop --}}
                                 <a href="{{ route('profile.edit') }}"
-                                   class="staff-profile-link d-none d-md-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
+                                   class="staff-profile-link d-none d-lg-flex align-items-center gap-2 text-decoration-none {{ $isProfileActive ? 'active' : '' }}"
                                    title="Pengaturan Profil Akun">
                                     <div class="text-end lh-sm">
-                                        <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $namaUser }}</div>
+                                        <div class="fw-bold text-dark text-truncate" style="font-size: 0.84rem; max-width: 140px;">{{ $namaUser }}</div>
                                         <span class="badge text-uppercase mt-1"
-                                              style="font-size: 0.65rem; letter-spacing: 0.5px; background-color: rgba(82, 92, 235, 0.1); color: #525CEB; border: 1px solid rgba(82, 92, 235, 0.25); padding: 0.2rem 0.5rem; border-radius: 0.4rem;">
+                                              style="font-size: 0.62rem; letter-spacing: 0.5px; background-color: rgba(82, 92, 235, 0.1); color: #525CEB; border: 1px solid rgba(82, 92, 235, 0.25); padding: 0.16rem 0.45rem; border-radius: 0.4rem;">
                                             {{ $role }}
                                         </span>
                                     </div>
-                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white"
-                                         style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2); flex-shrink: 0;">
+                                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+                                         style="width: 36px; height: 36px; font-size: 0.85rem; background: linear-gradient(135deg, #0B192C, #1E3E62); box-shadow: 0 2px 6px rgba(11, 25, 44, 0.2);">
                                         {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                                     </div>
                                 </a>
-
-                                <div class="vr d-none d-md-block opacity-25" style="height: 24px;"></div>
 
                                 {{-- Tombol Logout Anggota --}}
                                 <form action="{{ route('logout') }}" method="POST" class="m-0" id="logoutFormAnggota">
                                     @csrf
                                     <button type="button"
-                                            class="btn btn-outline-danger btn-sm w-100 w-md-auto px-3 py-2 py-md-1 fw-semibold d-inline-flex align-items-center justify-content-center gap-1 btn-logout-swal"
-                                            style="border-radius: 0.6rem; transition: all 0.25s ease;"
+                                            class="btn btn-outline-danger btn-sm w-100 w-lg-auto px-3 py-2 py-lg-1 fw-semibold d-inline-flex align-items-center justify-content-center gap-1 btn-logout-swal"
+                                            style="border-radius: 0.6rem; height: 36px;"
                                             title="Keluar dari Aplikasi">
                                         <i class="bi bi-box-arrow-right"></i>
                                         <span>Logout</span>
@@ -632,19 +669,36 @@
         document.addEventListener('DOMContentLoaded', function () {
             const successMessage = document.body.getAttribute('data-success');
             const errorMessage = document.body.getAttribute('data-error');
+            const waUrl = document.body.getAttribute('data-wa-url');
 
             if (successMessage && successMessage.trim() !== '') {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: successMessage,
-                    timer: 1500,
-                    showConfirmButton: false,
-                    timerProgressBar: true,
-                    customClass: {
-                        popup: 'rounded-4 shadow-lg'
-                    }
-                });
+                if (waUrl && waUrl.trim() !== '') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: successMessage,
+                        showCancelButton: true,
+                        confirmButtonColor: '#16a34a',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: '<i class="bi bi-whatsapp me-1"></i> Kirim ke WA',
+                        cancelButtonText: 'Tutup',
+                        customClass: { popup: 'rounded-4 shadow-lg' }
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            window.open(waUrl, '_blank', 'noopener');
+                        }
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: successMessage,
+                        timer: 1500,
+                        showConfirmButton: false,
+                        timerProgressBar: true,
+                        customClass: { popup: 'rounded-4 shadow-lg' }
+                    });
+                }
             }
 
             if (errorMessage && errorMessage.trim() !== '') {
@@ -653,9 +707,7 @@
                     title: 'Terjadi Kesalahan!',
                     text: errorMessage,
                     confirmButtonColor: '#0B192C',
-                    customClass: {
-                        popup: 'rounded-4 shadow-lg'
-                    }
+                    customClass: { popup: 'rounded-4 shadow-lg' }
                 });
             }
 
@@ -765,9 +817,7 @@
                         confirmButtonText: '<i class="bi bi-box-arrow-right me-1"></i> Ya, Keluar',
                         cancelButtonText: 'Batal',
                         reverseButtons: true,
-                        customClass: {
-                            popup: 'rounded-4 shadow-lg'
-                        }
+                        customClass: { popup: 'rounded-4 shadow-lg' }
                     }).then((result) => {
                         if (result.isConfirmed && form) {
                             form.submit();
@@ -779,7 +829,6 @@
             document.addEventListener('submit', function (e) {
                 const form = e.target;
                 if (!form || !form.classList.contains('form-delete-swal')) return;
-
                 if (form.dataset.confirmed === 'true') return;
 
                 e.preventDefault();
@@ -797,9 +846,7 @@
                     confirmButtonText: '<i class="bi bi-trash3 me-1"></i> Ya, Hapus',
                     cancelButtonText: 'Batal',
                     reverseButtons: true,
-                    customClass: {
-                        popup: 'rounded-4 shadow-lg'
-                    }
+                    customClass: { popup: 'rounded-4 shadow-lg' }
                 }).then((result) => {
                     if (result.isConfirmed) {
                         form.dataset.confirmed = 'true';
@@ -818,20 +865,13 @@
 
                 const method = (form.getAttribute('method') || 'GET').toUpperCase();
                 if (method === 'GET') return;
-
-                if (form.classList.contains('form-delete-swal') && form.dataset.confirmed !== 'true') {
-                    return;
-                }
-
+                if (form.classList.contains('form-delete-swal') && form.dataset.confirmed !== 'true') return;
                 if (form.dataset.submitting === 'true') {
                     e.preventDefault();
                     e.stopImmediatePropagation();
                     return false;
                 }
-
-                if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
-                    return;
-                }
+                if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
 
                 form.dataset.submitting = 'true';
 
@@ -867,8 +907,8 @@
             // Jam & Tanggal Real-Time Waktu Indonesia (WIB / Asia/Jakarta)
             const clockElements = document.querySelectorAll('.live-clock-text');
             if (clockElements.length > 0) {
-                const timezone = 'Asia/Jakarta'; // Ubah ke 'Asia/Makassar' (WITA) atau 'Asia/Jayapura' (WIT) jika perlu
-                const labelZona = 'WIB';         // Sesuaikan ke 'WITA' atau 'WIT'
+                const timezone = 'Asia/Jakarta';
+                const labelZona = 'WIB';
 
                 const dateFormatter = new Intl.DateTimeFormat('id-ID', {
                     timeZone: timezone,

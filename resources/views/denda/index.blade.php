@@ -135,6 +135,11 @@
         color: #b91c1c;
         border: 1px solid #fecaca;
     }
+    .status-excess {
+        background-color: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+    }
 
     .currency-cell {
         font-variant-numeric: tabular-nums;
@@ -255,10 +260,9 @@
         .table-formal tbody td:last-child {
             vertical-align: top !important;
             padding-top: 0.8rem !important;
-            width: 112px !important;
+            width: 120px !important;
         }
         .table-formal tbody td:last-child .btn {
-            width: 100%;
             padding: 0.36rem 0.5rem !important;
             font-size: 0.74rem !important;
             border-radius: 0.5rem !important;
@@ -303,9 +307,16 @@
 
 @section('content')
 @if (session('success'))
-    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4 animate-section">
-        <i class="bi bi-check-circle-fill fs-5"></i>
-        <div>{{ session('success') }}</div>
+    <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4 animate-section">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+            <div>{{ session('success') }}</div>
+        </div>
+        @if (session('wa_url'))
+            <a href="{{ session('wa_url') }}" target="_blank" rel="noopener" class="btn btn-success btn-sm fw-semibold rounded-3">
+                <i class="bi bi-whatsapp me-1"></i> Kirim Pesan ke WA
+            </a>
+        @endif
     </div>
 @endif
 
@@ -368,19 +379,69 @@
                     <th class="d-none d-md-table-cell">Jenis Denda</th>
                     <th class="text-end d-none d-xl-table-cell">Total Denda</th>
                     <th class="text-end d-none d-xl-table-cell">Sudah Dibayar</th>
-                    <th class="text-end d-none d-md-table-cell">Sisa Tagihan</th>
+                    <th class="text-end d-none d-md-table-cell">Sisa / Kelebihan</th>
                     <th class="text-center d-none d-md-table-cell">Status</th>
-                    <th class="text-end" style="width: 155px;">Aksi</th>
+                    <th class="text-end" style="width: 210px;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($dendaList as $denda)
                     @php
-                        $sisa = max(0, $denda->jumlah_denda - $denda->jumlah_dibayar);
-                        $memberName = $denda->detailPengembalian->pengembalian->peminjaman->member->user->nama_lengkap ?? '-';
+                        $totalDenda = (float) $denda->jumlah_denda;
+                        $sudahDibayar = (float) $denda->jumlah_dibayar;
+                        $sisa = max(0, $totalDenda - $sudahDibayar);
+                        $danaKelebihan = max(0, $sudahDibayar - $totalDenda);
+                        if ($danaKelebihan == 0 && $denda->status_dana === 'kelebihan') {
+                            $danaKelebihan = abs((float) $denda->selisih_dana);
+                        }
+                        $isKelebihan = ($denda->status_dana === 'kelebihan' || $danaKelebihan > 0) && !$denda->dana_diselesaikan;
+                        $isKekurangan = $denda->status_dana === 'kekurangan' && !$denda->dana_diselesaikan && $sisa > 0;
+
+                        $member = $denda->detailPengembalian->pengembalian->peminjaman->member ?? null;
+                        $userMember = $member->user ?? null;
+                        $noHp = collect([
+                            $member->no_wa ?? null,
+                            $member->whatsapp ?? null,
+                            $member->no_telepon ?? null,
+                            $member->no_telp ?? null,
+                            $member->no_hp ?? null,
+                            $member->telepon ?? null,
+                            $member->phone ?? null,
+                            $userMember->no_wa ?? null,
+                            $userMember->whatsapp ?? null,
+                            $userMember->no_telepon ?? null,
+                            $userMember->no_telp ?? null,
+                            $userMember->no_hp ?? null,
+                            $userMember->telepon ?? null,
+                            $userMember->phone ?? null,
+                        ])->map(fn ($v) => trim((string) $v))->first(fn ($v) => $v !== '');
+
+                        $memberName = $userMember->nama_lengkap ?? '-';
                         $kodePinjam = $denda->detailPengembalian->pengembalian->peminjaman->kode_peminjaman ?? '-';
                         $bookTitle = $denda->detailPengembalian->exemplar->book->title ?? '-';
                         $copyCode = $denda->detailPengembalian->exemplar->copy_code ?? '';
+
+                        if ($isKelebihan) {
+                            $pesanWa = "Halo *{$memberName}*,\n\n"
+                                . "Informasi koreksi dari *E-Perpustakaan* untuk transaksi *{$kodePinjam}* ({$bookTitle}):\n"
+                                . "- Total Denda Baru: Rp " . number_format($totalDenda, 0, ',', '.') . "\n"
+                                . "- Sudah Dibayar: Rp " . number_format($sudahDibayar, 0, ',', '.') . "\n"
+                                . "- *Dana Kelebihan (Refund): Rp " . number_format($danaKelebihan, 0, ',', '.') . "*\n\n"
+                                . "Silakan datang ke perpustakaan untuk pengambilan pengembalian dana kelebihan tersebut. Terima kasih.";
+                        } else {
+                            $pesanWa = "Halo *{$memberName}*,\n\n"
+                                . "Informasi tagihan denda *E-Perpustakaan*:\n"
+                                . "- No. Transaksi: *{$kodePinjam}*\n"
+                                . "- Buku: {$bookTitle}\n"
+                                . "- Jenis Denda: " . ucwords(str_replace('_', ' ', $denda->jenis_denda)) . "\n"
+                                . "- Total Denda: Rp " . number_format($totalDenda, 0, ',', '.') . "\n"
+                                . "- Sudah Dibayar: Rp " . number_format($sudahDibayar, 0, ',', '.') . "\n"
+                                . "- Sisa Tagihan: Rp " . number_format($sisa, 0, ',', '.') . "\n"
+                                . "- Status: *" . ($sisa == 0 ? 'LUNAS' : strtoupper($denda->status_pembayaran)) . "*\n\n"
+                                . "Terima kasih.";
+                        }
+
+                        $waUrl = \App\Helpers\WhatsAppHelper::buildUrl($noHp, $pesanWa);
                     @endphp
                     <tr>
                         <td>
@@ -392,7 +453,11 @@
                                     {{ str_replace('_', ' ', $denda->jenis_denda) }}
                                 </span>
                                 <span class="d-md-none">
-                                    @if ($denda->status_pembayaran === 'lunas')
+                                    @if ($isKelebihan)
+                                        <span class="status-pill status-pill-sm status-excess">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Kelebihan Dana
+                                        </span>
+                                    @elseif ($denda->status_pembayaran === 'lunas')
                                         <span class="status-pill status-pill-sm status-paid">
                                             <i class="bi bi-check-circle-fill"></i> Lunas
                                         </span>
@@ -409,16 +474,16 @@
                             </div>
 
                             {{-- Notifikasi Dana Kelebihan / Dana Kekurangan Hasil Koreksi --}}
-                            @if ($denda->status_dana === 'kelebihan' && !$denda->dana_diselesaikan)
+                            @if ($isKelebihan)
                                 <div class="alert alert-info py-1 px-2 small mt-2 mb-0 rounded-3">
                                     <i class="bi bi-info-circle-fill me-1"></i>
-                                    <strong>Dana Kelebihan: Rp {{ number_format(abs($denda->selisih_dana), 0, ',', '.') }}</strong>
-                                    <span class="d-block">Status tetap <strong>Lunas</strong>. Kelebihan dana akan dikembalikan ke anggota.</span>
+                                    <strong>Dana Kelebihan: Rp {{ number_format($danaKelebihan, 0, ',', '.') }}</strong>
+                                    <span class="d-block">Hasil koreksi kondisi buku. Kelebihan dana perlu dikembalikan ke anggota.</span>
                                     @if ($denda->catatan_koreksi)
                                         <span class="d-block text-muted">Catatan: {{ $denda->catatan_koreksi }}</span>
                                     @endif
                                 </div>
-                            @elseif ($denda->status_dana === 'kekurangan' && !$denda->dana_diselesaikan)
+                            @elseif ($isKekurangan)
                                 <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 rounded-3">
                                     <i class="bi bi-exclamation-triangle-fill me-1"></i>
                                     <strong>Dana Kekurangan: Rp {{ number_format(abs($denda->selisih_dana), 0, ',', '.') }}</strong>
@@ -439,19 +504,24 @@
                             <div class="mobile-fine-summary d-md-none currency-cell">
                                 <div class="d-flex justify-content-between text-muted">
                                     <span>Total Denda:</span>
-                                    <span class="fw-semibold text-dark">Rp {{ number_format($denda->jumlah_denda, 0, ',', '.') }}</span>
+                                    <span class="fw-semibold text-dark">Rp {{ number_format($totalDenda, 0, ',', '.') }}</span>
                                 </div>
-                                @if ($denda->jumlah_dibayar > 0)
+                                @if ($sudahDibayar > 0)
                                     <div class="d-flex justify-content-between text-muted mt-1">
                                         <span>Sudah Dibayar:</span>
-                                        <span class="fw-medium text-success">Rp {{ number_format($denda->jumlah_dibayar, 0, ',', '.') }}</span>
+                                        <span class="fw-medium text-success">Rp {{ number_format($sudahDibayar, 0, ',', '.') }}</span>
                                     </div>
                                 @endif
                                 <div class="d-flex justify-content-between mt-1 pt-1 border-top">
-                                    <span class="fw-semibold text-dark">Sisa Tagihan:</span>
-                                    <span class="fw-bold {{ $sisa > 0 ? 'text-danger' : 'text-muted' }}">
-                                        Rp {{ number_format($sisa, 0, ',', '.') }}
-                                    </span>
+                                    @if ($isKelebihan)
+                                        <span class="fw-semibold text-info">Dana Kelebihan:</span>
+                                        <span class="fw-bold text-info">Lebih Rp {{ number_format($danaKelebihan, 0, ',', '.') }}</span>
+                                    @else
+                                        <span class="fw-semibold text-dark">Sisa Tagihan:</span>
+                                        <span class="fw-bold {{ $sisa > 0 ? 'text-danger' : 'text-muted' }}">
+                                            Rp {{ number_format($sisa, 0, ',', '.') }}
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
                         </td>
@@ -465,16 +535,26 @@
                             <span class="fine-type-pill text-uppercase">{{ str_replace('_', ' ', $denda->jenis_denda) }}</span>
                         </td>
                         <td class="text-end fw-semibold currency-cell d-none d-xl-table-cell">
-                            Rp {{ number_format($denda->jumlah_denda, 0, ',', '.') }}
+                            Rp {{ number_format($totalDenda, 0, ',', '.') }}
                         </td>
                         <td class="text-end text-success fw-medium currency-cell d-none d-xl-table-cell">
-                            Rp {{ number_format($denda->jumlah_dibayar, 0, ',', '.') }}
+                            Rp {{ number_format($sudahDibayar, 0, ',', '.') }}
                         </td>
-                        <td class="text-end fw-bold currency-cell d-none d-md-table-cell {{ $sisa > 0 ? 'text-danger' : 'text-muted' }}">
-                            Rp {{ number_format($sisa, 0, ',', '.') }}
+                        <td class="text-end fw-bold currency-cell d-none d-md-table-cell">
+                            @if ($isKelebihan)
+                                <span class="text-info">Lebih Rp {{ number_format($danaKelebihan, 0, ',', '.') }}</span>
+                            @elseif ($sisa > 0)
+                                <span class="text-danger">Rp {{ number_format($sisa, 0, ',', '.') }}</span>
+                            @else
+                                <span class="text-muted">Rp 0</span>
+                            @endif
                         </td>
                         <td class="text-center d-none d-md-table-cell">
-                            @if ($denda->status_pembayaran === 'lunas')
+                            @if ($isKelebihan)
+                                <span class="status-pill status-excess">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Kelebihan Dana
+                                </span>
+                            @elseif ($denda->status_pembayaran === 'lunas')
                                 <span class="status-pill status-paid">
                                     <i class="bi bi-check-circle-fill"></i> Lunas
                                 </span>
@@ -489,28 +569,38 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            @if ($denda->status_dana === 'kelebihan' && !$denda->dana_diselesaikan)
-                                @php
-                                    $nominalKelebihan = number_format(abs($denda->selisih_dana), 0, ',', '.');
-                                @endphp
-                                <form action="{{ route('denda.selesaikanKelebihan', $denda->id) }}" method="POST"
-                                      onsubmit="return confirm('Tandai dana kelebihan sebesar Rp {{ $nominalKelebihan }} sudah dikembalikan ke anggota?')">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-info text-white btn-smooth px-2 fw-semibold shadow-sm">
-                                        <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan Dana
+                            <div class="d-inline-flex align-items-center justify-content-end gap-1 flex-wrap">
+                                @if ($isKelebihan)
+                                    @php
+                                        $nominalKelebihanFmt = number_format($danaKelebihan, 0, ',', '.');
+                                    @endphp
+                                    <form action="{{ route('denda.selesaikanKelebihan', $denda->id) }}" method="POST"
+                                          onsubmit="return confirm('Tandai dana kelebihan sebesar Rp {{ $nominalKelebihanFmt }} sudah dikembalikan ke anggota?')">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-info text-white btn-smooth px-2 fw-semibold shadow-sm">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i> Kembalikan
+                                        </button>
+                                    </form>
+                                @elseif ($denda->status_pembayaran !== 'lunas')
+                                    <button type="button" class="btn btn-sm btn-primary btn-smooth px-3 fw-semibold shadow-sm"
+                                            data-bs-toggle="modal" data-bs-target="#bayarDendaModal{{ $denda->id }}">
+                                        <i class="bi bi-cash me-1"></i> {{ $isKekurangan ? 'Bayar Kurang' : 'Bayar' }}
                                     </button>
-                                </form>
-                            @elseif ($denda->status_pembayaran !== 'lunas')
-                                <button type="button" class="btn btn-sm btn-primary btn-smooth px-3 fw-semibold shadow-sm"
-                                        data-bs-toggle="modal" data-bs-target="#bayarDendaModal{{ $denda->id }}">
-                                    <i class="bi bi-cash me-1"></i> {{ $denda->status_dana === 'kekurangan' ? 'Bayar Kurang' : 'Bayar' }}
-                                </button>
-                            @else
-                                <span class="text-success small fw-semibold d-inline-flex align-items-center justify-content-end gap-1 w-100">
-                                    <i class="bi bi-check-all fs-5"></i> Selesai
-                                </span>
-                            @endif
-                            </td>
+                                @else
+                                    <span class="text-success small fw-semibold d-inline-flex align-items-center gap-1 me-1">
+                                        <i class="bi bi-check-all fs-5"></i> Selesai
+                                    </span>
+                                @endif
+
+                                @if ($waUrl)
+                                    <a href="{{ $waUrl }}" target="_blank" rel="noopener"
+                                       class="btn btn-sm btn-success btn-smooth px-2 shadow-sm"
+                                       title="Kirim Notifikasi ke WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </a>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                 @empty
                     <tr>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\WhatsAppHelper;
 use App\Models\Book;
 use App\Models\Denda;
 use App\Models\DetailPeminjaman;
@@ -245,7 +246,7 @@ class PengembalianController extends Controller
                             }
                         }
 
-                        if ($dendaTambahan > 0 && in_array($kondisi, ['dikembalikan rusak', 'dinyatakan hilang'])) {
+                        if ($dendaTambahan > 0 && in_array($kondisi, ['dikembalikan rusak', 'dinyatakan hilang'], true)) {
                             Denda::create([
                                 'detail_pengembalian_id' => $detailKembali->id,
                                 'jenis_denda' => $kondisi === 'dikembalikan rusak' ? 'buku_rusak' : 'buku_hilang',
@@ -274,7 +275,29 @@ class PengembalianController extends Controller
                 }
             });
 
-            return redirect()->route('pengembalian.index')->with('success', 'Proses pengembalian buku berhasil disimpan.');
+            // Kirim notifikasi otomatis WhatsApp saat pengembalian berhasil
+            $lastReturnPeminjaman = Peminjaman::with('member.user')->find($validated['peminjaman_id']);
+            $member = $lastReturnPeminjaman->member ?? null;
+            $userMember = $member->user ?? null;
+            $noHp = $this->resolveMemberPhone($member, $userMember);
+            $namaAnggota = $userMember->nama_lengkap ?? 'Anggota';
+            $kodePinjam = $lastReturnPeminjaman->kode_peminjaman ?? '-';
+            $jumlahBuku = count($validated['items']);
+
+            $pesanWa = "Halo *{$namaAnggota}*,\n\n"
+                . "Pengembalian buku di *E-Perpustakaan* telah dicatat:\n"
+                . "- No. Peminjaman: *{$kodePinjam}*\n"
+                . "- Jumlah Eksemplar: {$jumlahBuku} buku\n"
+                . "- Tanggal Kembali: " . $tanggalKembali->format('d/m/Y') . "\n"
+                . "- Waktu Proses: " . now()->format('d/m/Y H:i') . " WIB\n\n"
+                . "Jika terdapat denda keterlambatan/kerusakan, silakan cek di aplikasi atau hubungi petugas. Terima kasih.";
+
+            WhatsAppHelper::sendViaFonnte($noHp, $pesanWa);
+            $waUrl = WhatsAppHelper::buildUrl($noHp, $pesanWa);
+
+            return redirect()->route('pengembalian.index')
+                ->with('success', 'Proses pengembalian buku berhasil disimpan.')
+                ->with('wa_url', $waUrl);
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Gagal memproses pengembalian: ' . $e->getMessage());
         }
@@ -424,11 +447,79 @@ class PengembalianController extends Controller
                 }
             });
 
+            // Kirim notifikasi otomatis WhatsApp hasil koreksi
+            $pengembalian->load(['peminjaman.member.user', 'details.denda']);
+            $member = $pengembalian->peminjaman->member ?? null;
+            $userMember = $member->user ?? null;
+            $noHp = $this->resolveMemberPhone($member, $userMember);
+            $namaAnggota = $userMember->nama_lengkap ?? 'Anggota';
+            $kodeReturn = $pengembalian->kode_pengembalian;
+
+            $totalKelebihan = 0;
+            $totalKekurangan = 0;
+            foreach ($pengembalian->details as $det) {
+                foreach ($det->denda as $d) {
+                    if ($d->status_dana === 'kelebihan' && !$d->dana_diselesaikan) {
+                        $totalKelebihan += abs((float) $d->selisih_dana);
+                    } elseif ($d->status_dana === 'kekurangan' && !$d->dana_diselesaikan) {
+                        $totalKekurangan += abs((float) $d->selisih_dana);
+                    }
+                }
+            }
+
+            $barisSelisih = '';
+            if ($totalKelebihan > 0) {
+                $barisSelisih .= "- *Dana Kelebihan (Refund): Rp " . number_format($totalKelebihan, 0, ',', '.') . "*\n";
+            }
+            if ($totalKekurangan > 0) {
+                $barisSelisih .= "- *Dana Kekurangan: Rp " . number_format($totalKekurangan, 0, ',', '.') . "*\n";
+            }
+
+            $pesanWa = "Halo *{$namaAnggota}*,\n\n"
+                . "Transaksi pengembalian *{$kodeReturn}* di *E-Perpustakaan* telah dikoreksi:\n"
+                . $barisSelisih
+                . ($catatanKoreksi !== '' ? "- Catatan: {$catatanKoreksi}\n" : '')
+                . "- Waktu Koreksi: " . now()->format('d/m/Y H:i') . " WIB\n\n"
+                . "Silakan hubungi petugas perpustakaan untuk informasi lebih lanjut. Terima kasih.";
+
+            WhatsAppHelper::sendViaFonnte($noHp, $pesanWa);
+            $waUrl = WhatsAppHelper::buildUrl($noHp, $pesanWa);
+
             return redirect()->route('pengembalian.show', $pengembalian->id)
-                ->with('success', 'Data pengembalian berhasil dikoreksi dan selisih denda telah diperbarui.');
+                ->with('success', 'Data pengembalian berhasil dikoreksi dan selisih denda telah diperbarui.')
+                ->with('wa_url', $waUrl);
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Gagal mengoreksi pengembalian: ' . $e->getMessage());
         }
+    }
+
+    private function resolveMemberPhone($member, $userMember): ?string
+    {
+        $candidates = [
+            $member->no_wa ?? null,
+            $member->whatsapp ?? null,
+            $member->no_telepon ?? null,
+            $member->no_telp ?? null,
+            $member->no_hp ?? null,
+            $member->telepon ?? null,
+            $member->phone ?? null,
+            $userMember->no_wa ?? null,
+            $userMember->whatsapp ?? null,
+            $userMember->no_telepon ?? null,
+            $userMember->no_telp ?? null,
+            $userMember->no_hp ?? null,
+            $userMember->telepon ?? null,
+            $userMember->phone ?? null,
+        ];
+
+        foreach ($candidates as $value) {
+            $trimmed = trim((string) $value);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+
+        return null;
     }
 
     private function syncBookStock(int $bookId): void

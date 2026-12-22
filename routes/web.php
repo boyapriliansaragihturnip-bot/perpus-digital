@@ -3,9 +3,11 @@
 use App\Http\Controllers\AnggotaPortalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\BerkasDigitalController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DendaController;
 use App\Http\Controllers\ExemplarBookController;
@@ -21,36 +23,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // =========================================================================
-// 1. HALAMAN UTAMA (http://127.0.0.1:8000/)
+// 1. HALAMAN UTAMA PUBLIK (http://127.0.0.1:8000/)
 // =========================================================================
-Route::get('/', function () {
-    if (!Auth::check()) {
-        return redirect()->route('login');
-    }
+Route::get('/', [BerandaController::class, 'index'])->name('home');
 
-    // Jika user mengetik manual http://127.0.0.1:8000/ saat berada di suatu halaman,
-    // pertahankan user tetap berada di halaman sebelumnya.
-    $previous = url()->previous();
-    $ignoredUrls = [
-        url('/'),
-        route('login'),
-        route('register'),
-        route('staff.login'),
-        route('otp.verify.form'),
-        route('password.request'),
-        route('password.reset.form'),
-    ];
+// Webhook Midtrans Sandbox (Harus publik agar Midtrans bisa mengirim status pembayaran)
+Route::post('/midtrans/callback', [CheckoutController::class, 'callback'])->name('midtrans.callback');
 
-    if ($previous && !in_array($previous, $ignoredUrls, true)) {
-        return redirect($previous);
-    }
-
-    $role = strtolower(trim((string) (Auth::user()?->role?->name_role ?? '')));
-
-    return $role === 'anggota'
-        ? redirect()->route('anggota.katalog')
-        : redirect()->route('dashboard');
-})->name('home');
+// Halaman Tentang Web & Profil Pengembang (Publik: bisa diakses sebelum maupun sesudah login)
+Route::view('/tentang-web', 'about')->name('about.web');
 
 // Route pengecekan status sesi aktif (untuk proteksi tombol Back / bfcache setelah logout)
 Route::get('/auth/check-session', function () {
@@ -90,11 +71,8 @@ Route::middleware(['guest', 'prevent-back'])->group(function () {
 Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Halaman Tentang Web & Profil Pengembang (Dapat diakses Anggota, Petugas & Admin)
-    Route::view('/tentang-web', 'about')->name('about.web');
-
     // =========================================================================
-    // PORTAL KHUSUS ANGGOTA (URL: /anggota/...)
+    // PORTAL KHUSUS ANGGOTA (URL: /anggota/...) — Wajib Login
     // =========================================================================
     Route::middleware('role:anggota')->prefix('anggota')->name('anggota.')->group(function () {
         // Pengaman jika tombol kembali mengarah ke /anggota/books
@@ -104,6 +82,10 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::get('/dashboard', [AnggotaPortalController::class, 'dashboard'])->name('dashboard');
         Route::post('/pinjam/{book}', [AnggotaPortalController::class, 'pinjam'])->name('pinjam');
         Route::post('/password', [AnggotaPortalController::class, 'updatePassword'])->name('password.update');
+
+        // Checkout Online Midtrans Sandbox (E-book / Buku Cetak Upsell / Bundle Membership)
+        Route::post('/checkout', [CheckoutController::class, 'createOrder'])->name('checkout.create');
+        Route::post('/checkout/verify', [CheckoutController::class, 'verifyPayment'])->name('checkout.verify');
     });
 
     // =========================================================================

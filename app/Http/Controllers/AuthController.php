@@ -504,7 +504,8 @@ class AuthController extends Controller
                 ->with('success', 'Anda telah keluar dari Portal Staf.');
         }
 
-        return redirect()->route('login')
+        // Anggota setelah logout kembali ke Beranda Publik
+        return redirect()->route('home')
             ->with('success', 'Anda telah berhasil logout.');
     }
 }

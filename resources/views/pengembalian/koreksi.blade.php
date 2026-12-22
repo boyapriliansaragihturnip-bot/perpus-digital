@@ -325,10 +325,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 dendaEl.readOnly = false;
                 if (harga > 0) dendaEl.value = Math.round(harga);
             } else {
-                // dikembalikan rusak
+                // dikembalikan rusak: otomatis isi 50% jika sebelumnya 0 atau 100
                 persenEl.readOnly = false;
                 dendaEl.readOnly = false;
-                const p = Math.min(100, Math.max(0, parseFloat(persenEl.value) || 0));
+                let p = parseFloat(persenEl.value) || 0;
+                if (p <= 0 || p >= 100) {
+                    p = 50;
+                    persenEl.value = 50;
+                }
+                p = Math.min(100, Math.max(0, p));
                 if (harga > 0) dendaEl.value = Math.round((p / 100) * harga);
             }
         } else if (source === 'persen' && kondisi === 'dikembalikan rusak') {
