@@ -395,8 +395,15 @@
     }
     .status-available { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
     .status-borrowed { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .status-sold { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .status-maintenance { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
     .status-lost { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+    /* Sembunyikan teks "Showing X to Y of Z results" bawaan pagination Bootstrap 5 */
+    .pagination-clean nav > div:first-child,
+    .pagination-clean nav .small.text-muted {
+        display: none !important;
+    }
 
     .table-formal thead th {
         background-color: #f8fafc;
@@ -787,6 +794,7 @@
                     <option value="">Semua Status</option>
                     <option value="available" {{ $statusExVal === 'available' ? 'selected' : '' }}>Tersedia</option>
                     <option value="borrowed" {{ $statusExVal === 'borrowed' ? 'selected' : '' }}>Sedang Dipinjam</option>
+                    <option value="sold" {{ $statusExVal === 'sold' ? 'selected' : '' }}>Terjual</option>
                     <option value="maintenance" {{ $statusExVal === 'maintenance' ? 'selected' : '' }}>Perawatan</option>
                     <option value="lost" {{ $statusExVal === 'lost' ? 'selected' : '' }}>Hilang</option>
                 </select>
@@ -844,6 +852,8 @@
                                     <span class="status-pill status-available"><i class="bi bi-check-circle-fill"></i> Tersedia</span>
                                 @elseif ($ex->status === 'borrowed')
                                     <span class="status-pill status-borrowed"><i class="bi bi-clock-history"></i> Sedang Dipinjam</span>
+                                @elseif ($ex->status === 'sold')
+                                    <span class="status-pill status-sold"><i class="bi bi-bag-check-fill"></i> Terjual</span>
                                 @elseif ($ex->status === 'maintenance')
                                     <span class="status-pill status-maintenance"><i class="bi bi-tools"></i> Perawatan</span>
                                 @else
@@ -888,7 +898,9 @@
                 <small class="text-muted">
                     Menampilkan {{ $exemplarRecords->firstItem() }} - {{ $exemplarRecords->lastItem() }} dari {{ $exemplarRecords->total() }} unit
                 </small>
-                <div>{{ $exemplarRecords->withQueryString()->links('pagination::bootstrap-5') }}</div>
+                <div class="pagination-clean">
+                    {{ $exemplarRecords->withQueryString()->links('pagination::bootstrap-5') }}
+                </div>
             </div>
         @endif
     </div>

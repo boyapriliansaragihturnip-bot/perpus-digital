@@ -10,12 +10,12 @@ return new class extends Migration
     {
         Schema::create('books', function (Blueprint $table) {
             $table->integer('id', true);
-            $table->integer('publisher_id');
+            $table->integer('publisher_id')->nullable();
             $table->string('title', 200);
             $table->string('isbn', 20)->nullable();
             $table->year('publication_year')->nullable();
             $table->text('description')->nullable();
-            $table->integer('jumlah_halaman');
+            $table->integer('jumlah_halaman')->nullable();
             $table->string('cover_image', 255)->nullable();
             $table->enum('bahasa', ['Indonesia', 'Inggris', 'Lainnya'])->nullable()->default('Indonesia');
             $table->string('edisi', 50)->nullable();
@@ -28,7 +28,7 @@ return new class extends Migration
 
             $table->foreign('publisher_id', 'fk_books_publisher')
                   ->references('id')->on('publisher')
-                  ->onDelete('cascade');
+                  ->onDelete('set null');
         });
     }
 

@@ -2,7 +2,7 @@
 
 namespace App\Helpers;
 
-use Illuminate\Support\Facades\Http;
+use App\Services\WhatsAppService;
 
 class WhatsAppHelper
 {
@@ -39,24 +39,15 @@ class WhatsAppHelper
     }
 
     /**
-     * Opsional: Kirim otomatis di background via API Fonnte (isi FONNTE_TOKEN di .env)
+     * Kirim otomatis di background via API Fonnte
      */
     public static function sendViaFonnte(?string $phone, string $message): bool
     {
-        $token = config('services.fonnte.token');
         $number = self::formatNumber($phone);
-
-        if (!$token || !$number) {
+        if (!$number) {
             return false;
         }
 
-        $response = Http::withHeaders([
-            'Authorization' => $token,
-        ])->post('https://api.fonnte.com/send', [
-            'target'  => $number,
-            'message' => $message,
-        ]);
-
-        return $response->successful();
+        return WhatsAppService::send($number, $message);
     }
 }

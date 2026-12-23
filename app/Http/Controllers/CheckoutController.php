@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -57,12 +58,14 @@ class CheckoutController extends Controller
 
         $orderId = 'INV-' . date('YmdHis') . '-' . strtoupper(Str::random(5));
 
+        $formattedPhone = WhatsAppService::formatNumber($request->customer_phone) ?? $request->customer_phone;
+
         $order = Order::create([
             'order_code'     => $orderId,
             'user_id'        => $user->id,
             'book_id'        => $bookId,
             'order_type'     => $orderType,
-            'customer_phone' => $request->customer_phone,
+            'customer_phone' => $formattedPhone,
             'amount'         => $amount,
             'status'         => 'pending',
         ]);
@@ -89,7 +92,7 @@ class CheckoutController extends Controller
             'customer_details' => [
                 'first_name' => $user->nama_lengkap ?? $user->name ?? 'Anggota',
                 'email'      => $user->email,
-                'phone'      => $request->customer_phone,
+                'phone'      => $order->customer_phone,
             ],
         ];
 
@@ -126,7 +129,22 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Verifikasi langsung dari browser setelah onSuccess Midtrans (Bekerja di Localhost & Hosting)
+     * Halaman Riwayat Pesanan / Pembelian Anggota (Hanya yang Berhasil / Lunas)
+     * URL route: GET /anggota/pesanan
+     */
+    public function riwayatPesanan()
+    {
+        $orders = Order::with('book')
+            ->where('user_id', Auth::id())
+            ->where('status', 'paid')
+            ->latest()
+            ->paginate(10);
+
+        return view('anggota.pesanan', compact('orders'));
+    }
+
+    /**
+     * Aktivasi otomatis dari browser setelah onSuccess Midtrans (Bekerja di Localhost & Hosting)
      * URL route: POST /anggota/checkout/verify
      */
     public function verifyPayment(Request $request)
@@ -142,7 +160,7 @@ class CheckoutController extends Controller
         if ($order->status === 'paid') {
             return response()->json([
                 'status'  => 'paid',
-                'message' => 'Pembayaran sudah terverifikasi.',
+                'message' => 'Pembayaran sudah berhasil dan pesanan Anda aktif.',
             ]);
         }
 
@@ -157,7 +175,6 @@ class CheckoutController extends Controller
                 ->withHeaders(['Accept' => 'application/json'])
                 ->timeout(15);
 
-            // Di localhost (Windows/Laragon/XAMPP), cURL sering gagal verifikasi SSL
             if (app()->environment('local') || !$isProduction) {
                 $http = $http->withoutVerifying();
             }
@@ -171,20 +188,19 @@ class CheckoutController extends Controller
                     'body'       => $response->body(),
                 ]);
 
-                // Jika di mode Sandbox/Local dan Midtrans mengembalikan 403 (key/whitelist),
-                // tetap aktifkan order karena endpoint ini dipanggil dari onSuccess Snap.
                 if (app()->environment('local') || !$isProduction) {
-                    $this->activateOrder($order);
+                    $waSent = $this->activateOrder($order);
 
                     return response()->json([
                         'status'  => 'paid',
-                        'message' => 'Pembayaran Sandbox berhasil! Status Membership / Pesanan Anda sudah aktif.',
+                        'wa_sent' => $waSent,
+                        'message' => 'Pembayaran berhasil! Status Membership / Pesanan Anda langsung aktif.',
                     ]);
                 }
 
                 return response()->json([
                     'status'  => 'error',
-                    'message' => 'Gagal memverifikasi ke Midtrans (HTTP ' . $response->status() . '). Cek storage/logs/laravel.log.',
+                    'message' => 'Gagal memverifikasi pembayaran ke Midtrans (HTTP ' . $response->status() . ').',
                 ], 500);
             }
 
@@ -195,17 +211,18 @@ class CheckoutController extends Controller
                 || ($transactionStatus === 'capture' && ($fraudStatus === 'accept' || empty($fraudStatus)));
 
             if ($isPaid) {
-                $this->activateOrder($order);
+                $waSent = $this->activateOrder($order);
 
                 return response()->json([
                     'status'  => 'paid',
-                    'message' => 'Pembayaran berhasil diverifikasi! Status Membership / Pesanan Anda sudah aktif.',
+                    'wa_sent' => $waSent,
+                    'message' => 'Pembayaran berhasil! Status Membership / Pesanan Anda langsung aktif.',
                 ]);
             }
 
             return response()->json([
                 'status'  => $transactionStatus ?? 'pending',
-                'message' => 'Status pembayaran di Midtrans saat ini: ' . ($transactionStatus ?? 'pending') . '.',
+                'message' => 'Status pembayaran saat ini: ' . ($transactionStatus ?? 'pending') . '.',
             ]);
         } catch (\Throwable $e) {
             Log::error('Midtrans Verify Exception: ' . $e->getMessage(), [
@@ -213,11 +230,12 @@ class CheckoutController extends Controller
             ]);
 
             if (app()->environment('local') || !$isProduction) {
-                $this->activateOrder($order);
+                $waSent = $this->activateOrder($order);
 
                 return response()->json([
                     'status'  => 'paid',
-                    'message' => 'Pembayaran Sandbox berhasil! Status Membership / Pesanan Anda sudah aktif.',
+                    'wa_sent' => $waSent,
+                    'message' => 'Pembayaran berhasil! Status Membership / Pesanan Anda langsung aktif.',
                 ]);
             }
 
@@ -265,9 +283,9 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Logika terpusat aktivasi order, Membership Plus & kirim WhatsApp
+     * Logika terpusat aktivasi order, Membership Plus, update status eksemplar & kirim WhatsApp
      */
-    private function activateOrder(Order $order): void
+    private function activateOrder(Order $order): bool
     {
         $order->update(['status' => 'paid']);
 
@@ -292,51 +310,38 @@ class CheckoutController extends Controller
                 . "Kode Transaksi: *{$order->order_code}*\n"
                 . "Aktif sampai: *{$berlakuSampai}*\n\n"
                 . "Keuntungan yang langsung aktif:\n"
-                . "✅ Diskon otomatis *15%* untuk setiap pembelian E-book & Buku Cetak\n"
+                . "✅ Diskon otomatis *15%* untuk setiap pembelian Buku Fisik\n"
                 . "✅ Kuota pinjam bertambah menjadi 5 buku\n"
                 . "✅ Link Grup Komunitas & Diskusi Buku:\n{$grupLink}\n\n"
                 . "Terima kasih — Admin E-Perpustakaan (089516593554)";
 
-            $this->sendWhatsApp($order->customer_phone, $pesan);
-        } else {
-            $book = $order->book_id ? Book::find($order->book_id) : null;
-            $judul = $book?->title ?? 'Koleksi Buku';
-            $tipe = $order->order_type === 'ebook' ? 'E-book Digital' : 'Buku Cetak';
-
-            $pesan = "Halo! Pembayaran Anda telah *LUNAS*.\n\n"
-                . "Kode Transaksi: *{$order->order_code}*\n"
-                . "Produk: *{$tipe} - {$judul}*\n"
-                . "Total Dibayar: *Rp " . number_format($order->amount, 0, ',', '.') . "*\n\n"
-                . "Terima kasih telah berbelanja di E-Perpustakaan.\n"
-                . "Admin (089516593554)";
-
-            $this->sendWhatsApp($order->customer_phone, $pesan);
-        }
-    }
-
-    private function sendWhatsApp(string $target, string $message): void
-    {
-        $token = env('FONNTE_TOKEN');
-        if (!$token) {
-            Log::warning('FONNTE_TOKEN belum diisi di .env');
-            return;
+            return WhatsAppService::send($order->customer_phone, $pesan);
         }
 
-        try {
-            $http = Http::withHeaders([
-                'Authorization' => $token,
-            ])->timeout(15);
+        $book = $order->book_id ? Book::find($order->book_id) : null;
+        $judul = $book?->title ?? 'Koleksi Buku';
+        $tipe = $order->order_type === 'ebook' ? 'E-book Digital' : 'Buku Fisik';
+        $kodeEksemplar = '-';
 
-            if (app()->environment('local')) {
-                $http = $http->withoutVerifying();
+        if ($order->order_type === 'print' && $book) {
+            $exemplar = $book->exemplars()
+                ->where('status', 'available')
+                ->first();
+
+            if ($exemplar) {
+                $exemplar->update(['status' => 'sold']);
+                $kodeEksemplar = $exemplar->copy_code;
             }
-
-            $http->post('https://api.fonnte.com/send', [
-                'target'  => $target,
-                'message' => $message,
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('Gagal kirim WA Fonnte: ' . $e->getMessage());
         }
+
+        $pesan = "Halo! Pembayaran Anda telah *LUNAS*.\n\n"
+            . "Kode Transaksi: *{$order->order_code}*\n"
+            . "Produk: *{$tipe} - {$judul}*\n"
+            . ($kodeEksemplar !== '-' ? "Kode Eksemplar: *{$kodeEksemplar}*\n" : '')
+            . "Total Dibayar: *Rp " . number_format($order->amount, 0, ',', '.') . "*\n\n"
+            . "Terima kasih telah berbelanja di E-Perpustakaan.\n"
+            . "Admin (089516593554)";
+
+        return WhatsAppService::send($order->customer_phone, $pesan);
     }
 }

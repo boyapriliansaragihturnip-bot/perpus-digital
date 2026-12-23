@@ -195,7 +195,7 @@
         .anggota-nav-link {
             font-size: 0.84rem;
             font-weight: 600;
-            padding: 0.42rem 0.9rem;
+            padding: 0.42rem 0.85rem;
             border-radius: 0.55rem;
             color: #475569;
             text-decoration: none;
@@ -399,6 +399,7 @@
     $isAnggota = $role === 'anggota';
     $isKatalogActive = request()->routeIs('anggota.katalog') || request()->routeIs('books.show');
     $isPinjamanActive = request()->routeIs('anggota.dashboard') || request()->routeIs('anggota.pinjaman') || request()->routeIs('peminjaman.show');
+    $isPesananActive = request()->routeIs('anggota.pesanan.*');
     $isProfileActive = request()->routeIs('profile.*');
 
     $autoPageIcon = match (true) {
@@ -420,6 +421,7 @@
         request()->routeIs('about.web')            => 'bi-info-circle-fill',
         request()->routeIs('anggota.katalog')      => 'bi-shop',
         request()->routeIs('anggota.dashboard')    => 'bi-journal-bookmark-fill',
+        request()->routeIs('anggota.pesanan.*')    => 'bi-bag-check-fill',
         default                                    => 'bi-journal-richtext',
     };
 @endphp
@@ -563,6 +565,10 @@
                                         <i class="bi bi-journal-bookmark-fill"></i>
                                         <span>Pinjaman Saya</span>
                                     </a>
+                                    <a href="{{ route('anggota.pesanan.index') }}" class="anggota-nav-link {{ $isPesananActive ? 'active' : '' }}">
+                                        <i class="bi bi-bag-check-fill"></i>
+                                        <span>Pesanan Saya</span>
+                                    </a>
                                     <a href="{{ route('profile.edit') }}" class="anggota-nav-link {{ $isProfileActive ? 'active' : '' }}">
                                         <i class="bi bi-person-gear"></i>
                                         <span>Profil</span>
@@ -666,6 +672,105 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
+        // 1. Override alert() bawaan browser menjadi SweetAlert2
+        window.alert = function (message) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: String(message).toLowerCase().includes('berhasil') ? 'success' : 'info',
+                    title: String(message).toLowerCase().includes('berhasil') ? 'Berhasil!' : 'Informasi',
+                    text: message,
+                    confirmButtonColor: '#525CEB',
+                    confirmButtonText: 'OK',
+                    customClass: { popup: 'rounded-4 shadow-lg' }
+                });
+            }
+        };
+
+        // 2. Helper Midtrans Snap + Auto-Polling
+        let midtransPollTimer = null;
+
+        window.stopMidtransPolling = function () {
+            if (midtransPollTimer) {
+                clearInterval(midtransPollTimer);
+                midtransPollTimer = null;
+            }
+        };
+
+        window.handleMidtransSuccess = function (message) {
+            window.stopMidtransPolling();
+
+            if (window.snap && typeof window.snap.hide === 'function') {
+                try { window.snap.hide(); } catch (e) {}
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Pembayaran Berhasil!',
+                text: message || 'Pembayaran berhasil! Status Membership / Pesanan Anda langsung aktif.',
+                confirmButtonColor: '#525CEB',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false,
+                customClass: { popup: 'rounded-4 shadow-lg' }
+            }).then(() => {
+                window.location.reload();
+            });
+        };
+
+        window.openMidtransSnap = function (snapToken, orderId) {
+            window.stopMidtransPolling();
+
+            if (orderId) {
+                midtransPollTimer = setInterval(async () => {
+                    try {
+                        const res = await fetch(`/payment/check-status/${encodeURIComponent(orderId)}`, {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+
+                        if (['paid', 'settlement', 'capture'].includes(data.status)) {
+                            window.handleMidtransSuccess(data.message);
+                        } else if (['expire', 'cancel', 'deny'].includes(data.status)) {
+                            window.stopMidtransPolling();
+                            if (window.snap && typeof window.snap.hide === 'function') {
+                                try { window.snap.hide(); } catch (e) {}
+                            }
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Pembayaran Gagal / Kedaluwarsa',
+                                text: 'Silakan lakukan pemesanan ulang.',
+                                confirmButtonColor: '#0B192C',
+                                customClass: { popup: 'rounded-4 shadow-lg' }
+                            }).then(() => window.location.reload());
+                        }
+                    } catch (err) {
+                        console.error('Polling error:', err);
+                    }
+                }, 3000);
+            }
+
+            window.snap.pay(snapToken, {
+                onSuccess: function () {
+                    window.handleMidtransSuccess();
+                },
+                onPending: function () {},
+                onError: function () {
+                    window.stopMidtransPolling();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Pembayaran Gagal',
+                        text: 'Terjadi kendala saat memproses pembayaran.',
+                        confirmButtonColor: '#0B192C',
+                        customClass: { popup: 'rounded-4 shadow-lg' }
+                    });
+                },
+                onClose: function () {
+                    window.stopMidtransPolling();
+                }
+            });
+        };
+
+        // 3. Script Utama Aplikasi (Flash SweetAlert, Sidebar, Modal Hapus, Logout, Jam WIB)
         document.addEventListener('DOMContentLoaded', function () {
             const successMessage = document.body.getAttribute('data-success');
             const errorMessage = document.body.getAttribute('data-error');
@@ -737,20 +842,15 @@
 
             function applyDeleteTriggerData(trigger) {
                 if (!trigger || !globalDeleteForm) return false;
-
                 let deleteUrl = trigger.getAttribute('data-delete-url')
                     || trigger.getAttribute('data-action')
                     || trigger.getAttribute('data-url')
                     || (trigger.tagName === 'A' ? trigger.getAttribute('href') : '');
-
                 if ((!deleteUrl || deleteUrl === '#' || deleteUrl.startsWith('javascript:')) && trigger.getAttribute('data-id')) {
                     const basePath = window.location.pathname.replace(/\/+$/, '');
                     deleteUrl = `${basePath}/${trigger.getAttribute('data-id')}`;
                 }
-
-                if (!deleteUrl || deleteUrl === '#' || deleteUrl.startsWith('javascript:')) {
-                    return false;
-                }
+                if (!deleteUrl || deleteUrl === '#' || deleteUrl.startsWith('javascript:')) return false;
 
                 globalDeleteForm.action = deleteUrl;
                 globalDeleteForm.setAttribute('action', deleteUrl);
@@ -763,36 +863,26 @@
                         ? (customMsg.toLowerCase().startsWith('apakah') ? customMsg : `Apakah Anda yakin ingin menghapus "${customMsg}"?`)
                         : 'Apakah Anda yakin ingin menghapus data ini?';
                 }
-
                 return true;
             }
 
-            if (globalDeleteModalEl && globalDeleteForm) {
+            if (globalDeleteModalEl && globalDeleteForm && window.bootstrap) {
                 const deleteModal = bootstrap.Modal.getOrCreateInstance(globalDeleteModalEl);
-
                 globalDeleteModalEl.addEventListener('show.bs.modal', function (event) {
-                    if (event.relatedTarget) {
-                        applyDeleteTriggerData(event.relatedTarget);
-                    }
+                    if (event.relatedTarget) applyDeleteTriggerData(event.relatedTarget);
                 });
-
                 document.addEventListener('click', function (e) {
                     const trigger = e.target.closest('.btn-delete, .btn-delete-modal, [data-delete-url], [data-action]');
                     if (!trigger) return;
-
                     if (!trigger.classList.contains('btn-delete')
                         && !trigger.classList.contains('btn-delete-modal')
                         && !trigger.hasAttribute('data-delete-url')
-                        && trigger.getAttribute('data-bs-target') !== '#globalDeleteModal') {
-                        return;
-                    }
-
+                        && trigger.getAttribute('data-bs-target') !== '#globalDeleteModal') return;
                     if (applyDeleteTriggerData(trigger) && !trigger.hasAttribute('data-bs-toggle')) {
                         e.preventDefault();
                         deleteModal.show();
                     }
                 });
-
                 globalDeleteForm.addEventListener('submit', function (e) {
                     const action = (this.getAttribute('action') || '').trim();
                     if (!action || action === '#' || action.startsWith('javascript:')) {
@@ -806,7 +896,6 @@
                 btn.addEventListener('click', function (e) {
                     e.preventDefault();
                     const form = this.closest('form');
-
                     Swal.fire({
                         title: 'Keluar Aplikasi?',
                         text: 'Apakah Anda yakin ingin keluar dari sesi saat ini?',
@@ -819,9 +908,7 @@
                         reverseButtons: true,
                         customClass: { popup: 'rounded-4 shadow-lg' }
                     }).then((result) => {
-                        if (result.isConfirmed && form) {
-                            form.submit();
-                        }
+                        if (result.isConfirmed && form) form.submit();
                     });
                 });
             });
@@ -830,12 +917,9 @@
                 const form = e.target;
                 if (!form || !form.classList.contains('form-delete-swal')) return;
                 if (form.dataset.confirmed === 'true') return;
-
                 e.preventDefault();
                 e.stopImmediatePropagation();
-
                 const message = form.getAttribute('data-delete-message') || 'Apakah Anda yakin ingin menghapus data ini?';
-
                 Swal.fire({
                     title: 'Konfirmasi Hapus',
                     text: message,
@@ -850,92 +934,33 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         form.dataset.confirmed = 'true';
-                        if (typeof form.requestSubmit === 'function') {
-                            form.requestSubmit();
-                        } else {
-                            form.submit();
-                        }
+                        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                        else form.submit();
                     }
                 });
             }, true);
 
-            document.addEventListener('submit', function (e) {
-                const form = e.target;
-                if (!form || form.tagName !== 'FORM') return;
-
-                const method = (form.getAttribute('method') || 'GET').toUpperCase();
-                if (method === 'GET') return;
-                if (form.classList.contains('form-delete-swal') && form.dataset.confirmed !== 'true') return;
-                if (form.dataset.submitting === 'true') {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    return false;
-                }
-                if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
-
-                form.dataset.submitting = 'true';
-
-                const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
-                submitButtons.forEach(function (btn) {
-                    btn.disabled = true;
-                    if (btn.tagName === 'BUTTON' && !btn.dataset.originalHtml) {
-                        btn.dataset.originalHtml = btn.innerHTML;
-                        const isDeleteForm = form.id === 'globalDeleteForm'
-                            || form.classList.contains('form-delete-swal')
-                            || btn.classList.contains('btn-danger');
-                        const loadingText = isDeleteForm ? 'Menghapus...' : 'Menyimpan...';
-                        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${loadingText}`;
-                    }
-                });
-            }, true);
-
-            window.addEventListener('pageshow', function (event) {
-                if (event.persisted) {
-                    document.querySelectorAll('form[data-submitting="true"]').forEach(function (form) {
-                        delete form.dataset.submitting;
-                        delete form.dataset.confirmed;
-                        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
-                            btn.disabled = false;
-                            if (btn.dataset.originalHtml) {
-                                btn.innerHTML = btn.dataset.originalHtml;
-                            }
-                        });
-                    });
-                }
-            });
-
-            // Jam & Tanggal Real-Time Waktu Indonesia (WIB / Asia/Jakarta)
             const clockElements = document.querySelectorAll('.live-clock-text');
             if (clockElements.length > 0) {
-                const timezone = 'Asia/Jakarta';
-                const labelZona = 'WIB';
-
                 const dateFormatter = new Intl.DateTimeFormat('id-ID', {
-                    timeZone: timezone,
+                    timeZone: 'Asia/Jakarta',
                     weekday: 'short',
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric'
                 });
-
                 const timeFormatter = new Intl.DateTimeFormat('id-ID', {
-                    timeZone: timezone,
+                    timeZone: 'Asia/Jakarta',
                     hour: '2-digit',
                     minute: '2-digit',
                     second: '2-digit',
                     hour12: false
                 });
-
                 function updateIndonesianClock() {
                     const now = new Date();
-                    const tanggal = dateFormatter.format(now);
-                    const jam = timeFormatter.format(now).replaceAll('.', ':');
-                    const text = `${tanggal} • ${jam} ${labelZona}`;
-                    clockElements.forEach((el) => {
-                        el.textContent = text;
-                    });
+                    const text = `${dateFormatter.format(now)} • ${timeFormatter.format(now).replaceAll('.', ':')} WIB`;
+                    clockElements.forEach((el) => { el.textContent = text; });
                 }
-
                 updateIndonesianClock();
                 setInterval(updateIndonesianClock, 1000);
             }

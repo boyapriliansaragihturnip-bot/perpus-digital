@@ -13,6 +13,7 @@ use App\Http\Controllers\DendaController;
 use App\Http\Controllers\ExemplarBookController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PaymentStatusController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PetugasController;
@@ -71,6 +72,10 @@ Route::middleware(['guest', 'prevent-back'])->group(function () {
 Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    // Auto-polling status pembayaran Midtrans & kirim WA otomatis
+    Route::get('/payment/check-status/{orderId}', [PaymentStatusController::class, 'checkStatus'])
+        ->name('payment.check-status');
+
     // =========================================================================
     // PORTAL KHUSUS ANGGOTA (URL: /anggota/...) — Wajib Login
     // =========================================================================
@@ -83,9 +88,10 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/pinjam/{book}', [AnggotaPortalController::class, 'pinjam'])->name('pinjam');
         Route::post('/password', [AnggotaPortalController::class, 'updatePassword'])->name('password.update');
 
-        // Checkout Online Midtrans Sandbox (E-book / Buku Cetak Upsell / Bundle Membership)
+        // Checkout Online Midtrans Sandbox (Buku Fisik / Bundle Membership) & Riwayat Pesanan
         Route::post('/checkout', [CheckoutController::class, 'createOrder'])->name('checkout.create');
         Route::post('/checkout/verify', [CheckoutController::class, 'verifyPayment'])->name('checkout.verify');
+        Route::get('/pesanan', [CheckoutController::class, 'riwayatPesanan'])->name('pesanan.index');
     });
 
     // =========================================================================

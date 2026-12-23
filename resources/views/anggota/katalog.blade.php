@@ -52,13 +52,8 @@
     }
 
     @keyframes floatOrb {
-        0% {
-            transform: translate(0, 0) scale(1);
-        }
-
-        100% {
-            transform: translate(-18px, 14px) scale(1.08);
-        }
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(-18px, 14px) scale(1.08); }
     }
 
     .hero-btn-glass {
@@ -214,9 +209,7 @@
         box-shadow: 0 24px 40px -12px rgba(30, 58, 138, 0.18), 0 8px 16px -6px rgba(15, 23, 42, 0.06) !important;
     }
 
-    .book-card:hover::before {
-        opacity: 1;
-    }
+    .book-card:hover::before { opacity: 1; }
 
     .book-cover-wrapper {
         height: 250px;
@@ -246,9 +239,7 @@
         transition: transform 0.65s var(--card-spring), filter 0.4s ease;
     }
 
-    .book-card:hover .book-cover-wrapper img {
-        transform: scale(1.07);
-    }
+    .book-card:hover .book-cover-wrapper img { transform: scale(1.07); }
 
     .book-cover-overlay {
         position: absolute;
@@ -259,9 +250,7 @@
         z-index: 1;
     }
 
-    .book-card:hover .book-cover-overlay {
-        opacity: 1;
-    }
+    .book-card:hover .book-cover-overlay { opacity: 1; }
 
     .cover-quick-hint {
         position: absolute;
@@ -389,9 +378,7 @@
         font-weight: 600;
     }
 
-    .btn-smooth:hover:not(:disabled) {
-        transform: translateY(-2px);
-    }
+    .btn-smooth:hover:not(:disabled) { transform: translateY(-2px); }
 
     .btn-pinjam-glow {
         background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
@@ -421,15 +408,8 @@
     }
 
     @keyframes cardEntrance {
-        from {
-            opacity: 0;
-            transform: translateY(22px) scale(0.97);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
+        from { opacity: 0; transform: translateY(22px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .animate-card {
@@ -438,19 +418,9 @@
     }
 
     @media (max-width: 575.98px) {
-        .book-cover-wrapper {
-            height: 168px;
-        }
-
-        .book-title {
-            font-size: 0.86rem;
-            min-height: calc(0.86rem * 1.32 * 2);
-        }
-
-        .book-card .btn-smooth {
-            font-size: 0.76rem;
-            padding: 0.42rem 0.5rem !important;
-        }
+        .book-cover-wrapper { height: 168px; }
+        .book-title { font-size: 0.86rem; min-height: calc(0.86rem * 1.32 * 2); }
+        .book-card .btn-smooth { font-size: 0.76rem; padding: 0.42rem 0.5rem !important; }
     }
 </style>
 @endpush
@@ -898,9 +868,36 @@
         bookId: null,
         price: 75000,
     };
+    var midtransPollTimer = window.midtransPollTimer || null;
 
     function formatRupiah(num) {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function showSwal(icon, title, text, reloadAfter = false) {
+        if (typeof Swal !== 'undefined') {
+            return Swal.fire({
+                icon: icon,
+                title: title,
+                text: text,
+                confirmButtonColor: icon === 'success' ? '#10b981' : '#1e3a8a',
+                confirmButtonText: 'OK',
+                allowOutsideClick: !reloadAfter,
+                customClass: { popup: 'rounded-4 shadow-lg' }
+            }).then(() => {
+                if (reloadAfter) location.reload();
+            });
+        } else {
+            alert(text);
+            if (reloadAfter) location.reload();
+        }
+    }
+
+    function stopMidtransPolling() {
+        if (midtransPollTimer) {
+            clearInterval(midtransPollTimer);
+            midtransPollTimer = null;
+        }
     }
 
     function unlockPageScroll() {
@@ -910,6 +907,46 @@
         document.documentElement.style.removeProperty('overflow');
         document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
     }
+
+    function showModalSafe(modalEl) {
+        if (!modalEl) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            return;
+        }
+        modalEl.classList.add('show');
+        modalEl.style.display = 'block';
+        modalEl.removeAttribute('aria-hidden');
+        modalEl.setAttribute('aria-modal', 'true');
+        modalEl.setAttribute('role', 'dialog');
+        document.body.classList.add('modal-open');
+        if (!document.querySelector('.modal-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            backdrop.addEventListener('click', () => hideModalSafe(modalEl));
+            document.body.appendChild(backdrop);
+        }
+    }
+
+    function hideModalSafe(modalEl) {
+        if (!modalEl) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            const inst = window.bootstrap.Modal.getInstance(modalEl);
+            if (inst) inst.hide();
+        }
+        modalEl.classList.remove('show');
+        modalEl.style.display = 'none';
+        modalEl.setAttribute('aria-hidden', 'true');
+        modalEl.removeAttribute('aria-modal');
+        unlockPageScroll();
+    }
+
+    document.addEventListener('click', function (e) {
+        const dismissBtn = e.target.closest('#checkoutMidtransModal [data-bs-dismiss="modal"]');
+        if (dismissBtn && !(window.bootstrap && window.bootstrap.Modal)) {
+            hideModalSafe(document.getElementById('checkoutMidtransModal'));
+        }
+    });
 
     function openCheckoutModal(orderType, bookId, title, price) {
         currentCheckout = {
@@ -923,16 +960,68 @@
         document.getElementById('checkoutProductTitle').textContent = title;
         document.getElementById('checkoutPriceText').textContent = formatRupiah(price);
 
-        const modalEl = document.getElementById('checkoutMidtransModal');
-        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-        modal.show();
+        showModalSafe(document.getElementById('checkoutMidtransModal'));
+    }
+
+    async function verifyOrderPayment(orderCode) {
+        try {
+            const verifyRes = await fetch("{{ route('anggota.checkout.verify') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ order_code: orderCode })
+            });
+            return await verifyRes.json();
+        } catch (e) {
+            console.error(e);
+            return null;
+        }
+    }
+
+    function startMidtransAutoPolling(orderCode, phone) {
+        stopMidtransPolling();
+        midtransPollTimer = setInterval(async () => {
+            try {
+                const res = await fetch(`/payment/check-status/${encodeURIComponent(orderCode)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (['paid', 'settlement', 'capture'].includes(data.status)) {
+                    stopMidtransPolling();
+                    if (window.snap && typeof window.snap.hide === 'function') {
+                        try { window.snap.hide(); } catch (e) {}
+                    }
+                    unlockPageScroll();
+                    showSwal(
+                        'success',
+                        'Pembayaran Berhasil!',
+                        data.message || ('Pembayaran berhasil! Bukti pembelian otomatis dikirim ke WhatsApp ' + phone + '.'),
+                        true
+                    );
+                } else if (['expire', 'cancel', 'deny'].includes(data.status)) {
+                    stopMidtransPolling();
+                    if (window.snap && typeof window.snap.hide === 'function') {
+                        try { window.snap.hide(); } catch (e) {}
+                    }
+                    unlockPageScroll();
+                    showSwal('error', 'Pembayaran Gagal', 'Transaksi gagal atau kedaluwarsa. Silakan coba lagi.', true);
+                }
+            } catch (err) {
+                console.error('Polling status error:', err);
+            }
+        }, 3000);
     }
 
     async function prosesBayarMidtrans() {
         const phoneInput = document.getElementById('checkoutPhone');
         const phone = phoneInput.value.trim();
         if (phone.length < 9) {
-            alert('Masukkan nomor WhatsApp yang valid!');
+            showSwal('warning', 'Nomor Tidak Valid', 'Masukkan nomor WhatsApp yang valid!');
             phoneInput.focus();
             return;
         }
@@ -958,54 +1047,41 @@
 
             const data = await res.json();
             if (!res.ok || !data.snap_token) {
-                alert(data.message || 'Gagal membuat transaksi Midtrans. Periksa konfigurasi MIDTRANS_SERVER_KEY.');
+                showSwal('error', 'Gagal Memproses', data.message || 'Gagal membuat transaksi Midtrans. Periksa konfigurasi MIDTRANS_SERVER_KEY.');
                 return;
             }
 
-            const modalEl = document.getElementById('checkoutMidtransModal');
-            if (modalEl) {
-                const modalInstance = bootstrap.Modal.getInstance(modalEl);
-                if (modalInstance) modalInstance.hide();
+            hideModalSafe(document.getElementById('checkoutMidtransModal'));
+
+            if (data.order_code) {
+                startMidtransAutoPolling(data.order_code, phone);
             }
-            unlockPageScroll();
 
             window.snap.pay(data.snap_token, {
                 onSuccess: async function () {
+                    stopMidtransPolling();
                     unlockPageScroll();
-                    try {
-                        const verifyRes = await fetch("{{ route('anggota.checkout.verify') }}", {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({ order_code: data.order_code })
-                        });
-                        const verifyData = await verifyRes.json();
-                        alert(verifyData.message || ('Pembayaran berhasil! Bukti pembelian otomatis dikirim ke WhatsApp ' + phone + '.'));
-                    } catch (e) {
-                        console.error(e);
-                        alert('Pembayaran berhasil, tetapi gagal memverifikasi otomatis. Silakan refresh halaman.');
-                    }
-                    location.reload();
+                    const verifyData = await verifyOrderPayment(data.order_code);
+                    const msg = (verifyData && verifyData.message)
+                        ? verifyData.message
+                        : ('Pembayaran berhasil! Bukti pembelian otomatis dikirim ke WhatsApp ' + phone + '.');
+                    showSwal('success', 'Pembayaran Berhasil!', msg, true);
                 },
-                onPending: function () {
-                    unlockPageScroll();
-                    alert('Menunggu pembayaran Anda diselesaikan.');
-                },
+                onPending: function () {},
                 onError: function () {
+                    stopMidtransPolling();
                     unlockPageScroll();
-                    alert('Pembayaran gagal diproses.');
+                    showSwal('error', 'Pembayaran Gagal', 'Pembayaran gagal diproses.');
                 },
                 onClose: function () {
+                    stopMidtransPolling();
                     unlockPageScroll();
                 }
             });
         } catch (err) {
             console.error(err);
             unlockPageScroll();
-            alert('Terjadi kesalahan koneksi saat menghubungi server.');
+            showSwal('error', 'Kesalahan Koneksi', 'Terjadi kesalahan koneksi saat menghubungi server.');
         } finally {
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> Bayar Sekarang';
@@ -1081,7 +1157,7 @@
                 const inputKembali = e.target;
                 const inputPinjam = document.querySelector(inputKembali.getAttribute('data-start'));
                 if (inputPinjam && inputPinjam.value && inputKembali.value) {
-                    updateDurationBadge(inputPinjam.value, inputKembali.value, inputKembali.getAttribute('data-duration'));
+                    updateDurationBadge(inputPinjam.value, inputKembali.value, inputPinjam.getAttribute('data-duration'));
                 }
             }
         });
@@ -1122,11 +1198,9 @@
             setLoading(true);
 
             fetch(url, {
-                    signal: currentController.signal,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                })
+                signal: currentController.signal,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
                 .then(res => res.text())
                 .then(html => {
                     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -1199,9 +1273,7 @@
             if (pageLink) {
                 e.preventDefault();
                 fetchKatalog(pageLink.getAttribute('href'));
-                gridWrapper.scrollIntoView({
-                    behavior: 'smooth'
-                });
+                gridWrapper.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
             const catBtn = e.target.closest('.btn-filter-cat');
