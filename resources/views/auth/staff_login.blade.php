@@ -249,6 +249,22 @@
             color: var(--staff-accent);
         }
 
+        .back-home-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #64748b;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--smooth-transition);
+        }
+
+        .back-home-link:hover {
+            color: var(--staff-accent);
+            transform: translateX(-2px);
+        }
+
         /* ==========================================================================
            RESPONSIVE HP (< 768px) — UKURAN NORMAL, LEGA & PROPORSIONAL PENUH LAYAR
            ========================================================================== */
@@ -355,6 +371,13 @@
 
             <!-- Panel Kanan: Form Login Staf -->
             <div class="col-md-7 auth-form-container">
+                <div class="mb-3">
+                    <a href="{{ route('home') }}" class="back-home-link">
+                        <i class="bi bi-arrow-left"></i>
+                        <span>Kembali ke Halaman Utama</span>
+                    </a>
+                </div>
+
                 <div class="d-flex align-items-center gap-3 mb-4">
                     <span class="staff-title-icon">
                         <i class="bi bi-shield-lock"></i>

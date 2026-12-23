@@ -14,6 +14,16 @@ return [
     |
     */
 
+    'midtrans' => [
+    'server_key' => env('MIDTRANS_SERVER_KEY'),
+    'client_key' => env('MIDTRANS_CLIENT_KEY'),
+    'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+],
+'fonnte' => [
+    'token' => env('FONNTE_API_TOKEN'),
+    'admin_number' => env('WA_ADMIN_NUMBER', '6289516593554'),
+],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

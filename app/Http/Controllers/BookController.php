@@ -165,12 +165,12 @@ class BookController extends Controller
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
             'description'      => ['nullable', 'string'],
-            'jumlah_halaman'   => ['required', 'integer', 'min:1'],
+            'jumlah_halaman'   => ['nullable', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
             'harga'            => ['required', 'numeric', 'min:0'],
-            'author_ids'       => ['required', 'array', 'min:1'],
+            'author_ids'       => ['nullable', 'array'],
             'author_ids.*'     => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
             'category_ids'     => ['required', 'array', 'min:1'],
             'category_ids.*'   => [Rule::exists('categories', 'id')->whereNull('deleted_at')],
@@ -182,7 +182,6 @@ class BookController extends Controller
             'publication_year.digits' => 'Tahun terbit harus 4 digit angka.',
             'publication_year.min'    => 'Tahun terbit minimal 1900.',
             'publication_year.max'    => "Tahun terbit tidak boleh melebihi tahun sekarang ({$currentYear}).",
-            'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.integer'  => 'Jumlah halaman harus berupa angka.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
             'cover_image.image'       => 'File sampul harus berupa gambar.',
@@ -193,7 +192,6 @@ class BookController extends Controller
             'harga.required'          => 'Harga buku wajib diisi.',
             'harga.numeric'           => 'Harga buku harus berupa angka.',
             'harga.min'               => 'Harga buku minimal 0.',
-            'author_ids.required'     => 'Minimal pilih 1 penulis buku.',
             'category_ids.required'   => 'Minimal pilih 1 kategori buku.',
         ]);
 
@@ -210,7 +208,7 @@ class BookController extends Controller
                     'isbn'             => $validated['isbn'] ?? null,
                     'publication_year' => $validated['publication_year'] ?? null,
                     'description'      => $validated['description'] ?? null,
-                    'jumlah_halaman'   => $validated['jumlah_halaman'],
+                    'jumlah_halaman'   => $validated['jumlah_halaman'] ?? null,
                     'cover_image'      => $coverPath,
                     'bahasa'           => $validated['bahasa'],
                     'edisi'            => $validated['edisi'] ?? null,
@@ -219,7 +217,7 @@ class BookController extends Controller
                     'stok_tersedia'    => 0,
                 ]);
 
-                $book->authors()->sync($validated['author_ids']);
+                $book->authors()->sync($validated['author_ids'] ?? []);
                 $book->categories()->sync($validated['category_ids']);
 
                 return $book;
@@ -329,12 +327,12 @@ class BookController extends Controller
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'digits:4', 'integer', 'min:1900', 'max:' . $currentYear],
             'description'      => ['nullable', 'string'],
-            'jumlah_halaman'   => ['required', 'integer', 'min:1'],
+            'jumlah_halaman'   => ['nullable', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
             'harga'            => ['required', 'numeric', 'min:0'],
-            'author_ids'       => ['required', 'array', 'min:1'],
+            'author_ids'       => ['nullable', 'array'],
             'author_ids.*'     => [Rule::exists('authors', 'id')->whereNull('deleted_at')],
             'category_ids'     => ['required', 'array', 'min:1'],
             'category_ids.*'   => [Rule::exists('categories', 'id')->whereNull('deleted_at')],
@@ -346,7 +344,6 @@ class BookController extends Controller
             'publication_year.digits' => 'Tahun terbit harus 4 digit angka.',
             'publication_year.min'    => 'Tahun terbit minimal 1900.',
             'publication_year.max'    => "Tahun terbit tidak boleh melebihi tahun sekarang ({$currentYear}).",
-            'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.integer'  => 'Jumlah halaman harus berupa angka.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
             'cover_image.image'       => 'File sampul harus berupa gambar.',
@@ -357,7 +354,6 @@ class BookController extends Controller
             'harga.required'          => 'Harga buku wajib diisi.',
             'harga.numeric'           => 'Harga buku harus berupa angka.',
             'harga.min'               => 'Harga buku minimal 0.',
-            'author_ids.required'     => 'Minimal pilih 1 penulis buku.',
             'category_ids.required'   => 'Minimal pilih 1 kategori buku.',
         ]);
 
@@ -375,14 +371,14 @@ class BookController extends Controller
                     'isbn'             => $validated['isbn'] ?? null,
                     'publication_year' => $validated['publication_year'] ?? null,
                     'description'      => $validated['description'] ?? null,
-                    'jumlah_halaman'   => $validated['jumlah_halaman'],
+                    'jumlah_halaman'   => $validated['jumlah_halaman'] ?? null,
                     'cover_image'      => $coverPath,
                     'bahasa'           => $validated['bahasa'],
                     'edisi'            => $validated['edisi'] ?? null,
                     'harga'            => $validated['harga'],
                 ]);
 
-                $book->authors()->sync($validated['author_ids']);
+                $book->authors()->sync($validated['author_ids'] ?? []);
                 $book->categories()->sync($validated['category_ids']);
             });
 

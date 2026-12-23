@@ -21,6 +21,8 @@ class User extends Authenticatable
         'otp_code',
         'otp_expires_at',
         'status',
+        'is_member_plus',
+        'member_plus_until',
     ];
 
     protected $hidden = [
@@ -33,8 +35,17 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'otp_expires_at' => 'datetime',
+            'otp_expires_at'    => 'datetime',
+            'is_member_plus'    => 'boolean',
+            'member_plus_until' => 'datetime',
         ];
+    }
+
+    public function isActiveMemberPlus(): bool
+    {
+        return (bool) $this->is_member_plus
+            && $this->member_plus_until !== null
+            && $this->member_plus_until->isFuture();
     }
 
     public function role()

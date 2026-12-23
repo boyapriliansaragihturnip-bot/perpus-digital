@@ -13,7 +13,7 @@ return new class extends Migration
             $table->integer('book_id')->comment('FK ke tabel books');
             $table->integer('rak_id')->nullable();
             $table->string('copy_code', 50)->unique('copy_code')->comment('Kode barcode / unik eksemplar');
-            $table->enum('status', ['available', 'borrowed', 'maintenance', 'lost'])->default('available');
+            $table->enum('status', ['available', 'borrowed', 'maintenance', 'lost', 'sold'])->default('available');
             $table->enum('book_condition', ['Baik', 'Rusak', 'Hilang'])->default('Baik')->comment('Kondisi fisik buku: Baik, Rusak, Hilang');
             $table->timestamp('created_at')->nullable()->useCurrent();
             $table->timestamp('updated_at')->nullable()->useCurrent()->useCurrentOnUpdate();

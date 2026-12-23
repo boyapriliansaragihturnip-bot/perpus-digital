@@ -16,18 +16,23 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // 1. Daftarkan alias middleware
+        // 1. Pengecualian CSRF agar webhook Midtrans bisa masuk tanpa error 419
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/callback',
+        ]);
+
+        // 2. Daftarkan alias middleware
         $middleware->alias([
             'role'         => RoleMiddleware::class,
             'prevent-back' => PreventBackHistory::class,
         ]);
 
-        // 2. Daftarkan class middleware (wajib string class, bukan Closure)
+        // 3. Daftarkan class middleware (wajib string class, bukan Closure)
         $middleware->web(append: [
             SetDefaultRoleUrl::class,
         ]);
 
-        // 3. Jika user sudah login lalu mencoba akses /login, /register, atau /staff/login,
+        // 4. Jika user sudah login lalu mencoba akses /login, /register, atau /staff/login,
         //    kembalikan ke halaman aktif terakhir atau dashboard sesuai rolenya
         $middleware->redirectUsersTo(function (Request $request) {
             $ignoredUrls = [

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->check() ? 'layouts.app' : 'layouts.public')
 
 @section('title', 'Tentang Web')
 @section('page-title', 'Tentang Web & Pengembang')
@@ -174,7 +174,7 @@
 @endpush
 
 @section('content')
-<div class="about-container pb-3">
+<div class="about-container {{ auth()->check() ? 'pb-3' : 'container py-4' }}">
 
     {{-- 1. HERO BANNER TENTANG WEB --}}
     <div class="about-hero p-4 p-md-5 mb-4">

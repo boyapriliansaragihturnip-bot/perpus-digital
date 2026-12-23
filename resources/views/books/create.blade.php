@@ -290,12 +290,12 @@
                 <div class="p-4">
                     <div class="mb-3">
                         <label for="jumlah_halaman" class="form-label small fw-semibold text-dark">
-                            Jumlah Halaman <span class="text-danger">*</span>
+                            Jumlah Halaman <span class="text-muted fw-normal">(Opsional)</span>
                         </label>
                         <div class="input-group">
                             <input type="number" name="jumlah_halaman" id="jumlah_halaman"
                                    class="form-control @error('jumlah_halaman') is-invalid @enderror"
-                                   value="{{ old('jumlah_halaman') }}" min="1" placeholder="Contoh: 240" required>
+                                   value="{{ old('jumlah_halaman') }}" min="1" placeholder="Contoh: 240">
                             <span class="input-group-text bg-light text-muted small">Halaman</span>
                             @error('jumlah_halaman')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -355,7 +355,7 @@
                     </span>
                     <div>
                         <h6 class="fw-bold text-dark mb-0">Informasi Bibliografi Buku</h6>
-                        <small class="text-muted">Lengkapi judul, ISBN, penerbit (opsional), tahun terbit (maksimal {{ $currentYear }}), penulis, dan kategori</small>
+                        <small class="text-muted">Lengkapi judul, ISBN, penerbit (opsional), tahun terbit (opsional, maksimal {{ $currentYear }}), penulis (opsional), dan kategori</small>
                     </div>
                 </div>
 
@@ -410,11 +410,11 @@
 
                         <div class="col-md-3">
                             <label for="publication_year" class="form-label small fw-semibold text-dark">
-                                Tahun Terbit
+                                Tahun Terbit <span class="text-muted fw-normal">(Opsional)</span>
                             </label>
                             <input type="number" name="publication_year" id="publication_year"
                                    class="form-control @error('publication_year') is-invalid @enderror"
-                                   value="{{ old('publication_year', $currentYear) }}"
+                                   value="{{ old('publication_year') }}"
                                    min="1900" max="{{ $currentYear }}"
                                    placeholder="{{ $currentYear }}">
                             @error('publication_year')
@@ -428,7 +428,7 @@
                         <div class="col-md-6">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="form-label small fw-semibold text-dark mb-0">
-                                    Penulis Buku <span class="text-danger">*</span>
+                                    Penulis Buku <span class="text-muted fw-normal">(Opsional)</span>
                                 </label>
                                 <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" id="authorCountBadge">
                                     {{ count($oldAuthors) }} dipilih
@@ -741,7 +741,7 @@ document.addEventListener('DOMContentLoaded', function () {
         coverSizeError.classList.add('d-none');
     });
 
-    // 6. Validasi Pilihan Penulis/Kategori dengan SweetAlert2 & Loading State
+    // 6. Validasi Pilihan Kategori dengan SweetAlert2 & Loading State (Penulis opsional)
     const bookForm = document.getElementById('bookForm');
     const submitBtn = document.getElementById('submitBtn');
     const authorCategorySection = document.getElementById('authorCategorySection');
@@ -751,31 +751,20 @@ document.addEventListener('DOMContentLoaded', function () {
             isbnInput.value = cleanIsbnValue(isbnInput.value);
         }
         syncHarga();
-        const checkedAuthors = document.querySelectorAll('input[name="author_ids[]"]:checked').length;
         const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked').length;
 
-        if (checkedAuthors === 0 || checkedCategories === 0) {
+        if (checkedCategories === 0) {
             e.preventDefault();
 
-            if (authorSelectBox) {
-                authorSelectBox.classList.toggle('is-invalid', checkedAuthors === 0);
-            }
             if (categorySelectBox) {
-                categorySelectBox.classList.toggle('is-invalid', checkedCategories === 0);
-            }
-
-            let warningMessage = 'Harap pilih minimal satu Penulis dan satu Kategori buku sebelum menyimpan.';
-            if (checkedAuthors === 0 && checkedCategories > 0) {
-                warningMessage = 'Harap pilih minimal satu Penulis buku sebelum menyimpan.';
-            } else if (checkedAuthors > 0 && checkedCategories === 0) {
-                warningMessage = 'Harap pilih minimal satu Kategori buku sebelum menyimpan.';
+                categorySelectBox.classList.add('is-invalid');
             }
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Data Belum Lengkap',
-                    text: warningMessage,
+                    text: 'Harap pilih minimal satu Kategori buku sebelum menyimpan.',
                     confirmButtonText: 'Mengerti',
                     confirmButtonColor: '#2563eb',
                 }).then(() => {
