@@ -708,7 +708,8 @@
                                     data-order-type="print"
                                     data-book-id="{{ $book->id }}"
                                     data-title="{{ $book->title }}"
-                                    data-price="{{ $pricePrint }}">
+                                    data-price="{{ $pricePrint }}"
+                                    onclick="openCheckoutModal('print', '{{ $book->id }}', '{{ addslashes($book->title) }}', '{{ $pricePrint }}')">
                                     <i class="bi bi-bag-fill me-1"></i> Beli Buku Fisik
                                 </button>
                             @else
@@ -863,12 +864,12 @@
     data-client-key="{{ config('services.midtrans.client_key') }}"></script>
 
 <script>
-    let currentCheckout = {
+    var currentCheckout = {
         orderType: 'print',
         bookId: null,
         price: 75000,
     };
-    var midtransPollTimer = window.midtransPollTimer || null;
+    var katalogMidtransPollTimer = null;
 
     function formatRupiah(num) {
         return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -893,10 +894,10 @@
         }
     }
 
-    function stopMidtransPolling() {
-        if (midtransPollTimer) {
-            clearInterval(midtransPollTimer);
-            midtransPollTimer = null;
+    function stopKatalogMidtransPolling() {
+        if (katalogMidtransPollTimer) {
+            clearInterval(katalogMidtransPollTimer);
+            katalogMidtransPollTimer = null;
         }
     }
 
@@ -948,7 +949,7 @@
         }
     });
 
-    function openCheckoutModal(orderType, bookId, title, price) {
+    window.openCheckoutModal = function (orderType, bookId, title, price) {
         currentCheckout = {
             orderType: orderType,
             bookId: bookId,
@@ -961,7 +962,7 @@
         document.getElementById('checkoutPriceText').textContent = formatRupiah(price);
 
         showModalSafe(document.getElementById('checkoutMidtransModal'));
-    }
+    };
 
     async function verifyOrderPayment(orderCode) {
         try {
@@ -981,9 +982,9 @@
         }
     }
 
-    function startMidtransAutoPolling(orderCode, phone) {
-        stopMidtransPolling();
-        midtransPollTimer = setInterval(async () => {
+    function startKatalogMidtransAutoPolling(orderCode, phone) {
+        stopKatalogMidtransPolling();
+        katalogMidtransPollTimer = setInterval(async () => {
             try {
                 const res = await fetch(`/payment/check-status/${encodeURIComponent(orderCode)}`, {
                     headers: { 'Accept': 'application/json' }
@@ -992,7 +993,7 @@
                 const data = await res.json();
 
                 if (['paid', 'settlement', 'capture'].includes(data.status)) {
-                    stopMidtransPolling();
+                    stopKatalogMidtransPolling();
                     if (window.snap && typeof window.snap.hide === 'function') {
                         try { window.snap.hide(); } catch (e) {}
                     }
@@ -1004,7 +1005,7 @@
                         true
                     );
                 } else if (['expire', 'cancel', 'deny'].includes(data.status)) {
-                    stopMidtransPolling();
+                    stopKatalogMidtransPolling();
                     if (window.snap && typeof window.snap.hide === 'function') {
                         try { window.snap.hide(); } catch (e) {}
                     }
@@ -1017,7 +1018,7 @@
         }, 3000);
     }
 
-    async function prosesBayarMidtrans() {
+    window.prosesBayarMidtrans = async function () {
         const phoneInput = document.getElementById('checkoutPhone');
         const phone = phoneInput.value.trim();
         if (phone.length < 9) {
@@ -1054,12 +1055,12 @@
             hideModalSafe(document.getElementById('checkoutMidtransModal'));
 
             if (data.order_code) {
-                startMidtransAutoPolling(data.order_code, phone);
+                startKatalogMidtransAutoPolling(data.order_code, phone);
             }
 
             window.snap.pay(data.snap_token, {
                 onSuccess: async function () {
-                    stopMidtransPolling();
+                    stopKatalogMidtransPolling();
                     unlockPageScroll();
                     const verifyData = await verifyOrderPayment(data.order_code);
                     const msg = (verifyData && verifyData.message)
@@ -1069,12 +1070,12 @@
                 },
                 onPending: function () {},
                 onError: function () {
-                    stopMidtransPolling();
+                    stopKatalogMidtransPolling();
                     unlockPageScroll();
                     showSwal('error', 'Pembayaran Gagal', 'Pembayaran gagal diproses.');
                 },
                 onClose: function () {
-                    stopMidtransPolling();
+                    stopKatalogMidtransPolling();
                     unlockPageScroll();
                 }
             });
@@ -1086,7 +1087,7 @@
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i> Bayar Sekarang';
         }
-    }
+    };
 
     function parseLocalDate(str) {
         const [y, m, d] = str.split('-').map(Number);
@@ -1259,16 +1260,6 @@
         });
 
         document.addEventListener('click', function (e) {
-            const checkoutBtn = e.target.closest('.btn-open-checkout');
-            if (checkoutBtn) {
-                openCheckoutModal(
-                    checkoutBtn.getAttribute('data-order-type'),
-                    checkoutBtn.getAttribute('data-book-id'),
-                    checkoutBtn.getAttribute('data-title'),
-                    checkoutBtn.getAttribute('data-price')
-                );
-                return;
-            }
             const pageLink = e.target.closest('#katalogGridWrapper .pagination a');
             if (pageLink) {
                 e.preventDefault();
